@@ -1,3 +1,38 @@
+MISE À JOUR 2026-11-29.1 : cours Triangles en vignettes + trace écrite dans le classeur
+
+À DÉPOSER : classeur.html, documents.bin
+SUR TON CLOUD (dossier docs) : Triangles_eleve.pdf et Triangles_enseignant.pdf (dans pour-le-cloud/Cours_Triangles)
+
+- Cours Triangles : plus de cours à trous imprimé en entier. Le PDF élève (« Vignettes Triangles ») est en A4 paysage,
+  à couper au massicot : petites vignettes 4 par page (vocabulaire du triangle, isocèle/équilatéral, rectangle,
+  « À toi : calculer le troisième angle », « À toi : trouver la nature »), grandes vignettes A5 2 par page (carte des
+  constructions, cercle circonscrit, « Quelle construction ? »). Séance 2 : rien à imprimer.
+- Trous uniquement sur le vocabulaire (et sur les calculs des méthodes « À toi », sans titre « Correction »).
+- Carte des constructions C1 à C7, collée à la séance 1 : chaque construction a son code et son croquis ; l'élève entoure
+  ses instruments et note la page du cahier. Dans le cahier, chaque construction s'écrit pareil : code et titre, figure
+  à main levée, construction (arcs laissés), puis le geste en une phrase. Séance 7 : « Quelle construction ? ».
+- PDF prof (« Cours Triangles », à projeter) : le cours complet tel qu'il sera dans le cahier, sans aucune consigne :
+  ce qui se colle a un liseré bleu et une colle dans la marge (vignettes avec réponses en rouge), ce qui s'écrit un
+  liseré orange et un crayon (phrases du tableau, constructions avec croquis, programme de construction et figure). Les consignes (quoi
+  imprimer, quoi faire dire) sont seulement dans le classeur.
+- Carte des constructions : colonnes « Le triangle est… » (quelconque, isocèle, équilatéral, rectangle) et
+  « Je connais… » (ex. isocèle : la base et un des deux côtés égaux).
+  Plus de colonne « page », plus de « Triangles » en haut des vignettes. Chapeaux d'angle pointus.
+- Chaque construction du cahier : figure à main levée, programme de construction écrit avec la classe, construction.
+- Classeur : sur chaque cours du chapitre Triangles, encadré « ✍️ Trace écrite : ce qu'on colle et ce qu'on écrit »,
+  étape par étape (aussi dans la vue d'une séance). Pages à imprimer, devoirs et intitulés des étapes mis à jour.
+- Sources : « Claude outputs/Cours_Triangles » (gen.js produit les deux PDF et traces.json ; rendre.ps1 refait les
+  PDF ; maj_classeur.py recopie traces.json dans le classeur). Anciennes versions : classeur-avant.html,
+  documents-avant.bin.
+
+- Remise à plat pour toutes les classes : à partir du lundi 30/11, le classeur commence Triangles (séance 1) ; ce
+  qui restait d'Angles saute. Le premier cours à partir du mardi 1/12 commence par l'évaluation Angles (45 min, sans
+  révisions), puis Triangles continue. Réglage : RECALE dans classeur.html.
+
+Après le dépôt : recharger le classeur avec Ctrl + F5.
+
+=========================================================
+
 MISE À JOUR 2026-11-25.1 : fiche « Reconnaître des angles », plus de « 🔊 Écouter »
 
 SUR TON CLOUD (dossier docs) : Fiche_Reconnaitre_des_angles.pdf et Fiche_Reconnaitre_des_angles_corrige.pdf

@@ -169,6 +169,7 @@ details.seance>summary::-webkit-details-marker{display:none}
 .now{font-family:var(--f-display);font-size:1.05rem;margin:0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink)}
 .now b{color:var(--accent)}
 .repere{font-weight:700;color:var(--accent)}
+ul.trace{margin:2px 0 6px;padding-left:18px;line-height:1.45}ul.trace li{margin:3px 0}ul.trace li.tc-c b{color:var(--def)}ul.trace li.tc-e b{color:var(--danger)}ul.trace li.tc-k b{color:var(--ok)}.tr-et{font-weight:700;font-size:.9rem;margin-top:6px}
 .profnote{margin-top:6px;padding:8px 10px;border-left:4px solid var(--ok);background:var(--accent-soft);border-radius:6px;line-height:1.45}
 .cahier{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;line-height:1.45}
 .cahier ul{margin:6px 0;padding-left:0;list-style:none}.cahier li{margin:3px 0}
@@ -301,7 +302,7 @@ const D=(label,path,sub)=>({label,path,sub:sub||""});
 const DOCS={
  coursO:D("Cours Opérations","docs/Operations_eleve.pdf","élève"),coursOp:D("Cours Opérations","docs/Operations_enseignant.pdf","à projeter"),
  coursA:D("Cours Angles","docs/Angles_eleve.pdf","élève"),coursAp:D("Cours Angles","docs/Angles_enseignant.pdf","à projeter"),
- coursT:D("Cours Triangles","docs/Triangles_eleve.pdf","élève"),coursTp:D("Cours Triangles","docs/Triangles_enseignant.pdf","à projeter"),
+ coursT:Object.assign(D("Vignettes Triangles","docs/Triangles_eleve.pdf","élève"),{note:"à couper au massicot"}),coursTp:D("Cours Triangles","docs/Triangles_enseignant.pdf","cours complet, à projeter"),
  actO:D("Activités Opérations","docs/Activites_Operations_eleve.pdf","élève"),actOc:D("Activités Opérations","docs/Activites_Operations_enseignant.pdf","corrigé"),
  actA:D("Activités Angles","docs/Activites_Angles_eleve.pdf","élève"),actAc:D("Activités Angles","docs/Activites_Angles_enseignant.pdf","corrigé"),
  actT:D("Activités Triangles","docs/Activites_Triangles_eleve.pdf","élève"),actTc:D("Activités Triangles","docs/Activites_Triangles_enseignant.pdf","corrigé"),
@@ -379,20 +380,20 @@ const SEANCES=[
   dev:"<p><b>Réviser tout le chapitre pour l'évaluation : définitions, propriétés et méthodes.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire seul toutes les méthodes du cours.</p><p><b>Apporter : rapporteur, règle et équerre.</b></p>"},
  {id:"S12",chap:"Angles",k:"Angles · évaluation",t:"Révisions (45 min) et évaluation Angles (45 min)",cours:"—",docs:[],act:"",eval:true,
   dev:"<p><b>Apporter : compas et règle.</b></p>"},
- {id:"S13",chap:"Triangles",k:"Triangles · séance 1",t:"Vocabulaire, construction à partir des trois côtés",cours:"Partie 1.1, rappel, méthode des 3 côtés",docs:["coursT","coursTp"],act:"Défi du compas (au tableau)",
-  dev:"<p><b>Apprendre la partie 1.1 du cours sur les triangles et le rappel.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier la construction du triangle ABC (6 cm, 4 cm, 5 cm).</p><p><b>Apporter : compas, rapporteur et règle.</b></p>"},
- {id:"S14",chap:"Triangles",k:"Triangles · séance 2",t:"Construction à partir de côtés et d'angles",cours:"Partie 1.2 et ses deux méthodes",docs:["coursT","coursTp","billets","billetsC","corC14"],act:"",billet:5,
-  dev:"<p><b>Apprendre la partie 1.2 : construire un triangle avec des angles.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier la construction du triangle KLM.</p><p><b>Apporter : compas, règle et ciseaux.</b></p>"},
- {id:"S15",chap:"Triangles",k:"Triangles · séance 3",t:"Triangles isocèle et équilatéral",cours:"Parties 2.1 et 2.2",docs:["coursT","coursTp","corP5","ficheTri","corC15"],act:"",parcours:5,
-  dev:"<p><b>Apprendre les définitions du triangle isocèle et du triangle équilatéral.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier la construction du triangle isocèle MNP.</p><p><b>Apporter : équerre, compas et règle.</b></p>"},
- {id:"S16",chap:"Triangles",k:"Triangles · séance 4",t:"Le triangle rectangle",cours:"Partie 2.3 et ses deux méthodes",docs:["coursT","coursTp"],act:"",
-  dev:"<p><b>Apprendre la partie 2.3 : le triangle rectangle et l'hypoténuse.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier une des deux constructions du triangle rectangle.</p><p><b>Apporter : ciseaux et rapporteur.</b></p>"},
- {id:"S17",chap:"Triangles",k:"Triangles · séance 5",t:"La règle des 180°",cours:"Partie 3.1",docs:["coursT","coursTp","billets","billetsC"],act:"Pliage du triangle",billet:6,
-  dev:"<p><b>Apprendre la règle des 180°.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire seul la méthode « Calculer la mesure du troisième angle ».</p><p><b>Apporter : rapporteur et règle.</b></p>"},
- {id:"S18",chap:"Triangles",k:"Triangles · séance 6",t:"Angles des triangles particuliers",cours:"Partie 3.2",docs:["coursT","coursTp","corP6"],act:"",parcours:6,
-  dev:"<p><b>Apprendre les propriétés des angles des triangles particuliers.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire seul la méthode « Trouver la nature d'un triangle à partir de ses angles ».</p><p><b>Apporter : compas, équerre et règle.</b></p>"},
- {id:"S19",chap:"Triangles",k:"Triangles · séance 7",t:"Le cercle circonscrit, révisions",cours:"Partie 4, fin du cours",docs:["coursT","coursTp"],act:"",
-  dev:"<p><b>Réviser tout le chapitre pour l'évaluation : définitions, propriétés et constructions.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier toutes les constructions du cours.</p><p><b>Apporter : tout le matériel de géométrie (règle, équerre, rapporteur, compas).</b></p>"},
+ {id:"S13",chap:"Triangles",k:"Triangles · séance 1",t:"Vocabulaire, construction à partir des trois côtés",cours:"Carte des constructions, vignette « Le triangle », règle d'or, C1",docs:["coursT","coursTp"],act:"Défi du compas (au tableau)",
+  dev:"<p><b>Apprendre le vocabulaire de la vignette « Le triangle » et la règle d'or.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier la construction C1 (triangle ABC : 6 cm, 4 cm, 5 cm).</p><p><b>Apporter : compas, rapporteur et règle.</b></p>"},
+ {id:"S14",chap:"Triangles",k:"Triangles · séance 2",t:"Construction à partir de côtés et d'angles",cours:"C2 et C3 dans le cahier, les 3 informations (rien à imprimer)",docs:["coursTp","billets","billetsC","corC14"],act:"",billet:5,
+  dev:"<p><b>Apprendre les constructions C2 et C3 : la phrase du geste écrite sous chacune.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier la construction C3 (triangle KLM).</p><p><b>Apporter : compas, règle et ciseaux.</b></p>"},
+ {id:"S15",chap:"Triangles",k:"Triangles · séance 3",t:"Triangles isocèle et équilatéral",cours:"Vignette isocèle et équilatéral, définitions, C4 et C5",docs:["coursT","coursTp","corP5","ficheTri","corC15"],act:"",parcours:5,
+  dev:"<p><b>Apprendre les définitions du triangle isocèle et du triangle équilatéral, et le vocabulaire de la vignette.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier la construction C4 (triangle isocèle MNP).</p><p><b>Apporter : équerre, compas et règle.</b></p>"},
+ {id:"S16",chap:"Triangles",k:"Triangles · séance 4",t:"Le triangle rectangle",cours:"Vignette du triangle rectangle, définitions, C6 et C7",docs:["coursT","coursTp"],act:"",
+  dev:"<p><b>Apprendre la définition du triangle rectangle et de l'hypoténuse.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier une des deux constructions C6 ou C7.</p><p><b>Apporter : ciseaux et rapporteur.</b></p>"},
+ {id:"S17",chap:"Triangles",k:"Triangles · séance 5",t:"La règle des 180°",cours:"Propriété des 180° au tableau, vignette « À toi : calculer le troisième angle »",docs:["coursT","coursTp","billets","billetsC"],act:"Pliage du triangle",billet:6,
+  dev:"<p><b>Apprendre la règle des 180°.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Finir « À moi » sur la vignette « Calculer le troisième angle ».</p><p><b>Apporter : rapporteur et règle.</b></p>"},
+ {id:"S18",chap:"Triangles",k:"Triangles · séance 6",t:"Angles des triangles particuliers",cours:"Angles des triangles particuliers au tableau, vignette « À toi : trouver la nature »",docs:["coursT","coursTp","corP6"],act:"",parcours:6,
+  dev:"<p><b>Apprendre les trois phrases sur les angles des triangles particuliers.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Finir « À moi » sur la vignette « Trouver la nature d'un triangle ».</p><p><b>Apporter : compas, équerre et règle.</b></p>"},
+ {id:"S19",chap:"Triangles",k:"Triangles · séance 7",t:"Le cercle circonscrit, révisions",cours:"Vignette du cercle circonscrit, définition, médiatrices ; « Quelle construction ? »",docs:["coursT","coursTp"],act:"",
+  dev:"<p><b>Réviser tout le chapitre pour l'évaluation : vignettes, phrases écrites au tableau et carte des constructions.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire sur le cahier une construction de chaque ligne de la carte (C1 à C7).</p><p><b>Apporter : tout le matériel de géométrie (règle, équerre, rapporteur, compas).</b></p>"},
  {id:"S20",chap:"Triangles",k:"Triangles · évaluation",t:"Évaluation Triangles (45 min), puis remédiation",cours:"—",docs:[],act:"",eval:true,dev:""},
 ];
 /* Cahier Mission Indigo 6e (chap. 9 Angles) différencié. Les élèves écrivent dans le cahier : chaque exercice n'est donné qu'une fois.
@@ -489,7 +490,7 @@ const PAS={
 const PAGES={
  coursO:{S1:[1],S2:[2],S3:[3],S4:[3]},
  coursA:{S5:[1],S6:[1],S7:[2],S8:[2],S9:[2],S10:[3],S11:[4]},
- coursT:{S13:[1],S14:[2],S15:[2,3],S16:[3],S17:[3,4],S18:[4],S19:[4,5]},
+ coursT:{S13:[1,2],S15:[3],S16:[4],S17:[5],S18:[6],S19:[7]},
  actO:{S1:[1],S2:[2],S3:[2,3],S4:[3,4]},
 };
 /* Ce qui s'imprime pour chaque élève, pour la pochette de corrigés, ou ne s'imprime pas (à projeter, pour toi) */
@@ -533,16 +534,21 @@ const BLOCS={
  S10:[BL(10,"Questions flash : compléments à 90 et à 180"),BL(20,"Au tableau : deux droites sécantes, mesurer les 4 angles"),BL(20,"Cours : tableau des relations, propriété"),BL(20,"Cours : méthode « Reconnaître et utiliser les relations »"),BL(15,"Cahier d'activités","e"),BL(5,"Billet de sortie n°4","b")],
  S11:[BL(10,"Questions flash : diviser par 2"),BL(20,"Découverte : plier un angle découpé"),BL(20,"Cours : la bissectrice, définition et méthode"),BL(40,"Parcours point 4 ; La Grande Ourse (règle et rapporteur) pour ceux qui ont fini ; idée : chasse au trésor ou course d'orientation","p")],
  S12:[BL(45,"Révisions : cahier d'activités, méthodes du cours","e",20),BL(45,"Évaluation Angles","v")],
- S13:[BL(10,"Questions flash : angles (mesurer, nommer)"),BL(20,"Recherche en binôme : triangle de côtés 6 ; 3,5 et 5 cm"),BL(20,"Cours : définition, vocabulaire, rappel, méthode"),BL(20,"Cahier d'activités","e"),BL(20,"Défi : un triangle 3, 4, 8 cm est-il possible ? Bilan","e")],
- S14:[BL(10,"Questions flash : construire un angle"),BL(20,"Cours : méthode « deux côtés et l'angle compris »"),BL(20,"Cours : méthode « un côté et deux angles »"),BL(20,"Cahier pour tous : A ex. 18 et 21 p. 87, B ex. 19 et 22 p. 87, C ex. 30 et 28 p. 89 ; corrigés en libre-service","e"),BL(15,"Suite du cahier d'activités","e"),BL(5,"Billet de sortie n°5","b")],
- S15:[BL(10,"Questions flash : vocabulaire du triangle"),BL(20,"Au tableau : des triangles à trier (isocèle, équilatéral, quelconque) en mesurant leurs côtés"),BL(20,"Cours : triangles isocèle et équilatéral"),BL(40,"Groupes du billet n°5 (annoncés à l’oral, programme projeté) : fiches vierges du point 5, puis cahier et fiche d'exercices « Triangles » ; « Je reprends » au tableau ; idée : chasse au trésor ou course d'orientation","p")],
- S16:[BL(10,"Questions flash : tracer une perpendiculaire"),BL(20,"Cours : définition, méthode « côtés de l'angle droit »"),BL(20,"Cours : méthode « avec l'hypoténuse »"),BL(20,"Cahier d'activités","e"),BL(20,"Suite du cahier d'activités, bilan","e")],
- S17:[BL(10,"Questions flash : compléments à 180"),BL(20,"Pliage d'un triangle découpé"),BL(20,"Cours : la règle des 180°, méthode rédigée"),BL(20,"Cahier d'activités","e"),BL(15,"Débat : un triangle peut-il avoir deux angles droits ?","e"),BL(5,"Billet de sortie n°6","b")],
- S18:[BL(10,"Questions flash : calcul du troisième angle"),BL(20,"Mesurer les angles des triangles particuliers déjà construits"),BL(20,"Cours : propriétés, méthode"),BL(40,"Parcours point 6 ; cahier d'activités pour ceux qui ont fini","p")],
- S19:[BL(10,"Questions flash : rappel de la médiatrice"),BL(20,"Problème au tableau : un point à égale distance de trois villages"),BL(20,"Cours : cercle circonscrit, définition, propriété, méthode"),BL(20,"Exercices du cahier d'activités","e"),BL(20,"Révisions du chapitre","e")],
+ S13:[BL(10,"Questions flash : angles (mesurer, nommer)"),BL(20,"Recherche en binôme : triangle de côtés 6 ; 3,5 et 5 cm"),BL(20,"Cours : carte des constructions, vignette « Le triangle », règle d'or, C1"),BL(20,"Cahier d'activités","e"),BL(20,"Défi : un triangle 3, 4, 8 cm est-il possible ? Bilan","e")],
+ S14:[BL(10,"Questions flash : construire un angle"),BL(20,"Cours : construction C2 (deux côtés et l'angle compris)"),BL(20,"Cours : construction C3 (un côté et deux angles), les 3 informations"),BL(20,"Cahier pour tous : A ex. 18 et 21 p. 87, B ex. 19 et 22 p. 87, C ex. 30 et 28 p. 89 ; corrigés en libre-service","e"),BL(15,"Suite du cahier d'activités","e"),BL(5,"Billet de sortie n°5","b")],
+ S15:[BL(10,"Questions flash : vocabulaire du triangle"),BL(20,"Au tableau : des triangles à trier (isocèle, équilatéral, quelconque) en mesurant leurs côtés"),BL(20,"Cours : vignette, définitions isocèle et équilatéral, C4 et C5"),BL(40,"Groupes du billet n°5 (annoncés à l’oral, programme projeté) : fiches vierges du point 5, puis cahier et fiche d'exercices « Triangles » ; « Je reprends » au tableau ; idée : chasse au trésor ou course d'orientation","p")],
+ S16:[BL(10,"Questions flash : tracer une perpendiculaire"),BL(20,"Cours : vignette, définitions, C6 (côtés de l'angle droit)"),BL(20,"Cours : C7 (avec l'hypoténuse), la carte est complète"),BL(20,"Cahier d'activités","e"),BL(20,"Suite du cahier d'activités, bilan","e")],
+ S17:[BL(10,"Questions flash : compléments à 180"),BL(20,"Pliage d'un triangle découpé"),BL(20,"Cours : la règle des 180°, vignette « À toi »"),BL(20,"Cahier d'activités","e"),BL(15,"Débat : un triangle peut-il avoir deux angles droits ?","e"),BL(5,"Billet de sortie n°6","b")],
+ S18:[BL(10,"Questions flash : calcul du troisième angle"),BL(20,"Mesurer les angles des triangles particuliers déjà construits"),BL(20,"Cours : propriétés au tableau, vignette « À toi »"),BL(40,"Parcours point 6 ; cahier d'activités pour ceux qui ont fini","p")],
+ S19:[BL(10,"Questions flash : rappel de la médiatrice"),BL(20,"Problème au tableau : un point à égale distance de trois villages"),BL(20,"Cours : vignette du cercle circonscrit, définition, propriété"),BL(20,"Exercices du cahier d'activités","e"),BL(20,"Révisions : « Quelle construction ? » avec la carte","e")],
  S20:[BL(45,"Évaluation Triangles","v"),BL(45,"Remédiation à partir des évaluations","e",0)],
 };
 for(const k in BLOCS)BLOCS[k].forEach(b=>{b.t=bTxt(b.t)});
+/* Trace écrite par étape du déroulé : TRACES[séance][n° d'étape], y = c (à coller), e (au tableau), k (construction dans le cahier).
+   Généré par « Claude outputs/Cours_Triangles/gen.js » (même source que le PDF prof du cours Triangles), puis maj_classeur.py. */
+const TRACES={"S13":{"2":[{"y":"c","t":"Coller la carte des constructions sur la première page du chapitre. On la remplit au fil des séances."},{"y":"c","t":"Coller la vignette « Le triangle » et compléter les mots : polygone, sommets, côtés, opposé."},{"y":"e","t":"Avant toute construction, je fais une figure à main levée : j'y écris les mesures et je code les angles droits et les longueurs égales.","n":"Titre : « La règle d'or »."},{"y":"k","t":"C1 · Je connais les 3 côtés","n":"Construire le triangle ABC tel que AB = 6 cm, AC = 4 cm et BC = 5 cm. Figure à main levée, programme de construction écrit avec la classe (1. Tracer [AB] de 6 cm. 2. Tracer un arc de cercle de centre A et de rayon 4 cm. 3. Tracer un arc de cercle de centre B et de rayon 5 cm. 4. C est au croisement des deux arcs. 5. Tracer [AC] et [BC].), construction en laissant les arcs. Sur la carte : entourer règle + compas."}],"4":[{"y":"e","t":"On ne peut pas toujours construire un triangle avec trois longueurs : si le plus grand côté est trop long, les arcs ne se croisent pas. Exemple : 3 cm, 4 cm et 8 cm (3 + 4 = 7, c'est moins que 8).","n":"Titre : « Remarque ». Après le défi, faire formuler la phrase par les élèves."}]},"S14":{"1":[{"y":"k","t":"C2 · Je connais 2 côtés et l'angle entre eux","n":"Construire le triangle RST tel que RS = 5 cm, RT = 4 cm et SRT = 50°. Figure à main levée, programme de construction écrit avec la classe (1. Tracer [RS] de 5 cm. 2. Avec le rapporteur, tracer la demi-droite d'origine R qui fait un angle de 50° avec [RS). 3. Placer T sur cette demi-droite, à 4 cm de R. 4. Tracer [ST].), construction en laissant les arcs. Sur la carte : entourer règle + rapporteur."}],"2":[{"y":"k","t":"C3 · Je connais 1 côté et les 2 angles à ses extrémités","n":"Construire le triangle KLM tel que KL = 6 cm, LKM = 40° et KLM = 60°. Figure à main levée, programme de construction écrit avec la classe (1. Tracer [KL] de 6 cm. 2. Tracer la demi-droite d'origine K qui fait un angle de 40° avec [KL). 3. Tracer la demi-droite d'origine L qui fait un angle de 60° avec [LK). 4. M est au croisement des deux demi-droites.), construction en laissant les arcs. Sur la carte : entourer règle + rapporteur."},{"y":"e","t":"Pour construire un triangle, il faut connaître 3 informations :\n- soit les 3 longueurs (C1) ;\n- soit 2 longueurs et l'angle entre ces deux côtés (C2) ;\n- soit 1 longueur et les 2 angles à ses extrémités (C3).","n":"Titre : « À retenir ». Faire chercher sur la carte ce que C1, C2 et C3 ont en commun."}]},"S15":{"2":[{"y":"c","t":"Coller la vignette « Triangles isocèle et équilatéral » et compléter : sommet principal, base."},{"y":"e","t":"Un triangle isocèle a deux côtés de même longueur.","n":"Titre : « Définition »."},{"y":"e","t":"Un triangle équilatéral a ses trois côtés de même longueur.","n":"Titre : « Définition »."},{"y":"k","t":"C4 · Triangle isocèle : je connais la base et un des deux côtés égaux","n":"Construire le triangle MNP isocèle en M tel que MN = 5 cm et NP = 4 cm. Figure à main levée, programme de construction écrit avec la classe (1. MNP est isocèle en M, donc MP = MN = 5 cm. 2. Tracer la base [NP] de 4 cm. 3. Tracer deux arcs de rayon 5 cm, de centres N et P. 4. M est au croisement des deux arcs. Tracer [MN] et [MP], puis coder.), construction en laissant les arcs. Sur la carte : entourer règle + compas."},{"y":"k","t":"C5 · Triangle équilatéral : je connais la longueur d'un côté","n":"Construire le triangle équilatéral EFG de côté 4,5 cm. Figure à main levée, programme de construction écrit avec la classe (1. Tracer [EF] de 4,5 cm. 2. Tracer deux arcs de rayon 4,5 cm, de centres E et F. 3. G est au croisement des deux arcs. Tracer [EG] et [FG], puis coder.), construction en laissant les arcs. Sur la carte : entourer règle + compas."}]},"S16":{"1":[{"y":"c","t":"Coller la vignette « Le triangle rectangle » et compléter : angle droit, hypoténuse."},{"y":"e","t":"Un triangle rectangle a un angle droit.","n":"Titre : « Définition »."},{"y":"e","t":"Dans un triangle rectangle, le côté opposé à l'angle droit s'appelle l'hypoténuse : c'est le plus long des trois côtés.","n":"Titre : « Vocabulaire »."},{"y":"k","t":"C6 · Triangle rectangle : je connais les 2 côtés de l'angle droit","n":"Construire le triangle ABC rectangle en A tel que AB = 5 cm et AC = 3 cm. Figure à main levée, programme de construction écrit avec la classe (1. Tracer [AB] de 5 cm. 2. Avec l'équerre, tracer la perpendiculaire à [AB] passant par A. 3. Placer C sur cette perpendiculaire, à 3 cm de A. 4. Tracer [BC].), construction en laissant les arcs. Sur la carte : entourer règle + équerre."}],"2":[{"y":"k","t":"C7 · Triangle rectangle : je connais l'hypoténuse et un côté de l'angle droit","n":"Construire le triangle KLM rectangle en K tel que KL = 3 cm et LM = 5 cm. Figure à main levée, programme de construction écrit avec la classe (1. Tracer [KL] de 3 cm. 2. Avec l'équerre, tracer la perpendiculaire à [KL] passant par K. 3. Tracer un arc de cercle de centre L et de rayon 5 cm : il coupe la perpendiculaire en M. 4. Tracer [LM].), construction en laissant les arcs. Sur la carte : entourer règle + équerre + compas."},{"y":"e","t":"","n":"La carte des constructions est complète : la faire relire en entier (C1 à C7)."}]},"S17":{"2":[{"y":"e","t":"Dans un triangle, la somme des mesures des trois angles est égale à 180°.","n":"Titre : « Propriété ». Après le pliage, faire d'abord dire la phrase aux élèves (« les trois angles forment un angle plat »), puis écrire celle-ci."},{"y":"c","t":"Coller la vignette « À toi : calculer le troisième angle ». La 1re partie se complète ensemble, « À moi » se fait seul."}],"4":[{"y":"e","t":"Un triangle ne peut pas avoir deux angles droits : 90° + 90° = 180°, il ne resterait rien pour le troisième angle.","n":"Titre : « Remarque ». Conclusion du débat."}]},"S18":{"2":[{"y":"e","t":"Dans un triangle équilatéral, les trois angles mesurent 60° (180° : 3 = 60°).","n":"Titre : « Propriétés ». Faire trouver chaque phrase à partir de la règle des 180° et des mesures de l'activité."},{"y":"e","t":"Dans un triangle isocèle, les deux angles à la base ont la même mesure.","n":""},{"y":"e","t":"Dans un triangle rectangle, les deux angles aigus font 90° à eux deux (180° − 90° = 90°).","n":""},{"y":"c","t":"Coller la vignette « À toi : trouver la nature d'un triangle ». La 1re partie se complète ensemble, « À moi » se fait seul."}]},"S19":{"2":[{"y":"c","t":"Coller la vignette « Le cercle circonscrit » : les élèves tracent directement dessus (compas, règle)."},{"y":"e","t":"Le cercle circonscrit à un triangle est le cercle qui passe par ses trois sommets.","n":"Titre : « Définition »."},{"y":"e","t":"Les trois médiatrices d'un triangle se coupent en un même point : elles sont concourantes. Ce point est le centre du cercle circonscrit.","n":"Titre : « Propriété »."}],"4":[{"y":"c","t":"Coller la vignette « Quelle construction ? » : chaque élève cherche le code sur sa carte, correction collective."}]}};
+function traceLis(sid,i){const L=(TRACES[sid]||{})[i];return L?L.map(x=>x.y==="c"?`<li class="tc-c"><b>À coller :</b> ${esc(x.t)}</li>`:x.y==="e"?`<li class="tc-e">${x.t?`<b>Au tableau :</b> « ${esc(x.t).replace(/\n/g,"<br>")} »`:""}${x.n?` <span class="hint">${esc(x.n)}</span>`:""}</li>`:`<li class="tc-k"><b>Dans le cahier : ${esc(x.t)}.</b> <span class="hint">${esc(x.n)}</span></li>`).join(""):""}
+function traceBox(pairs){const h=pairs.map(([sid,i])=>{const it=traceLis(sid,i);return it?`<div class="tr-et">${esc(court(BLOCS[sid][i].t))}</div><ul class="trace">${it}</ul>`:""}).join("");return h?`<details class="plus trc" open><summary>✍️ Trace écrite : ce qu'on colle et ce qu'on écrit</summary>${h}</details>`:""}
 const PERIODE={debut:"2026-11-02",fin:"2026-12-18",feries:["2026-11-11"]};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const pdate=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12)};
@@ -575,11 +581,19 @@ function reduire(us,from,R,sens){
 }
 const BILLET_DE={S2:1,S3:2,S7:3,S9:7,S10:4,S14:5,S17:6};
 const PARC_DE={S3:1,S4:2,S8:3,S11:4,S15:5,S18:6};
+/* Remise à plat (29/11/2026) : pour toutes les classes, à partir du lundi 30/11 on commence Triangles (séance 1),
+   ce qui restait d'Angles saute (révisions comprises) ; le premier cours à partir du mardi 1/12 commence par
+   l'évaluation Angles, puis Triangles continue avec le temps qui reste. */
+const RECALE={date:"2026-11-30",sid:"S13",eval:{date:"2026-12-01",sid:"S12"}};
 function simuler(cr,us,dur,etat){
   // etat: {k,used} position de départ ; cr: créneaux à remplir {cap}
   let k=etat.k,used=etat.used;const res=[];
+  const kR=us.findIndex(u=>u.sid===RECALE.sid);
   for(const c of cr){
+    if(c.date>=RECALE.date&&kR>=0&&k<kR){k=kR;used=0}
     let rem=c.cap,t=0,pieces=[],billets=[];
+    if(c.force&&rem>0)us.forEach(u=>{if(u.sid===c.force&&u.y==="v"&&rem>0){const m=Math.min(u.m,rem);
+      pieces.push({sid:u.sid,i:u.i,t0:t,m,y:u.y,suite:false,coupe:m<u.m,...(u.rep!=null?{rep:u.rep}:{})});t+=m;rem-=m}});
     /* « Fait aussi » (23/11/2026) : le cours est allé jusqu'à l'activité c.upto incluse, quel que soit le temps prévu */
     const stop=c.upto?us.findIndex((u,j)=>j>=k&&u.sid+":"+u.i===c.upto):-1;if(stop>=0)rem=1e9;
     while(rem>0&&k<us.length){
@@ -659,6 +673,7 @@ function planClasse(c){
   /* « Pas fait » (24/11/2026) : l'étape garde sa place et son temps (rien d'autre ne remonte à la place),
      le professeur écrit ce qui a été fait à la place (c.omit["S9:2"] = texte, true = ancien format, sans texte) */
   const cr=creneaux(c.edt),om=c.omit||{},st=c.cren||{};
+  {const fi=cr.findIndex(x=>x.date>=RECALE.eval.date&&(st[x.id]||{}).st!=="annule");if(fi>=0)cr[fi].force=RECALE.eval.sid}
   const us=unites().map(u=>{const v=om[u.sid+":"+u.i];return v===undefined?u:{...u,y:"x",min:u.m,rep:typeof v==="string"?v:""}});
   let L=-1;cr.forEach((x,i)=>{if(st[x.id]&&st[x.id].st)L=i});
   const out=[];let cur={k:0,used:0},last=null;
@@ -802,7 +817,7 @@ function docPagesBtn(e){
   const d=DOCS[e.k];
   if(!e.pages)return docBtn(e.k);
   const pg=e.pages.slice().sort((a,b)=>a-b);
-  return `<button class="doc" data-docp="${e.k}" data-pages="${pg.join(",")}"><b>${esc(d.label)}</b> · page${pg.length>1?"s":""} ${pg.join(" et ")}</button>`;
+  return `<button class="doc" data-docp="${e.k}" data-pages="${pg.join(",")}"><b>${esc(d.label)}</b> · page${pg.length>1?"s":""} ${pg.join(" et ")}${d.note?" · "+esc(d.note):""}</button>`;
 }
 /* Tous les documents des séances données : à imprimer (pages de ces séances), pochette, à projeter / pour toi, parcours */
 /* avant = séances déjà commencées avant : leurs pages ont déjà été données, on ne les repropose pas */
@@ -876,7 +891,7 @@ function carteCreneau(c,P,i,nx){
       <span class="hint">Ce qui n'a pas été fait passe au cours suivant.</span></div>`:""}
     ${ui.edit&&ui.editC===x.id&&sids.includes(ui.edit)?editBox(SEANCES.find(s=>s.id===ui.edit)):""}
     ${evals.length?`<ul class="aimp">${evals.map(ch=>evalHtml(ch,x.date)).join("")}</ul>`:""}
-    ${etapes}${faitAussiHtml(c,P,i)}${exosChoixHtml(c,[...new Set(pcs.filter(p=>estBlocCahier(p.sid,BLOCS[p.sid][p.i])).map(p=>p.sid))],x.id)}${docs}${detail}${ed}</article>`;
+    ${etapes}${traceBox(pcs.map(p=>[p.sid,p.i]))}${faitAussiHtml(c,P,i)}${exosChoixHtml(c,[...new Set(pcs.filter(p=>estBlocCahier(p.sid,BLOCS[p.sid][p.i])).map(p=>p.sid))],x.id)}${docs}${detail}${ed}</article>`;
 }
 /* « Fait aussi » (23/11/2026) : le cours a avancé plus que prévu, l'activité suivante (prévue au cours d'après) a été faite aussi.
    c.cren[id].upto = "S9:3" : ce cours est allé jusqu'à cette activité incluse ; la suite se recalcule. */
@@ -1708,6 +1723,7 @@ function renderSeances(c){
           </div>
           ${ui.edit===s.id&&!ui.editC?editBox(s):`<div class="row"><button class="btn small" data-edit="${s.id}">✏️ Modifier les textes de cette séance</button></div>
           <div class="box"><h3>Déroulé (${fmtD(BLOCS[s.id].reduce((a,b)=>a+b.m,0))})</h3><ol class="deroule">${(()=>{let t=0;return BLOCS[s.id].map(b=>{const r=`<li class="y-${b.y}"><span class="tps">${t}–${t+b.m}</span><span>${esc(b.t)}</span></li>`;t+=b.m;return r}).join("")})()}</ol></div>
+          ${traceBox(BLOCS[s.id].map((_,i)=>[s.id,i]))}
           ${contenuBox(contenuHtml(BLOCS[s.id].map((_,i)=>({sid:s.id,i})),cur()),"ct-"+s.id,`data-copyct="${s.id}"`)}
           ${s.dev?`<div class="box"><h3>Devoirs à donner en fin de séance</h3>
             <div class="devoir" id="dev-${s.id}">${devoirHtml(s)}</div>
