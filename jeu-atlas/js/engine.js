@@ -455,7 +455,7 @@
       target.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        target.setPointerCapture(e.pointerId);
+        try { target.setPointerCapture(e.pointerId); } catch (err) { /* événement simulé */ }
         if (start && start(S.pt(svg, e), e) === false) return;
         const mv = (ev) => move && move(S.pt(svg, ev), ev);
         const up = (ev) => {
@@ -562,6 +562,48 @@
       });
       const heartsEl = h('div', { class: 'hearts' });
       P.head.insertBefore(heartsEl, P.head.lastChild);
+      /* Aide qui ne laisse jamais bloqué : indices gradués (gratuits), leçon, puis « Pi te montre » quand les cœurs sont épuisés */
+      const hintBtn = h('button', { class: 'btn btn-hint', title: 'Un indice (ne coûte pas de cœur)' }, '💡 Indice');
+      const lessonBtn = def.lesson ? h('button', { class: 'btn btn-hint', title: 'Revoir la leçon' }, '📖') : null;
+      P.head.insertBefore(hintBtn, heartsEl);
+      if (lessonBtn) P.head.insertBefore(lessonBtn, heartsEl);
+      let hints = [], hintLevel = 0, demo = null, curCtx = null;
+      const GENERIC = ['Relis bien la consigne en haut : qu\'est-ce qu\'on te demande exactement ?', 'Revois la leçon de Pi (bouton 📖) : la méthode y est expliquée avec un dessin.', 'Fais un essai prudent : si c\'est faux, mon message t\'explique pourquoi. Une erreur t\'apprend quelque chose !'];
+      const nextHint = () => {
+        const list = hints.length ? hints : (E.hints || GENERIC);
+        if (hintLevel < list.length) {
+          const t = typeof list[hintLevel] === 'function' ? list[hintLevel]() : list[hintLevel];
+          hintLevel++;
+          curCtx.pi(`💡 <b>Indice ${hintLevel}/${list.length}</b> — ${t}`, 'hint');
+          if (hintLevel === list.length && demo) hintBtn.textContent = '🦉 Pi te montre';
+          return true;
+        }
+        if (demo) { runDemo(); return true; }
+        curCtx.pi('Tu as tous les indices ! Relis-les dans l\'ordre, et essaie : une erreur n\'est pas grave.', 'hint');
+        return false;
+      };
+      hintBtn.onclick = () => { hintBtn.classList.remove('pulse'); if (curCtx) nextHint(); };
+      if (lessonBtn) lessonBtn.onclick = () => Atlas.playLesson(regionId, { replay: true });
+      const runDemo = () => {
+        if (!demo || !curCtx) return;
+        const d = demo;
+        demo = null;
+        curCtx.pi('🦉 Regarde bien, je te montre comment faire sur cet exemple…', 'hint');
+        hintBtn.disabled = true;
+        UI.busy++;
+        let ended = false;
+        const end = () => {
+          if (ended) return;
+          ended = true;
+          UI.busy--;
+          hintBtn.disabled = false;
+          const bar = h('div', { class: 'win-bar' }, h('button', { class: 'btn btn-go', onclick: () => { attempt++; build(); } }, 'À toi, avec d\'autres nombres ▶'));
+          P.body.append(bar);
+          bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+        try { d(end); } catch (e) { end(); }
+        setTimeout(end, 25000);
+      };
       let hearts = MAX, lost = 0, cleanups = [], attempt = 0;
       const cleanup = () => { cleanups.forEach((f) => { try { f(); } catch (e) { /* */ } }); cleanups = []; };
       const drawHearts = () => {
@@ -570,6 +612,9 @@
       };
       const build = () => {
         cleanup();
+        hints = []; hintLevel = 0; demo = null;
+        hintBtn.textContent = '💡 Indice';
+        hintBtn.classList.remove('pulse');
         hearts = MAX;
         drawHearts();
         P.body.innerHTML = '';
@@ -583,7 +628,11 @@
           consigne,
           rng: makeRng(Atlas.newSeed()),
           attempt,
+          easy: attempt >= 1,
           gardien: kind === 'gardien',
+          /* indices adaptés aux données du moment (du plus général au plus précis) ; démonstration animée de la solution */
+          setHints(list) { hints = list || []; hintLevel = 0; hintBtn.textContent = '💡 Indice'; },
+          setDemo(fn) { demo = fn; },
           get hearts() { return hearts; },
           pi(text, mood = '') { piText.innerHTML = text; bubble.className = 'pi-bubble small ' + mood; },
           fail(text) {
@@ -596,13 +645,21 @@
             void P.el.offsetWidth;
             P.el.querySelector('.panel').classList.add('shake');
             ctx.pi(text || 'Ce n\'est pas ça…', 'bad');
+            hintBtn.classList.add('pulse');
+            if (hearts > 0 && (MAX - hearts) % 2 === 0) {
+              // après 2 erreurs, Pi propose de lui-même l'indice suivant
+              setTimeout(() => { if (!finished && curCtx === ctx) { const keep = piText.innerHTML; nextHint(); piText.innerHTML = keep + '<hr class="pi-sep">' + piText.innerHTML; } }, 300);
+            }
             if (hearts <= 0) {
               UI.busy++;
               setTimeout(() => {
                 UI.busy--;
-                UI.toast('Plus de cœurs ! On recommence avec de nouvelles données.', 'bad');
-                attempt++;
-                build();
+                if (demo) { UI.toast('Plus de cœurs… Pi va te montrer, puis tu rejoues avec d\'autres nombres.', 'bad'); runDemo(); }
+                else {
+                  UI.toast('Plus de cœurs ! On recommence avec d\'autres nombres, un peu plus faciles.', 'bad');
+                  attempt++;
+                  build();
+                }
               }, 2200);
             }
             return hearts;
@@ -637,7 +694,8 @@
           onCleanup(f) { cleanups.push(f); },
           restart() { attempt++; build(); },
         };
-        ctx.pi(E.pi || 'Prends ton temps. Une erreur coûte un cœur.');
+        curCtx = ctx;
+        ctx.pi(E.pi || 'Prends ton temps. Si tu bloques, touche 💡 Indice : ça ne coûte rien.');
         const ret = E.build(ctx);
         if (typeof ret === 'function') cleanups.push(ret);
       };

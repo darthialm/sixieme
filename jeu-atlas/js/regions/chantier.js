@@ -32,18 +32,18 @@
     return hgt >= 2.5 && hgt <= 8;
   }
   // AB = c (posé à la règle), AC = b, BC = a
-  function genScal(r) {
+  function genScal(r, easy) {
     for (let i = 0; i < 500; i++) {
-      const a = halves(r, 3, 9), b = halves(r, 3, 9), c = halves(r, 3, 9);
+      const a = easy ? r.int(3, 8) : halves(r, 3, 9), b = easy ? r.int(3, 8) : halves(r, 3, 9), c = easy ? r.int(3, 8) : halves(r, 3, 9);
       if (Math.abs(a - b) < 1 || Math.abs(a - c) < 1 || Math.abs(b - c) < 1) continue;
       if (triOK(a, b, c)) return { a, b, c };
     }
     return { a: 5, b: 7, c: 6 };
   }
   // isocèle : sommet principal A, B ou C (les deux côtés égaux s'y rejoignent)
-  function genIso(r, fix) {
+  function genIso(r, fix, easy) {
     for (let i = 0; i < 500; i++) {
-      const L = halves(r, 3, 9), base = halves(r, 3, 9);
+      const L = easy ? r.int(3, 8) : halves(r, 3, 9), base = easy ? r.int(3, 8) : halves(r, 3, 9);
       if (Math.abs(L - base) < 1) continue;
       const princ = fix || r.pick(['A', 'B', 'C']);
       const T = princ === 'C' ? { a: L, b: L, c: base } : princ === 'A' ? { a: base, b: L, c: L } : { a: L, b: base, c: L };
@@ -134,8 +134,8 @@
     scal: [[18, 112], [150, 86], [62, 10]],
     rect: [[22, 112], [152, 112], [22, 14]],
   };
-  function makePlan(r, type, hard) {
-    const look = type === 'iso' ? r.pick(['equi', 'scal']) : type === 'equi' ? r.pick(['scal', 'isoflat'])
+  function makePlan(r, type, hard, easy) {
+    const look = easy ? { iso: 'isoflat', equi: 'equi', rect: 'rect', quel: 'scal' }[type] : type === 'iso' ? r.pick(['equi', 'scal']) : type === 'equi' ? r.pick(['scal', 'isoflat'])
       : type === 'rect' ? r.pick(['rect', 'scal', 'isoflat']) : r.pick(['isoflat', 'equi']);
     const flip = r.chance(0.5);
     let pts = LOOKS[look].map(([x, y]) => ({ x: clamp((flip ? 170 - x : x) + r.int(-4, 4), 6, 164), y: clamp(y + r.int(-4, 4), 6, 124) }));
@@ -143,7 +143,7 @@
     pts = pts.map((_, i) => pts[(i + rot) % 3]);
     let tk = [0, 0, 0], right = null;
     if (type === 'iso') {
-      const odd = r.int(0, 2), n = r.pick([1, 2]);
+      const odd = easy && look === 'isoflat' ? (3 - rot) % 3 : r.int(0, 2), n = r.pick([1, 2]);
       tk = [0, 1, 2].map((i) => (i === odd ? (hard && r.chance(0.5) ? 3 - n : 0) : n));
     } else if (type === 'equi') { const n = r.pick([1, 2]); tk = [n, n, n]; }
     else if (type === 'rect') right = look === 'rect' ? (3 - rot) % 3 : r.int(0, 2);
@@ -223,17 +223,21 @@
       sides.forEach((s) => { if (tk[s.i]) ticks(marks, s.a.p, s.b.p, tk[s.i]); });
       rt.forEach((on, i) => { if (on) rightMark(marks, V[i].p, V[(i + 1) % 3].p, V[(i + 2) % 3].p, 20); });
     };
+    const bump = (i) => { tk[i] = (tk[i] + 1) % 4; render(); };
+    const flipR = (i) => { rt[i] = !rt[i]; render(); };
+    let demoDone = null;
     sides.forEach((s) => {
       const hl = S.el('line', { x1: s.a.p.x, y1: s.a.p.y, x2: s.b.p.x, y2: s.b.p.y, stroke: 'transparent', 'stroke-width': 44, 'stroke-linecap': 'round', style: 'cursor:pointer;touch-action:manipulation' }, hitL);
-      hl.addEventListener('click', () => { tk[s.i] = (tk[s.i] + 1) % 4; render(); });
+      hl.addEventListener('click', () => bump(s.i));
     });
     V.forEach((v, i) => {
       const c = S.el('circle', { cx: v.p.x, cy: v.p.y, r: 26, fill: 'transparent', style: 'cursor:pointer;touch-action:manipulation' }, hitV);
-      c.addEventListener('click', () => { rt[i] = !rt[i]; render(); });
+      c.addEventListener('click', () => flipR(i));
     });
+    const bVal = h('button', { class: 'btn btn-go', onclick: () => check() }, '✔ Valider le codage');
     const tools = h('div', { class: 'puz-tools' },
       h('button', { class: 'btn', onclick: () => { tk.fill(0); rt.fill(false); render(); } }, '🧽 Tout effacer'),
-      h('button', { class: 'btn btn-go', onclick: () => check() }, '✔ Valider le codage'));
+      bVal);
     host.append(tools);
     const flash = (idx) => { idx.forEach((k) => lines[k].setAttribute('stroke', '#e03131')); setTimeout(() => lines.forEach((l) => l.setAttribute('stroke', '#6b4f2a')), 2400); };
     const check = () => {
@@ -252,18 +256,44 @@
         if (!eq && tk[i] > 0 && tk[i] === tk[j]) { flash([i, j]); return ctx.fail(`${sides[i].name} et ${sides[j].name} n'ont <b>pas la même longueur</b> : elles ne doivent pas porter les mêmes traits.`); }
       }
       Atlas.UI.toast('Figure bien codée !', 'good');
+      if (demoDone) { const d = demoDone; demoDone = null; later(host, d, 1000); return; }
       later(host, done, 900);
     };
+    const eqNames = sides.filter((s0, i) => sides.some((t, j) => j !== i && Math.abs(t.len - s0.len) < 1e-6)).map((s0) => s0.name);
+    const oddSide = sides.find((s0) => !eqNames.includes(s0.name));
+    ctx.setHints([
+      'Touche un <b>côté</b> pour ajouter des traits. Touche un <b>sommet</b> pour poser le petit carré (angle droit).',
+      kind === 'iso'
+        ? 'Deux côtés ont la <b>même longueur</b> : ils portent les <b>mêmes traits</b>. Le troisième est différent. Ici, pas d’angle droit.'
+        : `L’énoncé dit « rectangle en ${V[vi].n} » : petit carré à ce sommet. Les deux côtés qui se rejoignent là sont égaux : mêmes traits.`,
+      kind === 'iso'
+        ? `Mets <b>1 trait</b> sur <b>${eqNames.join('</b> et <b>')}</b>, et rien sur ${oddSide ? oddSide.name : 'le troisième côté'}. Puis « Valider ».`
+        : `Petit carré en <b>${V[vi].n}</b> et <b>1 trait</b> sur <b>${eqNames.join('</b> et <b>')}</b>. Puis « Valider ».`,
+    ]);
+    ctx.setDemo((done) => {
+      tk.fill(0); rt.fill(false); render();
+      demoDone = done;
+      ctx.pi(kind === 'iso'
+        ? `Les côtés ${eqNames.join(' et ')} ont la même longueur : je leur mets les mêmes traits. Pas de petit carré.`
+        : `Rectangle en ${V[vi].n} : je pose le petit carré, et les deux côtés égaux (${eqNames.join(' et ')}) ont les mêmes traits.`, 'hint');
+      const todo = eqNames.map((nm) => () => bump(sides.find((s0) => s0.name === nm).i));
+      if (kind !== 'iso') todo.push(() => flipR(vi));
+      todo.push(() => bVal.click());
+      let i = 0;
+      const step = () => { if (!host.isConnected) return; if (i < todo.length) { todo[i++](); setTimeout(step, 800); } };
+      setTimeout(step, 600);
+    });
   }
 
   function buildCommande(ctx, host, { hard = false, codeRounds = [], prefix = '', onSolved }) {
     const r = ctx.rng;
     host.innerHTML = '';
-    ctx.consigne.innerHTML = prefix + 'Donne à chaque maison <b>le plan qui correspond à son toit</b>. Touche un plan, puis une maison. Un plan ne sert pas.';
+    ctx.consigne.innerHTML = prefix + 'Donne à chaque maison <b>le plan de son toit</b>. Touche un plan, puis une maison. Un plan ne sert pas.';
+    let demoDone = null;
     const svg = S.root(host, VW, VH);
     S.el('rect', { x: 0, y: 0, width: VW, height: VH, fill: '#dff0c8' }, svg);
     const order = r.shuffle(['iso', 'equi', 'rect']);
-    const plans = r.shuffle(['iso', 'equi', 'rect', 'quel']).map((t) => makePlan(r, t, hard));
+    const plans = r.shuffle(['iso', 'equi', 'rect', 'quel']).map((t) => makePlan(r, t, hard, ctx.easy));
     const HX = [20, 280, 540];
     const houses = order.map((t, j) => ({ type: t, j, plan: null, locked: false }));
     const home = (i) => ({ x: 15 + i * 195, y: 14 });
@@ -322,6 +352,7 @@
       if (!bad.length) {
         houses.forEach((H) => { H.locked = true; });
         Atlas.UI.toast('Les trois toits sont montés !', 'good');
+        if (demoDone) { const d = demoDone; demoDone = null; ctx.pi('Voilà : j’ai lu les <b>traits</b> et les <b>petits carrés</b>, pas le dessin.', 'hint'); return later(host, d, 1500); }
         const next = (i) => { if (i >= codeRounds.length) return onSolved(); codeRound(ctx, host, codeRounds[i], prefix, () => next(i + 1)); };
         return later(host, () => next(0), 1300);
       }
@@ -334,6 +365,31 @@
       }, 2800);
     };
     ctx.pi('Regarde les <b>traits</b> et les <b>petits carrés</b>. Les plans sont dessinés à main levée : le dessin peut mentir !');
+    const numOf = (t) => plans.filter((pl) => pl.type === t).map((pl) => pl.i + 1);
+    const lab = { iso: 'isocèle', equi: 'équilatéral', rect: 'rectangle' };
+    ctx.setHints([
+      'Regarde les <b>petits traits</b> sur les côtés et les <b>petits carrés</b> dans les coins : ils disent la vérité. Le dessin peut mentir.',
+      '<b>Isocèle</b> : 2 côtés avec les mêmes traits. <b>Équilatéral</b> : les 3 côtés avec les mêmes traits. <b>Rectangle</b> : un petit carré. Un plan ne sert à aucun toit.',
+      `Plan <b>${numOf('iso')[0]}</b> : isocèle. Plan <b>${numOf('equi')[0]}</b> : équilatéral. Plan <b>${numOf('rect')[0]}</b> : rectangle. Le plan <b>${numOf('quel')[0]}</b> ne sert pas.`,
+    ]);
+    ctx.setDemo((done) => {
+      houses.forEach((H) => { H.locked = false; H.fx.innerHTML = ''; H.plan = null; });
+      plans.forEach((pl) => { pl.house = null; move(pl, home(pl.i)); });
+      sel = null; refresh(); busy = false;
+      const rule = { iso: '2 côtés avec les mêmes traits', equi: '3 côtés avec les mêmes traits', rect: 'un petit carré' };
+      let i = 0;
+      const step = () => {
+        if (!host.isConnected) return;
+        if (i >= houses.length) return setTimeout(() => { demoDone = done; go.click(); }, 500);
+        const H = houses[i++];
+        const pl = plans.find((x) => x.type === H.type);
+        ctx.pi(`Toit <b>${lab[H.type]}</b> : je cherche le plan avec <b>${rule[H.type]}</b>.`, 'hint');
+        sel = pl; refresh();
+        setTimeout(() => { if (host.isConnected) put(H); }, 650);
+        setTimeout(step, 1450);
+      };
+      setTimeout(step, 500);
+    });
   }
 
   /* ================================================================
@@ -341,7 +397,7 @@
      ================================================================ */
   function compasRound(ctx, host, spec, done) {
     const r = ctx.rng;
-    const T = spec.iso ? genIso(r) : genScal(r);
+    const T = spec.iso ? genIso(r, null, ctx.easy) : genScal(r, ctx.easy);
     const { a, b, c } = T;
     const Lt = layout(T), A = Lt.A, B = Lt.B, Cc = Lt.C, xA = Lt.xA;
     const pre = spec.prefix || '';
@@ -399,13 +455,57 @@
 
     const arcs = [];
     let apex = null, stage = 0;
-    const clearArcs = () => { arcL.innerHTML = ''; frame.innerHTML = ''; arcs.length = 0; apex = null; };
+    const clearArcs = () => { arcL.innerHTML = ''; frame.innerHTML = ''; arcs.length = 0; apex = null; if (typeof setH === 'function') setH(); };
+    let demoDone = null;
+    const nextArc = () => (arcs.some((x) => x.at === 'A') ? { at: 'B', rad: a } : { at: 'A', rad: b });
+    const setH = () => {
+      if (stage === 0) ctx.setHints([
+        'On construit en 4 temps : [AB] à la règle, un arc de centre A, un arc de centre B, puis C à la croisée des arcs.',
+        `[AB] mesure <b>${cm(c)}</b>. Le 0 de la règle est sur A : B doit être sous la graduation <b>${Atlas.fmt(c)}</b>.`,
+        `Fais glisser <b>B</b> jusqu’à la graduation <b>${Atlas.fmt(c)}</b>, puis touche « Tracer [AB] ».`,
+      ]);
+      else if (stage === 1 && arcs.length < 2) ctx.setHints([
+        'Il faut deux arcs : un centré en A, un centré en B. Le rayon de chaque arc est la longueur d’un côté.',
+        `Arc de centre A : rayon AC = <b>${cm(b)}</b>. Arc de centre B : rayon BC = <b>${cm(a)}</b>.`,
+        () => { const n = nextArc(); return `Écarte le compas à <b>${cm(n.rad)}</b> (crayon ✎ sur la graduation ${Atlas.fmt(n.rad)} de la règle du bas), puis touche « Piquer en ${n.at} ».`; },
+      ]);
+      else if (stage === 1) ctx.setHints([
+        'Les deux arcs se croisent au-dessus de [AB].',
+        'Le sommet C est le point où les deux arcs se croisent.',
+        'Touche le point de croisement des deux arcs, au-dessus de [AB].',
+      ]);
+    };
+    ctx.setDemo((done) => {
+      const wait = (ms) => new Promise((res) => later(host, res, ms));
+      (async () => {
+        demoDone = done;
+        if (stage === 0) {
+          ctx.pi(`Je fais glisser B sur la graduation <b>${Atlas.fmt(c)}</b> (le 0 est sur A), puis je trace [AB].`, 'hint');
+          while (Bt !== c) { Bt += Bt < c ? 0.5 : -0.5; placeB(); await wait(90); }
+          await wait(300); bTrace.click(); await wait(800);
+        }
+        if (stage === 1) {
+          clearArcs();
+          for (const n of [{ at: 'A', rad: b }, { at: 'B', rad: a }]) {
+            ctx.pi(`Je règle le compas sur <b>${cm(n.rad)}</b> et je pique en <b>${n.at}</b>.`, 'hint');
+            while (open !== n.rad) { open += open < n.rad ? 0.5 : -0.5; upd(); await wait(70); }
+            await wait(250); (n.at === 'A' ? bA : bB).click(); await wait(1200);
+          }
+          const I = upper(A, b * SC, B, a * SC);
+          ctx.pi('Les arcs se croisent : je touche ce point, c’est le sommet <b>C</b>.', 'hint');
+          const q = svg.createSVGPoint(); q.x = I.x; q.y = I.y;
+          const sp = q.matrixTransform(svg.getScreenCTM());
+          hitPaper.dispatchEvent(new PointerEvent('pointerdown', { clientX: sp.x, clientY: sp.y, bubbles: true }));
+        }
+      })();
+    });
     const bTrace = h('button', { class: 'btn btn-go' }, '✏️ Tracer [AB]');
     const bA = h('button', { class: 'btn', disabled: true }, '📍 Piquer en A');
     const bB = h('button', { class: 'btn', disabled: true }, '📍 Piquer en B');
     const bClr = h('button', { class: 'btn', disabled: true, onclick: () => { if (stage === 1) clearArcs(); } }, '🧽 Effacer les arcs');
     host.append(h('div', { class: 'puz-tools' }, bTrace, bA, bB, bClr));
-    ctx.pi('Pose d\'abord le côté [AB] : fais glisser <b>B</b> sur la règle jusqu\'à la bonne graduation (le zéro est sur A).');
+    ctx.pi('Pose d’abord le côté [AB] : fais glisser <b>B</b> sur la règle jusqu’à la bonne graduation (le zéro est sur A).');
+    setH();
 
     bTrace.onclick = () => {
       if (traced) return;
@@ -416,6 +516,7 @@
       ab.setAttribute('stroke', '#6b4f2a'); ab.setAttribute('stroke-width', 6); ab.removeAttribute('stroke-dasharray');
       bTrace.disabled = true; bA.disabled = false; bB.disabled = false; bClr.disabled = false;
       Atlas.UI.toast(`[AB] tracé : ${cm(c)}`, 'good');
+      setH();
       ctx.pi(`Règle le compas sur la règle du bas (pointe sèche sur le 0), puis pique-le en A ou en B. Il faut ${cm(b)} et ${cm(a)} : deux arcs.`);
     };
     const pique = (at) => {
@@ -433,7 +534,7 @@
             ctx.fail(`Tes deux arcs (rayons ${cm(rA)} et ${cm(rB)}) <b>ne se croisent pas</b> ! ` + (rA + rB < c ? `Mis bout à bout, ils font ${cm(rA + rB)} : c'est moins que [AB] (${cm(c)}).` : 'Un arc passe entièrement à l\'intérieur ou à côté de l\'autre.') + ' Vérifie l\'écartement lu sur la règle.');
             setTimeout(() => { if (host.isConnected) clearArcs(); }, 1500);
           }, 1000);
-        } else ctx.pi('Les deux arcs se croisent. <b>Touche ce point</b> : ce sera le sommet C.');
+        } else { ctx.pi('Les deux arcs se croisent. <b>Touche ce point</b> : ce sera le sommet C.'); setH(); }
       }
     };
     bA.onclick = () => pique('A');
@@ -456,6 +557,8 @@
         lab(A, I, rA, true); lab(B, I, rB, true);
         const sw = rA !== b;
         Atlas.UI.toast('La charpente est montée et elle tient !', 'good');
+        S.el('text', { x: I.x, y: I.y - 38, 'text-anchor': 'middle', 'font-size': 30, text: '🏠' }, g);
+        if (demoDone) { const d = demoDone; demoDone = null; later(host, d, 1500); return; }
         if (spec.iso) later(host, () => askSommet(sw), 1400); else later(host, done, 1500);
       } else {
         lab(A, I, rA, rA === b || rA === a); lab(B, I, rB, rB === b || rB === a);
@@ -473,8 +576,20 @@
       ctx.pi('Le sommet principal est le sommet où <b>se rejoignent les deux côtés égaux</b>.');
       const hits = S.el('g', {}, svg);
       let finished = false;
+      const ccs = {};
+      ctx.setHints([
+        'Le sommet principal est là où se rejoignent les <b>deux côtés égaux</b>.',
+        `Les deux côtés égaux de ce triangle sont <b>${eqPairs[0]}</b> et <b>${eqPairs[1]}</b>.`,
+        `Ils se rejoignent au sommet <b>${P}</b> : touche-le.`,
+      ]);
+      ctx.setDemo((done) => {
+        demoDone = done;
+        ctx.pi(`Je cherche où se rejoignent ${eqPairs[0]} et ${eqPairs[1]} : en <b>${P}</b>.`, 'hint');
+        setTimeout(() => ccs[P].dispatchEvent(new Event('click')), 900);
+      });
       ['A', 'B', 'C'].forEach((n) => {
         const cc = S.el('circle', { cx: Vp[n].x, cy: Vp[n].y, r: 30, fill: 'transparent', style: 'cursor:pointer;touch-action:manipulation' }, hits);
+        ccs[n] = cc;
         cc.addEventListener('click', () => {
           if (finished) return;
           const endp = (nm) => ({ A: A, B: B, C: apex }[nm]);
@@ -484,6 +599,7 @@
             showTicks();
             S.el('circle', { cx: Vp[n].x, cy: Vp[n].y, r: 20, fill: 'none', stroke: '#2f9e44', 'stroke-width': 5 }, frame);
             ctx.pi(`Oui : <b>${P}</b> est le sommet principal, car ${eqPairs[0]} = ${eqPairs[1]} (mêmes traits). Le côté opposé s'appelle la <b>base</b>.`, 'good');
+            if (demoDone) { const d = demoDone; demoDone = null; later(host, d, 1800); return; }
             if (spec.angles) later(host, () => askAngles(P, endp), 1800); else later(host, done, 2200);
           } else {
             showTicks();
@@ -509,15 +625,25 @@
       ctx.pi(`L'angle en ${V1} mesure ${x}°. Combien mesure l'angle en ${V2} ?`);
       const box = h('div', { class: 'puz-tools' });
       host.append(box);
-      Atlas.UI.answer(box, {
+      ctx.setHints([
+        'Dans un triangle isocèle, les <b>deux angles à la base</b> ont la <b>même mesure</b>.',
+        `Les sommets de la base sont <b>${V1}</b> et <b>${V2}</b> (pas ${P}). Leurs angles sont égaux.`,
+        `L’angle en ${V1} mesure ${x}° : l’angle en ${V2} mesure aussi <b>${x}°</b>.`,
+      ]);
+      const ansB = Atlas.UI.answer(box, {
         label: `Angle en <b>${V2}</b> :`, unit: '°',
         onSubmit: (v) => {
-          if (v === x) { Atlas.UI.toast('Juste !', 'good'); box.remove(); return later(host, done, 600); }
+          if (v === x) { Atlas.UI.toast('Juste !', 'good'); box.remove(); return later(host, demoDone ? () => { const d = demoDone; demoDone = null; d(); } : done, 600); }
           angleMark(mk, endp(V1), endp(other(V1)[0]), endp(other(V1)[1]), 34, 2, '#2f9e44');
           angleMark(mk, endp(V2), endp(other(V2)[0]), endp(other(V2)[1]), 34, 2, '#2f9e44');
           ctx.fail(v === 180 - 2 * x ? `Ça, c'est l'angle au sommet principal ${P}. Ici on veut un angle <b>à la base</b> : il est <b>égal</b> à celui en ${V1} (${x}°).`
             : `Dans un triangle isocèle, les <b>deux angles à la base</b> ont la <b>même mesure</b> : ${V1} et ${V2} sont les sommets de la base, donc l'angle en ${V2} mesure ${x}°.`);
         },
+      });
+      ctx.setDemo((done) => {
+        demoDone = done;
+        ctx.pi(`Les angles à la base sont égaux : en ${V2}, c’est aussi <b>${x}°</b>.`, 'hint');
+        setTimeout(() => { ansB.input.value = String(x); setTimeout(() => ansB.row.querySelector('button').click(), 600); }, 900);
       });
     }
   }
@@ -539,7 +665,8 @@
     const r = ctx.rng;
     host.innerHTML = '';
     const hole = kind === 'hole';
-    const T = hole ? genIso(r, 'C') : genScal(r);
+    const T = hole ? genIso(r, 'C', ctx.easy) : genScal(r, ctx.easy);
+    let demoDone = null;
     const { a, b, c } = T;                       // AC = b, BC = a
     const rA = b, rBgood = a;
     const CX = 520, Lt = layout(T, CX), A = Lt.A, B = Lt.B;
@@ -547,6 +674,7 @@
       ? 'Ferdinand a dessiné la figure à main levée. <b>Complète</b> son programme, puis regarde l\'apprenti l\'exécuter.'
       : 'Les étapes de Ferdinand sont dans le désordre. <b>Remets-les dans l\'ordre</b> : l\'apprenti les suivra exactement.');
     const svg = S.root(host, VW, 350);
+    svg.style.maxHeight = '40vh';
     const cid = 'pg' + r.int(1, 999999);
     S.el('rect', { x: 250, y: 6, width: 544, height: 338 }, S.el('clipPath', { id: cid }, S.el('defs', {}, svg)));
     S.el('rect', { x: 0, y: 0, width: VW, height: 350, fill: '#d9c9a3' }, svg);
@@ -613,6 +741,39 @@
       h('button', { class: 'btn', onclick: () => { if (!running) L.innerHTML = ''; } }, '🧽 Nettoyer le papier')));
     ctx.pi(hole ? 'Les deux côtés qui portent <b>le même codage</b> ont la même longueur. Utilise-le pour compléter l\'étape 3.' : 'Pour planter le compas en A ou en B, il faut déjà que ces points existent !');
 
+    ctx.setHints(hole ? [
+      'Sur la figure à main levée, deux côtés portent le <b>même trait</b> : ils ont la même longueur.',
+      `Ici CA et CB portent le même trait. Et CA = <b>${cm(rA)}</b> (c’est l’étape 2).`,
+      `Écris <b>${Atlas.fmt(rA)}</b> dans l’étape 3 (CB = CA), puis touche « L’apprenti exécute ».`,
+    ] : [
+      'L’apprenti suit les étapes <b>dans l’ordre écrit</b>. Pour planter le compas en A ou en B, il faut que ces points existent déjà.',
+      'Dans l’ordre : d’abord [AB], puis les deux arcs, puis le point C (à l’intersection), et à la fin les segments [AC] et [BC].',
+      'Mets : <b>1.</b> trace [AB] · <b>2.</b> arc de centre A · <b>3.</b> arc de centre B · <b>4.</b> place C · <b>5.</b> trace [AC] et [BC].',
+    ]);
+    ctx.setDemo((done) => {
+      const start = () => {
+        if (!host.isConnected) return;
+        if (running) return setTimeout(start, 400);
+        L.innerHTML = '';
+        demoDone = done;
+        if (hole) {
+          ctx.pi(`CA et CB ont le même trait : CB = CA = <b>${cm(rA)}</b>. J’écris ${Atlas.fmt(rA)} à l’étape 3.`, 'hint');
+          input.value = Atlas.fmt(rA);
+          return setTimeout(() => go.click(), 1500);
+        }
+        ctx.pi('Je remets les étapes dans l’ordre : d’abord [AB], puis les arcs, puis C, puis les segments.', 'hint');
+        const fix = () => {
+          if (!host.isConnected) return;
+          const i = seq.findIndex((id, k2) => id !== k2 + 1);
+          if (i < 0) return setTimeout(() => go.click(), 600);
+          const j = seq.indexOf(i + 1);
+          list.children[j].querySelectorAll('button')[0].click();
+          setTimeout(fix, 300);
+        };
+        setTimeout(fix, 600);
+      };
+      start();
+    });
     go.onclick = () => {
       if (running) return;
       let radB = rBgood;
@@ -641,7 +802,7 @@
           }
           Atlas.UI.toast('Le programme marche !', 'good');
           S.el('text', { x: C.x, y: C.y - 14, 'text-anchor': 'middle', 'font-size': 30, text: '🏠' }, L);
-          return later(host, done, 1600);
+          return later(host, demoDone ? () => { const d = demoDone; demoDone = null; d(); } : done, 1600);
         }
         const id = seq[i];
         Object.values(cards).forEach((row) => { row.style.background = '#fff8e6'; row.style.borderColor = '#c8a96a'; });
@@ -663,7 +824,7 @@
           beam(L, A, C, '#6b4f2a', 6); beam(L, B, C, '#6b4f2a', 6);
         }
         i++;
-        setTimeout(step, 1100);
+        setTimeout(step, demoDone ? 750 : 1100);
       };
       step();
     };

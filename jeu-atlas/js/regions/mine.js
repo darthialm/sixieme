@@ -190,14 +190,15 @@
   /* ================================================================
      ÉNIGME « wagon » : arrêter le wagon au filon
      ================================================================ */
-  function buildWagon(ctx, host, { kinds, onSolved }) {
+  function buildWagon(ctx, host, { kinds: kinds0, onSolved }) {
     const r = ctx.rng;
-    let dead = false, k = 0;
+    const kinds = ctx.easy ? kinds0.map((x) => (x === 'centieme' ? 'dixieme' : x)) : kinds0;
+    let dead = false, k = 0, demoCb = null, resetT = null;
     ctx.onCleanup(() => { dead = true; });
 
     const gen = (kind) => {
       if (kind === 'pas') {
-        const t = r.pick(['u5', 'u4', 't5']), A = r.int(1, 40);
+        const t = ctx.easy ? 'u5' : r.pick(['u5', 'u4', 't5']), A = r.int(1, 40);
         if (t === 't5') { const lo = A * 1000 + r.int(0, 8) * 100; return { kind, lo, hi: lo + 100, split: 5, T: lo + r.int(1, 4) * 20, labels: 'ends', max: 1 }; }
         const lo = A * 1000;
         return t === 'u5'
@@ -216,8 +217,8 @@
       host.innerHTML = '';
       const G = gen(kinds[k]), T = G.T;
       ctx.consigne.innerHTML = G.kind === 'pas'
-        ? `Wagon ${k + 1} / ${kinds.length} — Le filon est à <b>${fmtv(T)}</b>. Regarde de combien avance <b>chaque graduation</b>, puis pose l'arrêt.`
-        : `Wagon ${k + 1} / ${kinds.length} — Le filon est à <b>${fmtv(T)}</b>. Zoome avec la loupe, pose l'arrêt, puis lance le wagon.`;
+        ? `Wagon ${k + 1} / ${kinds.length} — Le filon est à <b>${fmtv(T)}</b>. Regarde de combien avance <b>chaque graduation</b>, puis pose l'arrêt 🚩.`
+        : `Wagon ${k + 1} / ${kinds.length} — Le filon est à <b>${fmtv(T)}</b>. Zoome (🔍), pose l'arrêt (🚩), puis lance le wagon.`;
       let busy = false;
 
       const badZoom = (L, seg) => {
@@ -261,6 +262,9 @@
           R.gem(L0, T);
           if (P === T) {
             Atlas.UI.toast('Le wagon s\'arrête pile sur le filon !', 'good');
+            ctx.pi('Gustave : « Pile sur le filon ! Mon wagon est content. »', 'good');
+            Atlas.UI.confetti();
+            if (demoCb) { const f = demoCb; demoCb = null; setTimeout(f, 1300); return; }
             setTimeout(() => { k++; round(); }, 1300);
             return;
           }
@@ -270,9 +274,45 @@
             else R.band(L, Math.floor((T - L.lo) / L.step));
           });
           const hl = ctx.fail(stopMessage(P));
-          if (hl > 0) setTimeout(() => { if (!dead && ctx.hearts > 0) round(); }, 4200);
+          if (hl > 0) resetT = setTimeout(() => { if (!dead && ctx.hearts > 0) round(); }, 4200);
         });
       };
+      const stepFor = (L) => ((T - L.lo) % L.step === 0 ? { type: 'flag', tick: (T - L.lo) / L.step } : { type: 'zoom', seg: Math.floor((T - L.lo) / L.step) });
+      const nd0 = T % 100 ? 2 : 1;
+      ctx.setHints([
+        G.kind === 'pas'
+          ? 'Les graduations ne vont pas de 1 en 1 ! Compte les <b>pas égaux</b> entre les deux nombres écrits.'
+          : `Lis <b>${fmtv(T)}</b> en morceaux : ${partsTxt(T, nd0)}. Chaque zoom de la loupe 🔍 détaille un chiffre de plus.`,
+        () => {
+          const L = R.lines[R.lines.length - 1], st = stepFor(L);
+          if (G.kind === 'pas') return `Entre <b>${fmtv(G.lo)}</b> et <b>${fmtv(G.hi)}</b>, il y a <b>${G.split} pas</b> égaux. Un pas vaut ${fmtv(G.hi - G.lo)} : ${G.split} = <b>${fmtv(L.step)}</b>.`;
+          const a = R.val(L, st.seg || 0);
+          return `La droite du bas avance de <b>${fmtv(L.step)}</b> en <b>${fmtv(L.step)}</b>. ` + (st.type === 'zoom' ? `${fmtv(T)} est entre <b>${fmtv(a)}</b> et <b>${fmtv(a + L.step)}</b>.` : `${fmtv(T)} est pile sur une graduation.`);
+        },
+        () => {
+          const L = R.lines[R.lines.length - 1], st = stepFor(L);
+          if (st.type === 'zoom') { B.setMode('zoom'); return `Touche 🔍, puis l'intervalle de <b>${fmtv(R.val(L, st.seg))}</b> à <b>${fmtv(R.val(L, st.seg + 1))}</b>.`; }
+          B.setMode('flag');
+          return `Touche 🚩, puis la graduation <b>${fmtv(T)}</b> (la ${st.tick === 1 ? '1<sup>re</sup>' : `${st.tick}<sup>e</sup>`} en partant de la gauche, sans compter celle de départ). Puis 🚃.`;
+        },
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done; clearTimeout(resetT); busy = false;
+        R.trunc(1); B.clearFlag(); R.lines[0].fx.innerHTML = '';
+        const go2 = () => {
+          const L = R.lines[R.lines.length - 1], st = stepFor(L);
+          if (st.type === 'zoom') {
+            B.setMode('zoom');
+            ctx.pi(`${fmtv(T)} est entre <b>${fmtv(R.val(L, st.seg))}</b> et <b>${fmtv(R.val(L, st.seg + 1))}</b> : je zoome avec la loupe.`, 'hint');
+            setTimeout(() => { R.onTap(L, { seg: st.seg, tick: st.seg }); setTimeout(go2, 1500); }, 1100);
+          } else {
+            B.setMode('flag');
+            ctx.pi(`Cette graduation vaut <b>${fmtv(T)}</b> : je pose l'arrêt ici et je lance le wagon.`, 'hint');
+            setTimeout(() => { R.onTap(L, { tick: st.tick, seg: Math.min(st.tick, L.split - 1) }); setTimeout(() => bGo.click(), 1000); }, 1100);
+          }
+        };
+        go2();
+      });
       ctx.pi(G.kind === 'pas'
         ? 'Les graduations ne vont pas toujours de 1 en 1 ! Compte les pas entre les deux nombres écrits.'
         : 'Touche 🔍 puis l\'intervalle où se cache le filon : la droite se zoome. Quand tu vois la bonne graduation, touche 🚩 puis la graduation.');
@@ -283,19 +323,20 @@
   /* ================================================================
      ÉNIGME « filon » : forages « plus loin / moins loin » et encadrements
      ================================================================ */
-  function buildFilon(ctx, host, { energy: E0 = 14, w = 8, tag = '', onSolved }) {
+  function buildFilon(ctx, host, { energy: E0 = 16, w: w0 = 8, tag = '', onSolved }) {
     const r = ctx.rng;
-    let dead = false;
+    const w = ctx.easy ? Math.min(w0, 4) : w0;
+    let dead = false, demoCb = null;
     ctx.onCleanup(() => { dead = true; });
     host.innerHTML = '';
     const A = r.int(0, 12);
     const V = (A + r.int(0, w - 1)) * 1000 + r.int(0, 9) * 100 + r.int(0, 9) * 10 + r.int(1, 9);
-    ctx.consigne.innerHTML = `${tag}Un filon est caché entre <b>${A}</b> et <b>${A + w}</b>. Fore pour savoir s'il est <b>plus loin</b> (▶) ou <b>moins loin</b> (◀), puis <b>encadre-le</b> : à l'unité, au dixième, au centième.`;
+    ctx.consigne.innerHTML = `${tag}Un filon est caché entre <b>${A}</b> et <b>${A + w}</b>. Fore (⛏) : « plus loin » ▶ ou « moins loin » ◀. Puis <b>encadre-le</b> (📏) : à l'unité, au dixième, au centième.`;
     const svg = S.root(host, VW, VH);
     mineBg(svg);
     const R = Ruler(svg);
     R.add({ lo: A * 1000, hi: (A + w) * 1000, split: w, labels: 'all' });
-    let p = 0, energy = E0, mode = 'drill', sel = null, selEl = null, done = false;
+    let p = 0, energy = E0 + (ctx.easy ? 3 : 0), mode = 'drill', sel = null, selEl = null, done = false;
     const drills = [[], [], []];
     const eTxt = S.el('text', { x: 28, y: 36, 'font-size': 26, 'font-weight': 800, fill: '#ffd43b' }, svg);
     S.el('text', { x: 772, y: 34, 'text-anchor': 'end', 'font-size': 20, 'font-weight': 700, fill: '#f3e4c4', text: '▶ plus loin     ◀ moins loin' }, svg);
@@ -308,6 +349,18 @@
     host.append(h('div', { class: 'puz-tools' }, bDrill, bFrame, bOk));
     const setMode = (m) => { mode = m; bDrill.classList.toggle('on', m === 'drill'); bFrame.classList.toggle('on', m === 'frame'); };
     setMode('drill');
+    const st = () => {
+      const L = R.lines[p];
+      let lb = L.lo, ub = L.hi;
+      drills[p].forEach((d) => { if (d.dir > 0) lb = Math.max(lb, d.v); else ub = Math.min(ub, d.v); });
+      return { L, lb, ub, s0: Math.round((lb - L.lo) / L.step), s1: Math.round((ub - L.lo) / L.step) - 1 };
+    };
+    // plus d'énergie sans avoir isolé le filon : on perd un cœur et on repart avec un autre filon
+    const outOfEnergy = (q) => {
+      done = true;
+      const hl = ctx.fail(`Plus d'énergie ! Il restait <b>${q.s1 - q.s0 + 1} intervalles</b> possibles. Astuce : fore toujours au <b>milieu</b> de la zone, elle est coupée en deux à chaque fois. On repart avec un autre filon.`);
+      if (hl > 0) setTimeout(() => { if (!dead) { dead = true; ctx.restart(); } }, 3600);
+    };
     const clearSel = () => { sel = null; if (selEl) { selEl.remove(); selEl = null; } bOk.disabled = true; bOk.textContent = 'Choisis un intervalle'; };
 
     R.onTap = (L, t) => {
@@ -322,6 +375,7 @@
         drills[p].push({ v, dir, g: R.drill(L, v, dir) });
         showE();
         ctx.pi(dir > 0 ? `En <b>${fmtv(v)}</b> : « plus loin ». Le filon est <b>après</b> ${fmtv(v)}.` : `En <b>${fmtv(v)}</b> : « moins loin ». Le filon est <b>avant</b> ${fmtv(v)}.`);
+        if (energy <= 0 && !demoCb) { const q = st(); if (q.s0 !== q.s1) outOfEnergy(q); }
       } else {
         clearSel();
         sel = t.seg;
@@ -347,12 +401,13 @@
           p++;
           clearSel();
           setMode('drill');
+          if (energy <= 0 && !demoCb) { outOfEnergy({ s0: 0, s1: 9 }); return; }
           ctx.pi(`Bien ! Encadrement ${names[p - 1]} trouvé. Maintenant, encadre-le <b>${names[p]}</b> : fore entre ${fmtv(lo)} et ${fmtv(hi)}.`);
         } else {
           done = true;
           R.lines.forEach((Q) => R.gem(Q, V));
           bOk.disabled = true;
-          setTimeout(() => { if (!dead) onSolved(V); }, 1300);
+          setTimeout(() => { if (dead) return; if (demoCb) { const f = demoCb; demoCb = null; f(); } else onSolved(V); }, 1300);
         }
         return;
       }
@@ -371,15 +426,58 @@
       clearSel();
       ctx.fail(m);
     };
+    const midTick = (q) => Math.floor((q.s0 + q.s1 + 1) / 2);
+    ctx.setHints([
+      'Fore sur une graduation : on te répond « plus loin » ou « moins loin ». Choisis toujours la graduation au <b>milieu</b> de la zone restante : elle est coupée en deux.',
+      () => {
+        const q = st();
+        if (q.s0 === q.s1) { setMode('frame'); return `Tu sais où il est : entre <b>${fmtv(R.val(q.L, q.s0))}</b> et <b>${fmtv(R.val(q.L, q.s0 + 1))}</b>. Passe à 📏 Encadrer.`; }
+        setMode('drill');
+        return `Le filon est entre <b>${fmtv(q.lb)}</b> et <b>${fmtv(q.ub)}</b> : il reste <b>${q.s1 - q.s0 + 1}</b> intervalles possibles. Fore au milieu !`;
+      },
+      () => {
+        const q = st();
+        if (q.s0 === q.s1) { setMode('frame'); return `Touche l'intervalle de <b>${fmtv(R.val(q.L, q.s0))}</b> à <b>${fmtv(R.val(q.L, q.s0 + 1))}</b> sur la droite du bas, puis le bouton vert.`; }
+        setMode('drill');
+        return `Touche ⛏ puis la graduation <b>${fmtv(R.val(q.L, midTick(q)))}</b> sur la droite du bas (la plus zoomée).`;
+      },
+    ]);
+    ctx.setDemo((done) => {
+      demoCb = done;
+      energy = Math.max(energy, 14); showE();
+      const loop = () => {
+        if (done_) return;
+        const q = st();
+        if (q.s0 === q.s1) {
+          setMode('frame');
+          ctx.pi(`Plus qu'un intervalle possible : de <b>${fmtv(R.val(q.L, q.s0))}</b> à <b>${fmtv(R.val(q.L, q.s0 + 1))}</b>. Je l'encadre.`, 'hint');
+          return setTimeout(() => {
+            R.onTap(q.L, { tick: q.s0, seg: q.s0 });
+            setTimeout(() => { bOk.click(); setTimeout(loop, 1000); }, 450);
+          }, 800);
+        }
+        setMode('drill');
+        const m = midTick(q);
+        R.onTap(q.L, { tick: m, seg: Math.min(m, q.L.split - 1) });
+        setTimeout(loop, 520);
+      };
+      let done_ = false;
+      const origDone = demoCb;
+      demoCb = () => { done_ = true; origDone(); };
+      ctx.pi('Je fore toujours au <b>milieu</b> de la zone restante : à chaque forage, la moitié des possibilités disparaît.', 'hint');
+      setTimeout(loop, 1200);
+    });
     ctx.pi(`Fore sur une graduation : on te répond « plus loin » ou « moins loin ». Coupe la zone en <b>deux</b> à chaque fois, tu économises l'énergie !`);
   }
 
   /* ================================================================
      ÉNIGME « minerais » : ranger des pépites, puis intercaler
      ================================================================ */
-  function buildRange(ctx, host, { mixed = false, kinds, onSolved }) {
+  function buildRange(ctx, host, { mixed: mixed0 = false, kinds: kinds0, onSolved }) {
     const r = ctx.rng;
-    let dead = false;
+    const mixed = mixed0 && !ctx.easy;
+    const kinds = ctx.easy ? kinds0.map((x) => (x === 'm' ? 'c' : x === 'c' ? 'd' : x)) : kinds0;
+    let dead = false, demoCb = null;
     ctx.onCleanup(() => { dead = true; });
 
     const genSet = () => {
@@ -403,7 +501,7 @@
     const rank = (after) => {
       if (dead) return;
       host.innerHTML = '';
-      ctx.consigne.innerHTML = (ctx.gardien ? '<b>Étape 2 / 2</b> — ' : '') + 'Range les pépites sur l\'étagère, <b>du plus petit</b> (à gauche) <b>au plus grand</b> (à droite). Glisse-les avec le doigt.';
+      ctx.consigne.innerHTML = (ctx.gardien ? '<b>Étape 2 / 2</b> — ' : '') + 'Glisse les pépites sur l\'étagère : <b>la plus petite</b> à gauche, <b>la plus grande</b> à droite.';
       const set = genSet();
       const svg = S.root(host, VW, VH);
       mineBg(svg);
@@ -463,7 +561,8 @@
         if (bad < 0) {
           pieces.forEach((P) => P.g.firstChild.setAttribute('fill', '#8ce99a'));
           Atlas.UI.toast('Rangement parfait !', 'good');
-          setTimeout(() => { if (!dead) after(); }, 1500);
+          ctx.pi('Zoé : « Parfait ! Les pépites brillent dans le bon ordre. »', 'good');
+          setTimeout(() => { if (dead) return; if (demoCb) { const f = demoCb; demoCb = null; f(); } else after(); }, 1500);
           return;
         }
         if (vs.every((v, i) => i === 0 || v < vs[i - 1])) {
@@ -484,6 +583,34 @@
         home(a); home(b); slots[bad] = null; slots[bad + 1] = null;
         ctx.fail(m);
       };
+      const sortedP = pieces.slice().sort((a, b) => a.v - b.v);
+      ctx.setHints([
+        'Écris tous les nombres avec le même nombre de décimales (3,5 = 3,50), puis compare chiffre par chiffre en partant de la gauche.',
+        `Compare d'abord la partie entière, puis les dixièmes, puis les centièmes. Le plus petit nombre est <b>${sortedP[0].txt}</b> et le plus grand est <b>${sortedP[4].txt}</b>.`,
+        `L'ordre, du plus petit au plus grand : ${sortedP.map((q) => `<b>${q.txt}</b>`).join(' &lt; ')}.`,
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done;
+        pieces.forEach((q) => { q.slot = null; home(q); });
+        slots.fill(null);
+        ctx.pi(`J'écris les nombres avec le même nombre de décimales et je compare chiffre par chiffre : ${sortedP.map((q) => `<b>${q.txt}</b>`).join(' &lt; ')}.`, 'hint');
+        let j = 0;
+        const nextP = () => {
+          if (j >= 5) return setTimeout(() => bCheck.click(), 700);
+          const q = sortedP[j], from = { x: q.pos.x, y: q.pos.y }, to = { x: SX(j), y: 110 };
+          svg.append(q.g);
+          let t = 0;
+          const mv = () => {
+            t++;
+            put(q, from.x + (to.x - from.x) * (t / 8), from.y + (to.y - from.y) * (t / 8));
+            if (t < 8) return setTimeout(mv, 40);
+            slots[j] = q; q.slot = j; j++;
+            setTimeout(nextP, 450);
+          };
+          mv();
+        };
+        setTimeout(nextP, 2200);
+      });
       ctx.pi('Astuce : écris les nombres avec le même nombre de décimales (3,5 = 3,50), puis compare chiffre par chiffre, en partant de la gauche.');
     };
 
@@ -499,7 +626,7 @@
       if (kind === 'c') { lo += r.int(0, 9) * 100; gap = 100; }
       if (kind === 'm') { lo += r.int(0, 9) * 100 + r.int(0, 9) * 10; gap = 10; }
       const hi = lo + gap, tLo = fmtv(lo, sc), tHi = fmtv(hi, sc);
-      ctx.consigne.innerHTML = `Une pépite doit se glisser <b>strictement entre</b> <b>${tLo}</b> et <b>${tHi}</b>. Écris un nombre qui convient.`;
+      ctx.consigne.innerHTML = `Une pépite doit se glisser <b>entre</b> <b>${tLo}</b> et <b>${tHi}</b> (ni l'un ni l'autre). Écris un nombre qui convient.`;
       const svg = S.root(host, VW, 300);
       mineBg(svg, 300);
       const R = Ruler(svg, { sc, ys: [60, 200] });
@@ -536,6 +663,7 @@
           const L1 = R.add({ lo, hi, split: 10, labels: 'all' }, { L: L0, i: i0 });
           R.flag(L1, v * sc, '#2f9e44');
           Atlas.UI.toast(`${txt} est bien entre ${tLo} et ${tHi} !`, 'good');
+          if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 1800); }
           setTimeout(() => { if (!dead) { ki++; between(); } }, 2600);
         },
       });
@@ -549,8 +677,19 @@
         const L1 = R.add({ lo, hi, split: 10, labels: 'all' }, { L: L0, i: i0 });
         R.ring(L1, mid, '#2f9e44');
         const hl = ctx.fail(`Il y en a <b>toujours</b> ! Zoome : entre ${tLo} et ${tHi}, il y a 10 nouveaux pas de ${fmtv(gap / 10, sc)}. Par exemple <b>${fmtv(mid, sc)}</b>.`);
-        if (hl > 0) setTimeout(() => { if (!dead && ctx.hearts > 0) between(); }, 4500);
+        if (hl > 0) setTimeout(() => { if (!dead && ctx.hearts > 0 && !demoCb) between(); }, 4500);
       };
+      const d0 = decs(gap, sc), cand = lo + gap / 10, mid = lo + gap / 2;
+      ctx.setHints([
+        'Entre deux nombres qui se suivent, il y en a toujours un autre : il suffit d\'ajouter une <b>décimale</b>.',
+        `Écris les deux bornes avec une décimale de plus : <b>${fix(lo, d0 + 1, sc)}</b> et <b>${fix(hi, d0 + 1, sc)}</b>. Il y a de la place entre !`,
+        `Par exemple <b>${fmtv(cand, sc)}</b> convient : il est juste après ${tLo}. Écris-le et valide.`,
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done;
+        ctx.pi(`J'écris les bornes avec une décimale de plus : <b>${fix(lo, d0 + 1, sc)}</b> et <b>${fix(hi, d0 + 1, sc)}</b>. Le nombre au milieu, <b>${fmtv(mid, sc)}</b>, convient.`, 'hint');
+        setTimeout(() => { ans.input.value = fmtv(mid, sc); setTimeout(() => ans.row.querySelector('button').click(), 900); }, 2200);
+      });
       ctx.pi(kind === 'd'
         ? 'Entre deux dixièmes qui se suivent, il y a des centièmes. Zoome dans ta tête !'
         : 'Entre deux nombres qui se suivent, il y en a toujours un autre : il suffit d\'ajouter une décimale.');
@@ -702,7 +841,7 @@
       filon: {
         title: 'Le filon caché',
         consigne: '',
-        build: (ctx) => buildFilon(ctx, ctx.el, { energy: 14, w: 8, onSolved: (V) => ctx.win(`Le filon est quelque part entre ${fmtv(Math.floor(V / 10) * 10)} et ${fmtv(Math.floor(V / 10) * 10 + 10)} ! Encadrer, c'est trouver les deux graduations qui l'entourent, de plus en plus près.`) }),
+        build: (ctx) => buildFilon(ctx, ctx.el, { energy: 16, w: 8, onSolved: (V) => ctx.win(`Le filon est quelque part entre ${fmtv(Math.floor(V / 10) * 10)} et ${fmtv(Math.floor(V / 10) * 10 + 10)} ! Encadrer, c'est trouver les deux graduations qui l'entourent, de plus en plus près.`) }),
       },
       minerais: {
         title: 'Le rangement des minerais',
@@ -715,7 +854,7 @@
       consigne: '',
       build: (ctx) => {
         buildFilon(ctx, ctx.el, {
-          energy: 12, w: 8, tag: '<b>Étape 1 / 2</b> — L\'éboulement a enfoui le filon, et il reste peu d\'énergie. ',
+          energy: 14, w: 8, tag: '<b>Étape 1 / 2</b> — L\'éboulement a enfoui le filon, et il reste peu d\'énergie. ',
           onSolved: () => {
             Atlas.UI.toast('Étape 1 réussie !', 'good');
             setTimeout(() => {

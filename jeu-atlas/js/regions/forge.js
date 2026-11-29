@@ -186,6 +186,10 @@
     render();
     return {
       tokens: () => line.slice(), ctrl, box,
+      clear: () => { line.length = 0; hl = null; render(); },
+      press: (x) => {
+        if (typeof x === 'number') { const b = btn.get(x); if (b) b.click(); } else { const b = opBtns['+−×()'.indexOf(x)]; if (b) b.click(); }
+      },
       hl: (a, b) => { hl = a == null ? null : [a, b]; render(); },
       lock: (v) => { locked = v; render(); },
     };
@@ -199,11 +203,14 @@
   const B = (t) => `<b>${t}</b>`;
 
   /* Une commande : texte, cartes, valeur juste, dessin de la vraie commande, erreurs classiques. */
-  function makeOrder(r, kind) {
+  const SOL = { A: [0, '+', 1, '×', 2], B: [2, '×', '(', 0, '+', 1, ')'], C: [0, '−', 1, '×', 2], D: ['(', 0, '−', 1, ')', '×', 2], E: ['(', 0, '+', 1, ')', '×', 2, '−', 3], F: [0, '×', 1, '+', 2, '×', 3] };
+  function makeOrder(r, kind, easy) {
+    const e10 = (lo, hi) => (easy ? Dd(Math.round(r.int(lo, hi) / 10)) : eur10(r, lo, hi));
+    const nn = (lo, hi) => (easy ? r.int(lo, Math.min(hi, lo + 1)) : r.int(lo, hi));
     for (let guard = 0; guard < 200; guard++) {
       let O = null;
       if (kind === 'A') { // a + n × b
-        const a = eur10(r, 35, 125), b = eur10(r, 25, 95), n = r.int(2, 5);
+        const a = e10(35, 125), b = e10(25, 95), n = nn(2, 5);
         O = {
           unit: '€', cards: [num(a, 0, '€'), num(Dd(n), 1), num(b, 2, '€')],
           text: `Un manche à ${B(eur(a))} et ${B(n)} lames à ${B(eur(b))} chacune. Quel est le prix total ?`,
@@ -212,7 +219,7 @@
           wrongs: [{ v: mulD(addD(a, Dd(n)), b), why: `Elle a d'abord additionné ${strD(a)} + ${n} (un prix et un nombre de lames !), puis multiplié par ${strD(b)}.` }],
         };
       } else if (kind === 'B') { // n × (a + b)
-        const a = eur10(r, 35, 95), b = eur10(r, 25, 75), n = r.int(3, 6);
+        const a = e10(35, 95), b = e10(25, 75), n = nn(3, 6);
         O = {
           unit: '€', cards: [num(a, 0, '€'), num(b, 1, '€'), num(Dd(n), 2)],
           text: `Une épée, c'est ${B('1 manche à ' + eur(a))} et ${B('1 lame à ' + eur(b))}. Quel est le prix de ${B(n)} épées ?`,
@@ -224,8 +231,8 @@
           ],
         };
       } else if (kind === 'C') { // a − n × b  (longueurs)
-        const b = Dd(r.int(12, 45), 1), n = r.int(2, 4);
-        const a = addD(mulD(Dd(n), b), Dd(r.int(8, 60), 1));
+        const b = easy ? Dd(r.int(2, 9)) : Dd(r.int(12, 45), 1), n = nn(2, 4);
+        const a = addD(mulD(Dd(n), b), easy ? Dd(r.int(1, 6)) : Dd(r.int(8, 60), 1));
         O = {
           unit: 'm', cards: [num(a, 0, 'm'), num(Dd(n), 1), num(b, 2, 'm')],
           text: `Une barre de ${B(strD(a) + ' m')}. On y coupe ${B(n)} morceaux de ${B(strD(b) + ' m')} chacun. Quelle longueur reste-t-il ?`,
@@ -235,7 +242,7 @@
           wrongs: [{ v: mulD(subD(a, Dd(n)), b), why: `Elle a d'abord retiré ${n} mètres (le nombre de morceaux !) de ${strD(a)}, puis multiplié par ${strD(b)}.` }],
         };
       } else if (kind === 'D') { // (a − b) × n
-        const a = eur10(r, 60, 120), d = eur10(r, 10, 30), n = r.int(3, 6);
+        const a = e10(60, 120), d = e10(10, 30), n = nn(3, 6);
         const b = subD(a, d);
         O = {
           unit: '€', cards: [num(a, 0, '€'), num(b, 1, '€'), num(Dd(n), 2)],
@@ -245,7 +252,7 @@
           wrongs: [{ v: subD(a, mulD(b, Dd(n))), why: `La multiplication passe <b>avant</b> la soustraction : elle a calculé ${strD(b)} × ${n} puis l'a retiré de ${strD(a)}. Pour soustraire d'abord, il faut des <b>parenthèses</b>.` }],
         };
       } else if (kind === 'E') { // (a + b) × n − c
-        const a = eur10(r, 35, 95), b = eur10(r, 25, 75), n = r.int(3, 6), c = Dd(r.int(2, 5) * 2);
+        const a = e10(35, 95), b = e10(25, 75), n = nn(3, 6), c = Dd(r.int(2, 5) * 2);
         O = {
           unit: '€', cards: [num(a, 0, '€'), num(b, 1, '€'), num(Dd(n), 2), num(c, 3, '€')],
           text: `Le château commande ${B(n)} épées (chacune : ${B('1 manche à ' + eur(a))} et ${B('1 lame à ' + eur(b))}). Il a une remise de ${B(eur(c))} sur le tout. Combien doit-il payer ?`,
@@ -258,7 +265,7 @@
           ],
         };
       } else if (kind === 'F') { // a × n + b × m
-        const a = eur10(r, 25, 95), b = eur10(r, 35, 95), n = r.int(2, 5), m = r.int(2, 4);
+        const a = e10(25, 95), b = e10(35, 95), n = nn(2, 5), m = nn(2, 4);
         O = {
           unit: '€', cards: [num(a, 0, '€'), num(Dd(n), 1), num(b, 2, '€'), num(Dd(m), 3)],
           text: `On commande ${B(n)} lames à ${B(eur(a))} et ${B(m)} manches à ${B(eur(b))}. Quel est le prix total ?`,
@@ -272,6 +279,7 @@
       }
       if (O.correct.n < 0 || O.wrongs.some((w) => eqD(w.v, O.correct))) continue;
       O.kind = kind;
+      O.sol = SOL[kind];
       O.cards = r.shuffle(O.cards);
       return O;
     }
@@ -366,12 +374,14 @@
 
   function buildMachine(ctx, host, { kinds, prefix = '', onSolved }) {
     const r = ctx.rng;
-    let k = 0;
+    let k = 0, dead = false, demoDone = null;
+    ctx.onCleanup(() => { dead = true; });
     const next = () => {
+      if (dead) return;
       if (k >= kinds.length) return onSolved();
-      const O = makeOrder(r, kinds[k]);
+      const O = makeOrder(r, kinds[k], ctx.easy);
       host.innerHTML = '';
-      ctx.consigne.innerHTML = `${prefix}<b>Commande ${k + 1} / ${kinds.length}</b> — ${O.text}<br><span class="muted">Écris le calcul en <b>une ligne</b> avec les cartes. La machine le fait <b>exactement</b> comme il est écrit.</span>`;
+      ctx.consigne.innerHTML = `${prefix}<b>Commande ${k + 1} / ${kinds.length}</b> — ${O.text}<br><span class="muted">Écris le calcul sur <b>une ligne</b> avec les cartes. La machine le fait <b>exactement</b> comme c'est écrit.</span>`;
       const V = machineView(host);
       V.head('ÉCRAN DE LA MACHINE');
       V.screen(['Prête.', 'Écris ton calcul', 'puis lance la machine.']);
@@ -379,6 +389,34 @@
       let busy = false;
       const go = h('button', { class: 'btn btn-go', style: 'font-size:20px' }, '⚙️ Lancer la machine');
       E.ctrl.append(go);
+      const cardLab = (ci) => O.cards.find((c) => c.ci === ci).label;
+      const solTxt = O.sol.map((t) => (typeof t === 'number' ? cardLab(t) : t)).join(' ').replace(/\( /g, '(').replace(/ \)/g, ')');
+      const hasPar = O.sol.includes('(');
+      const gen = {
+        A: 'La commande : <b>un</b> prix, plus <b>plusieurs</b> prix pareils. Les pièces pareilles se multiplient.',
+        B: 'Chaque épée = manche + lame. On veut <b>plusieurs épées</b> : il faut additionner <b>d\'abord</b>, puis multiplier.',
+        C: 'On part de la grande barre et on <b>retire</b> les morceaux. Les morceaux pareils se multiplient.',
+        D: 'On cherche la <b>différence</b> de prix (une soustraction), puis on la répète pour chaque lame.',
+        E: 'Il y a <b>trois</b> idées : le prix d\'une épée, le nombre d\'épées, puis la remise à retirer.',
+        F: 'Deux achats différents : calcule chacun avec un ×, puis additionne les deux.',
+      }[O.kind];
+      const mid = hasPar
+        ? 'Ici, il faut une <b>parenthèse</b> : ce qui est dedans est calculé en premier. Rappel : sans parenthèse, la machine fait le <b>×</b> avant le + et le −.'
+        : 'Ici, <b>pas de parenthèse</b> : la machine fait le <b>×</b> avant le + et le −, ça tombe bien.';
+      ctx.setHints([gen, mid, `Écris : <b>${solTxt}</b> (touche les cartes dans cet ordre), puis « Lancer la machine ».`]);
+      ctx.setDemo((done) => {
+        if (dead) return done();
+        E.lock(false); E.clear(); busy = false;
+        ctx.pi(`Je programme : <b>${solTxt}</b>. ${hasPar ? 'Les parenthèses forcent la machine à additionner (ou soustraire) d\'abord.' : 'La machine fera le × avant le + ou le −.'}`, 'hint');
+        demoDone = done;
+        let i = 0;
+        const step = () => {
+          if (dead) return;
+          if (i < O.sol.length) { E.press(O.sol[i++]); return setTimeout(step, 400); }
+          setTimeout(() => go.click(), 500);
+        };
+        setTimeout(step, 500);
+      });
       go.onclick = () => {
         if (busy) return;
         const toks = E.tokens();
@@ -393,6 +431,7 @@
         const shown = [];
         let i = 0;
         const play = () => {
+          if (dead) return;
           if (i >= steps.length) return end();
           const s = steps[i];
           E.hl(s.i0, s.i1);
@@ -409,9 +448,12 @@
           setTimeout(() => judge(toks, res, steps), 1300);
         };
         const judge = (toks2, res2, steps2) => {
+          if (dead) return;
           if (eqD(res2, O.correct)) {
             Atlas.UI.toast('La commande est parfaite !', 'good');
+            S.el('text', { x: 700, y: 262, 'text-anchor': 'middle', 'font-size': 34, text: '✨🔨✨' }, V.layer);
             ctx.pi(`Bravo ! Les deux barres ont la même longueur. Tu as écrit <b>${exprStr(toks2)}</b>.`, 'good');
+            if (demoDone) { const d = demoDone; demoDone = null; setTimeout(d, 1800); return; }
             k++;
             setTimeout(next, 1700);
             return;
@@ -420,11 +462,11 @@
           const hit = O.wrongs.find((w) => eqD(w.v, res2));
           const first = `La machine a commencé par <b>${stepTxt(steps2[0])}</b>.`;
           let msg;
-          if (hit) msg = `Tu as écrit <b>${ex}</b> : la machine a trouvé <b>${eur2(res2, O)}</b>. ${hit.why}`;
+          if (hit) msg = `Tu as écrit <b>${ex}</b> : la machine trouve <b>${eur2(res2, O)}</b>. ${hit.why}`;
           else if (res2.n < 0) msg = `Tu as écrit <b>${ex}</b> : la machine trouve <b>${strD(res2)}</b>, un résultat négatif ! ${first}`;
-          else msg = `Tu as écrit <b>${ex}</b> : la machine a forgé une barre <b>${cmpD(res2, O.correct) > 0 ? 'trop longue' : 'trop courte'}</b> (regarde le trait vert). ${first} Rappel : la multiplication passe avant l'addition et la soustraction, les parenthèses passent avant tout.`;
+          else msg = `Tu as écrit <b>${ex}</b> : la barre est <b>${cmpD(res2, O.correct) > 0 ? 'trop longue' : 'trop courte'}</b> (regarde le trait vert). ${first} Rappel : les parenthèses d'abord, puis les ×, puis + et −.`;
           const hl = ctx.fail(msg);
-          if (hl > 0) setTimeout(() => { busy = false; E.lock(false); }, 1500);
+          if (hl > 0) setTimeout(() => { if (!dead) { busy = false; E.lock(false); } }, 1500);
         };
         play();
       };
@@ -451,12 +493,12 @@
     return digits.slice(0, pos) + ',' + digits.slice(pos);
   }
 
-  function makeBon(r) {
+  function makeBon(r, easy) {
     for (let guard = 0; guard < 500; guard++) {
-      const kind = r.pick(['mul', 'mul', 'mul', 'add', 'sub', 'shift', 'shift']);
+      const kind = easy ? r.pick(['mul', 'shift', 'shift', 'add']) : r.pick(['mul', 'mul', 'mul', 'add', 'sub', 'shift', 'shift']);
       let a, b, res, sym, rule = '';
       if (kind === 'mul') {
-        const sty = r.int(0, 3);
+        const sty = easy ? r.int(0, 1) : r.int(0, 3);
         if (sty === 0) { a = Dd(r.int(12, 99), 1); b = Dd(r.int(12, 60)); }
         else if (sty === 1) { a = Dd(r.int(2, 9), 1); b = Dd(r.int(2, 9), 1); }
         else if (sty === 2) { a = Dd(r.int(102, 999), 2); b = Dd(r.int(110, 999), 1); }
@@ -540,17 +582,20 @@
     return k > 0 ? `environ ${f} fois trop grand` : `environ ${f} fois trop petit`;
   };
 
-  function buildBalance(ctx, host, { need = 6, secs = 25, checks = 2, onSolved }) {
+  function buildBalance(ctx, host, { need = 6, secs = 35, checks = 2, onSolved }) {
     const r = ctx.rng;
-    let good = 0, left = checks, bon = null, timer = null, over = false, t0 = 0, seq = 0;
-    ctx.consigne.innerHTML = `Chaque bon porte un résultat <b>déjà calculé</b> : certains sont justes, d'autres ont la <b>virgule mal placée</b>. Sans poser le calcul, repère les bons <b>absurdes</b> grâce à l'<b>ordre de grandeur</b> ! Il faut contrôler <b>${need}</b> bons.`;
-    ctx.onCleanup(() => clearInterval(timer));
+    if (ctx.easy) { secs += 25; checks += 1; need = Math.max(4, need - 1); }
+    let good = 0, left = checks, bon = null, timer = null, over = false, t0 = 0, seq = 0, dead = false, demoDone = null;
+    let cur = null;
+    ctx.consigne.innerHTML = `Chaque bon donne un résultat <b>déjà calculé</b>. Certains sont justes, d'autres ont la <b>virgule mal placée</b>. Repère les bons <b>absurdes</b> avec l'<b>ordre de grandeur</b>. Il faut contrôler <b>${need}</b> bons.`;
+    ctx.onCleanup(() => { dead = true; clearInterval(timer); });
     const root = h('div', { style: 'width:100%;display:flex;flex-direction:column;gap:10px;align-items:center' });
     host.append(root);
 
     const next = () => {
+      if (dead) return;
       if (good >= need) return onSolved();
-      bon = makeBon(r); seq++; over = false;
+      bon = makeBon(r, ctx.easy); seq++; over = false;
       draw();
     };
     const stop = () => { clearInterval(timer); timer = null; };
@@ -567,6 +612,8 @@
       const lower = h('div', { style: 'width:100%;display:flex;flex-direction:column;gap:10px;align-items:center' });
       const expl = h('div', { style: 'width:100%;display:flex;flex-direction:column;gap:10px;align-items:center' });
       root.append(dots, card, time, lower, expl);
+      const gaps = new Map();
+      let bPass = null, bAbs = null;
 
       const aids = h('div', { class: 'puz-tools' },
         h('button', { class: 'btn', onclick: () => { aid.innerHTML = `Arrondis : ${fF(bon.ra)} et ${fF(bon.rb)} → ${bon.estTxt}`; } }, '💡 Arrondir les nombres'),
@@ -580,11 +627,9 @@
         }, `🧮 Calcul exact (${left})`));
       const verdict = () => {
         lower.innerHTML = '';
-        lower.append(
-          h('div', { class: 'puz-tools' },
-            h('button', { class: 'btn btn-go', style: 'font-size:20px;min-height:54px', onclick: () => pass() }, '✅ Ça passe'),
-            h('button', { class: 'btn', style: 'font-size:20px;min-height:54px;background:linear-gradient(#ffe3e3,#ff8787)', onclick: () => absurd() }, '🚫 Absurde')),
-          aids);
+        bPass = h('button', { class: 'btn btn-go', style: 'font-size:20px;min-height:54px', onclick: () => pass() }, '✅ Ça passe');
+        bAbs = h('button', { class: 'btn', style: 'font-size:20px;min-height:54px;background:linear-gradient(#ffe3e3,#ff8787)', onclick: () => absurd() }, '🚫 Absurde');
+        lower.append(h('div', { class: 'puz-tools' }, bPass, bAbs), aids);
       };
       verdict();
 
@@ -597,10 +642,10 @@
           Atlas.UI.toast('Bien vu !', 'good');
           ctx.pi(`Bien vu ! ${bon.plausible ? 'Ce bon était juste.' : 'La bonne écriture est <b>' + bon.truth + '</b>.'}`, 'good');
           dots.children[good - 1].className = 'on';
+          if (demoDone) { const d = demoDone; demoDone = null; return setTimeout(d, 1500); }
           return setTimeout(next, 900);
         }
         const hl = ctx.fail(msg);
-        // explication dessinée : la règle des ordres de grandeur
         const items = [{ v: bon.est, label: `estimation ≈ ${fF(bon.est)}`, col: '#1c7ed6', up: true }];
         const cv = chosen != null ? bon.val(chosen) : bon.val(bon.pc);
         if (cv > 0) items.push({ v: cv, label: `${chosen != null ? 'ton résultat' : 'le bon'} : ${chosen != null ? claimStr(bon.digits, chosen) : bon.claimed}`, col: '#e03131', up: false });
@@ -612,22 +657,23 @@
       const pass = () => {
         if (over) return;
         if (bon.plausible) return finish(true);
-        finish(false, `Ce bon était <b>faux</b> ! Estimation : ${bon.estTxt}. Le bon dit <b>${bon.claimed}</b>, c'est ${tooWords(bon.val(bon.pc) / bon.est)}.`, 'missed');
+        finish(false, `Ce bon était <b>faux</b> ! Estimation : ${bon.estTxt}. Le bon dit <b>${bon.claimed}</b> : c'est ${tooWords(bon.val(bon.pc) / bon.est)}.`, 'missed');
       };
       const absurd = () => {
         if (over) return;
-        if (bon.plausible) return finish(false, `Ce bon était <b>juste</b> : ${bon.estTxt}, et <b>${bon.claimed}</b> est bien de cet ordre de grandeur.`, 'falsealarm');
+        if (bon.plausible) return finish(false, `Ce bon était <b>juste</b> : ${bon.estTxt}, et <b>${bon.claimed}</b> est bien de cette taille.`, 'falsealarm');
         lower.innerHTML = '';
         const row = h('div', { class: 'fg-dig' });
-        // chiffres avec des créneaux « virgule » entre chaque chiffre
         const d = bon.digits;
         for (let p = 0; p <= d.length; p++) {
           if (bon.slots.includes(p)) {
-            row.append(h('button', { class: 'fg-gap', onclick: () => place(p) }, p >= d.length ? '·' : p === 0 ? '0,' : ','));
+            const g = h('button', { class: 'fg-gap', onclick: () => place(p) }, p >= d.length ? '·' : p === 0 ? '0,' : ',');
+            gaps.set(p, g);
+            row.append(g);
           } else row.append(h('span', { style: 'width:30px' }));
           if (p < d.length) row.append(h('span', {}, d[p]));
         }
-        lower.append(h('div', { style: 'font-size:19px;font-weight:700' }, 'Où faut-il mettre la virgule ? Touche un créneau.'), row,
+        lower.append(h('div', { style: 'font-size:19px;font-weight:700' }, 'Où faut-il mettre la virgule ? Touche un créneau bleu.'), row,
           h('div', { class: 'muted', style: 'font-size:15px' }, 'Le premier créneau veut dire « 0, … » ; le dernier : pas de virgule.'), aids);
       };
       const place = (p) => {
@@ -635,8 +681,37 @@
         if (p === bon.p0) return finish(true);
         finish(false, `Avec ta virgule, le résultat est <b>${claimStr(bon.digits, p)}</b> : c'est ${tooWords(bon.val(p) / bon.est)}. Estimation : ${bon.estTxt}.`, 'wrongpos', p);
       };
+      cur = { pass, absurd, place, gaps, aid, bPass, bAbs, isOver: () => over };
 
-      // chronomètre
+      // aide : indices calculés sur le bon affiché
+      ctx.setHints([
+        'Arrondis chaque nombre du calcul à un nombre <b>rond</b> (un seul chiffre qui n\'est pas 0), puis calcule de tête.',
+        `Avec les nombres ronds : <b>${bon.estTxt}</b>. Le bon dit <b>${bon.claimed}</b>. Est-ce de la même taille, ou 10 fois trop grand ou trop petit ?`,
+        bon.plausible ? 'Le bon est de la bonne taille : touche <b>✅ Ça passe</b>.' : `Le bon n'est pas de la bonne taille : touche <b>🚫 Absurde</b>, puis mets la virgule pour que le résultat soit proche de ${fF(bon.est)} : ce sera <b>${bon.truth}</b>.`,
+      ]);
+      ctx.setDemo((done) => {
+        if (dead) return done();
+        stop();
+        if (cur.isOver()) { bon = makeBon(r, true); seq++; over = false; draw(); }
+        const C = cur;
+        demoDone = done;
+        stop();
+        C.aid.innerHTML = `Arrondis : ${fF(bon.ra)} et ${fF(bon.rb)} → ${bon.estTxt}`;
+        ctx.pi(`J'arrondis : <b>${bon.estTxt}</b>. Le bon dit <b>${bon.claimed}</b> : ${bon.plausible ? 'c\'est de la même taille, ça passe.' : tooWords(bon.val(bon.pc) / bon.est) + '. Absurde !'}`, 'hint');
+        setTimeout(() => {
+          if (dead) return;
+          if (bon.plausible) return C.bPass.click();
+          C.bAbs.click();
+          setTimeout(() => {
+            if (dead) return;
+            ctx.pi(`Je place la virgule pour retrouver la bonne taille : <b>${bon.truth}</b>.`, 'hint');
+            const g = C.gaps.get(bon.p0);
+            if (g) g.click(); else done();
+          }, 1600);
+        }, 2600);
+      });
+
+      // chronomètre (plus généreux, et arrêté pendant la démonstration)
       t0 = Date.now();
       timer = setInterval(() => {
         const used = (Date.now() - t0) / 1000;
@@ -649,7 +724,7 @@
         }
       }, 100);
     }
-    ctx.pi('<b>Ordre de grandeur</b> : arrondis chaque nombre (touche 💡), calcule de tête avec des nombres ronds, et compare avec le bon. Tu n\'as que 2 calculs exacts !');
+    ctx.pi('<b>Ordre de grandeur</b> : arrondis chaque nombre (touche 💡), calcule de tête avec des nombres ronds, et compare avec le bon. Tu as ' + left + ' calculs exacts.');
     next();
   }
 
@@ -682,7 +757,7 @@
     const nl = leaf(val);
     const kids = P.k.filter((_, i) => i !== i2).map((c, i) => (i === i1 ? nl : c));
     const repl = kids.length === 1 ? kids[0] : node(P.t, kids);
-    return { root: replaceNode(root, P, repl), cost, val, op: P.t, a, b, desc: `${strD(a.d)} ${P.t} ${strD(b.d)} = ${strD(val)}` };
+    return { root: replaceNode(root, P, repl), cost, val, op: P.t, a, b, ids: [a.id, b.id], desc: `${strD(a.d)} ${P.t} ${strD(b.d)} = ${strD(val)}` };
   }
   function factorise(root, idA, idB) {
     const PA = findParent(root, idA), PB = findParent(root, idB);
@@ -699,7 +774,7 @@
     const inner = node(SN.t, [rest(first[0], first[1]), rest(second[0], second[1])]);
     const nn = node('×', [A, inner]);
     const f = (n) => (n.t === 'n' ? strD(n.d) : n.t === '×' ? n.k.map((c) => (c.t === '+' || c.t === '−' ? '(' + f(c) + ')' : f(c))).join(' × ') : n.k.map(f).join(` ${n.t} `));
-    return { root: replaceNode(root, SN, nn), cost: 1, desc: `${f(SN)} = ${f(nn)}`, factor: A };
+    return { root: replaceNode(root, SN, nn), cost: 1, ids: [idA, idB], desc: `${f(SN)} = ${f(nn)}`, factor: A };
   }
   function actionsOf(root) {
     const acts = [];
@@ -735,12 +810,13 @@
   }
 
   const PAIRS = [[Dd(25), Dd(4)], [Dd(5), Dd(2)], [Dd(50), Dd(2)], [Dd(125), Dd(8)], [Dd(20), Dd(5)], [Dd(250), Dd(4)], [Dd(25, 1), Dd(4)], [Dd(5, 1), Dd(2)], [Dd(25, 2), Dd(4)], [Dd(125, 2), Dd(8)]];
-  function genMalin(r, kind) {
+  function genMalin(r, kind, easy) {
+    if (easy && kind === 'mul4') kind = 'mul3';
     for (let guard = 0; guard < 300; guard++) {
       let root, naive;
       if (kind === 'mul3' || kind === 'mul4') {
         const [p, q] = r.pick(PAIRS);
-        const f = r.chance(0.6) ? Dd(r.int(112, 998), 2) : Dd(r.int(13, 99), 1);
+        const f = !easy && r.chance(0.6) ? Dd(r.int(112, 998), 2) : Dd(r.int(13, 99), 1);
         if (f.n % 10 === 0 || nz(f) < 2) continue;
         let fs = [p, q, f];
         if (kind === 'mul4') { const g = Dd(r.int(3, 9)); fs = [p, q, f, g]; }
@@ -751,7 +827,7 @@
         for (let i = 1; i < fs.length; i++) { naive += costMul(acc, fs[i]); acc = mulD(acc, fs[i]); }
       } else { // fact : a × x ± a × y avec x ± y rond
         const plus = kind === 'fact+' || (kind === 'fact' && r.chance(0.5));
-        const a = r.chance(0.7) ? Dd(r.int(12, 98)) : Dd(r.int(12, 98), 1);
+        const a = easy ? Dd(r.int(12, 40)) : r.chance(0.7) ? Dd(r.int(12, 98)) : Dd(r.int(12, 98), 1);
         if (a.n % 10 === 0) continue;
         let x, y;
         if (plus) { x = Dd(r.int(11, 89), 1); if (x.n % 10 === 0) continue; y = subD(Dd(10), x); }
@@ -762,8 +838,8 @@
         naive = costMul(a, x) + costMul(a, y) + 1;
       }
       const best = solve(root);
-      const budget = best.cost + 1;
-      if (naive < budget + 2) continue;
+      const budget = best.cost + (easy ? 2 : 1);
+      if (naive < budget + (easy ? 1 : 2)) continue;
       return { root, budget, best, naive };
     }
     throw new Error('calcul malin impossible');
@@ -771,16 +847,18 @@
 
   function buildMalin(ctx, host, { rounds, prefix = '', onSolved }) {
     const r = ctx.rng;
-    let ri = 0;
+    let ri = 0, dead = false, demoDone = null;
+    if (ctx.easy && rounds.length > 2) rounds = rounds.slice(0, 2);
     const timers = [];
-    ctx.onCleanup(() => timers.forEach(clearTimeout));
+    ctx.onCleanup(() => { dead = true; timers.forEach(clearTimeout); });
     const later = (f, ms) => { timers.push(setTimeout(f, ms)); };
     const startRound = () => {
+      if (dead) return;
       if (ri >= rounds.length) return onSolved();
-      const G = genMalin(r, rounds[ri]);
+      const G = genMalin(r, rounds[ri], ctx.easy);
       host.innerHTML = '';
       let root = G.root, remaining = G.budget, sel = [], hist = [], log = [], locked = false;
-      ctx.consigne.innerHTML = `${prefix}<b>Calcul ${ri + 1} / ${rounds.length}</b> — La machine brûle du <b>charbon</b> à chaque calcul : plus c'est compliqué, plus ça coûte. Tu as <b>${G.budget} charbons</b>. Choisis <b>quoi calculer en premier</b> pour en économiser.`;
+      ctx.consigne.innerHTML = `${prefix}<b>Calcul ${ri + 1} / ${rounds.length}</b> — Chaque calcul brûle du <b>charbon</b>. Tu en as <b>${G.budget}</b>. Touche <b>deux nombres</b>, puis ⚙️ Calculer. Choisis les calculs <b>faciles</b> en premier !`;
 
       const fsvg = S.root(host, 800, 100);
       const coals = S.el('g', {}, fsvg);
@@ -860,6 +938,7 @@
           const spent = G.budget - remaining;
           ctx.pi(`Bravo ! <b>${strD(root.d)}</b> avec seulement <b>${spent}</b> charbon${spent > 1 ? 's' : ''} sur ${G.budget}. Le secret : ${G.best.path.map((p) => p.desc).join(' puis ')}.`, 'good');
           Atlas.UI.toast('Calcul réussi !', 'good');
+          if (demoDone) { const d = demoDone; demoDone = null; later(d, 2200); return; }
           ri++;
           later(startRound, 2600);
           return;
@@ -869,9 +948,47 @@
           locked = true; update();
           const smart = G.best.path.map((p) => `${p.desc} <i>(${p.cost})</i>`).join(' → ');
           const hl = ctx.fail(`Plus assez de charbon pour finir : il en reste <b>${remaining}</b> et il en faut au moins <b>${need}</b>. Le chemin malin coûtait ${G.best.cost} : ${smart}. On recommence avec d'autres nombres !`);
-          if (hl > 0) later(() => startRound(), 4200);
+          if (hl > 0) later(() => { if (!dead) startRound(); }, 4200);
         }
       };
+      const hardReset = () => { locked = false; root = G.root; remaining = G.budget; sel = []; hist = []; log = []; update(); };
+      const bestAction = () => {
+        const need = solve(root).cost;
+        return actionsOf(root).find((a) => a.cost + solve(a.root).cost === need) || null;
+      };
+      const kindNow = rounds[ri];
+      ctx.setHints([
+        kindNow === 'fact'
+          ? 'Quand le <b>même nombre</b> est multiplié des deux côtés (a × x + a × y), on peut le <b>mettre en facteur</b> : a × (x + y).'
+          : 'Cherche <b>deux nombres</b> qui font un nombre <b>rond</b> quand on les multiplie (comme 25 × 4 = 100, ou 5 × 2 = 10).',
+        kindNow === 'fact'
+          ? 'Cherche le nombre qui apparaît <b>deux fois</b>. Touche-le dans chaque produit, puis « 🧩 Mettre en facteur ». Ensuite x + y tombe rond.'
+          : 'Ne calcule pas de gauche à droite ! Touche d\'abord les deux nombres « amis », même s\'ils ne sont pas côte à côte.',
+        () => {
+          const a = root.t === 'n' ? null : bestAction();
+          return a ? `Le plus malin maintenant : <b>${a.desc}</b>. ${a.factor ? `Touche les deux <b>${strD(a.factor.d)}</b> (un dans chaque produit), puis « 🧩 Mettre en facteur ».` : 'Touche ces deux nombres, puis « ⚙️ Calculer ».'}` : 'Touche « 🔁 Recommencer » : tu pourras repartir avec tout ton charbon.';
+        },
+      ]);
+      ctx.setDemo((done) => {
+        if (dead) return done();
+        if (locked || solve(root).cost > remaining) hardReset();
+        demoDone = done;
+        ctx.pi('Je cherche d\'abord le calcul qui tombe <b>rond</b> : ça coûte presque rien.', 'hint');
+        const stepD = () => {
+          if (dead) return;
+          if (root.t === 'n') return;
+          const a = bestAction();
+          if (!a) { demoDone = null; return done(); }
+          ctx.pi(`${a.factor ? 'Même nombre des deux côtés : je le mets en facteur.' : 'Je calcule'} <b>${a.desc}</b> (${a.cost} charbon${a.cost > 1 ? 's' : ''}).`, 'hint');
+          sel = []; toggle(a.ids[0]);
+          setTimeout(() => {
+            if (dead) return;
+            toggle(a.ids[1]);
+            setTimeout(() => { if (dead) return; (a.factor ? bFact : bCalc).click(); setTimeout(stepD, 1300); }, 700);
+          }, 700);
+        };
+        setTimeout(stepD, 900);
+      });
       bCalc.onclick = () => { const { m } = analyse(); if (m && !locked) apply(m); };
       bFact.onclick = () => { const { f } = analyse(); if (f && !locked) apply(f); };
       bUndo.onclick = () => { const s = hist.pop(); if (s && !locked) { root = s.root; remaining = s.remaining; log = s.log; sel = []; update(); } };
@@ -1012,7 +1129,7 @@
         title: 'Le contrôle de la balance',
         consigne: '',
         build: (ctx) => buildBalance(ctx, ctx.el, {
-          need: 6, secs: 25, checks: 2,
+          need: 6, secs: 35, checks: 2,
           onSolved: () => ctx.win('Tous les bons sont contrôlés ! L\'<b>ordre de grandeur</b> permet de voir tout de suite un résultat absurde, sans poser le calcul.'),
         }),
       },

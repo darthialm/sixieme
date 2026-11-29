@@ -198,7 +198,7 @@
     const go = h('button', { class: 'btn btn-go', style: 'min-height:56px;font-size:22px;padding:0 26px' }, label);
     root.append(go);
     const api = {
-      cnt, res, bal,
+      cnt, res, bal, els, go,
       paid: () => cnt.reduce((a, n, i) => a + n * COLS[i].v, 0),
       spend() { cnt.forEach((n, i) => { if (res) res[i] -= n; cnt[i] = 0; }); changed(); },
       clear() { cnt.fill(0); changed(); },
@@ -296,20 +296,27 @@
      ================================================================ */
   function buildPayer(ctx, host, { onSolved }) {
     const r = ctx.rng;
-    const specs = [
+    const specs = ctx.easy ? [
+      { dec: 2, zero: false, Imin: 1, Imax: 9 },
+      { dec: 2, zero: true, Imin: 1, Imax: 9 },
+      { dec: 2, zero: false, Imin: 2, Imax: 12 },
+    ] : [
       { dec: 2, zero: false, Imin: 1, Imax: 9 },
       { dec: 3, zero: true, Imin: 2, Imax: 19 },
       { dec: 3, zero: true, Imin: 10, Imax: 39 },
     ];
+    let demoCb = null;
     const forms = r.shuffle(['mots', 'fraction', 'decomp']);
     let k = 0;
     const round = () => {
       if (k >= 3) return onSolved();
       host.innerHTML = '';
       const F = priceForm(r, genPrice(r, specs[k]), forms[k]);
-      ctx.consigne.innerHTML = `Achat ${k + 1} / 3 — Pose sur le comptoir les cristaux du <b>prix exact</b>. Si une colonne en a 10, échange-les contre 1 cristal à gauche.`;
+      ctx.consigne.innerHTML = `Achat ${k + 1} / 3 — Pose les cristaux du <b>prix exact</b> sur le comptoir (bouton <b>+</b>).`;
       host.append(priceTag(F.html));
-      payBoard(host, {
+      const dg = digitsOf(F.P.milli);
+      const plan = dg.map((n, i) => (n ? lib(i, n) : null)).filter(Boolean);
+      const board = payBoard(host, {
         onPay(api) {
           if (api.paid() === 0) return Atlas.UI.toast('Pose d\'abord des cristaux avec + !', 'bad');
           if (api.cnt.some((n, i) => i > 0 && n >= 10)) return Atlas.UI.toast('Trop de cristaux ! Échange 10 contre 1 (bouton sous la colonne).', 'bad');
@@ -317,15 +324,36 @@
           api.bal.tilt(Math.sign(paid - F.P.milli));
           if (paid === F.P.milli) {
             Atlas.UI.toast('La balance est en équilibre !', 'good');
-            ctx.pi(`Juste : <b>${fmtM(paid)}</b> ! ${k < 2 ? 'Au suivant.' : ''}`, 'good');
+            ctx.pi(`Rosa : « Juste ! <b>${fmtM(paid)}</b>, au cristal près. » ${demoCb || k >= 2 ? '' : 'Au suivant !'}`, 'good');
+            if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 900); }
             k++;
             setTimeout(round, 1500);
           } else failv(ctx, payDiag(F, paid));
         },
       });
+      ctx.setHints([
+        'Chaque cristal a sa colonne : gros = unités, moyen = dixièmes, petit = centièmes, poussière = millièmes. Écris d\'abord le prix en <b>chiffres</b>.',
+        F.kind === 'decomp' ? 'Chaque fraction a sa colonne : <b>1/10</b> = moyens, <b>1/100</b> = petits, <b>1/1000</b> = poussières. Une colonne absente = 0 cristal.'
+          : F.kind === 'fracN' ? `Le dénominateur ${F.den} a ${F.P.dec} zéros : il faut <b>${F.P.dec} chiffres</b> après la virgule.`
+            : `${F.X} ${F.unitName}${F.X > 1 ? 's' : ''} : il faut <b>${F.P.dec} chiffres</b> après la virgule, avec des zéros devant si besoin.`,
+        `Le prix est <b>${fmtM(F.P.milli)}</b>. Il faut : ${plan.join(', ')}.`,
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done;
+        board.clear();
+        ctx.pi(`Le prix s'écrit <b>${fmtM(F.P.milli)}</b>. Je pose chaque chiffre dans sa colonne.`, 'hint');
+        const steps = [];
+        dg.forEach((n, i) => { for (let t = 0; t < n; t++) steps.push(i); });
+        let q = 0;
+        const tick = () => {
+          if (q < steps.length) { board.els[steps[q++]].plus.click(); setTimeout(tick, 200); }
+          else { ctx.pi(`J'ai posé : ${plan.join(', ')}. Je paie !`, 'hint'); setTimeout(() => board.go.click(), 800); }
+        };
+        setTimeout(tick, 900);
+      });
       ctx.pi(k === 0
-        ? 'Un gros = 1, un moyen = 0,1, un petit = 0,01, une poussière = 0,001. Une colonne sans cristal : laisse 0, le zéro compte !'
-        : 'Lis bien chaque chiffre : où est sa colonne ? Les zéros sont importants.');
+        ? 'Un gros = 1, un moyen = 0,1, un petit = 0,01. Colonne vide : le zéro compte !'
+        : 'Où est la colonne de chaque chiffre ? Les zéros comptent.');
     };
     round();
   }
@@ -336,16 +364,16 @@
   function buildVente(ctx, host, { onSolved }) {
     const r = ctx.rng;
     const NAMES = [['🍯', 'du miel'], ['🔔', 'une clochette'], ['🧣', 'une écharpe'], ['🏮', 'une lanterne'], ['🎩', 'un chapeau'], ['🧺', 'un panier'], ['🍎', 'des pommes'], ['🕯️', 'une bougie']];
-    let items = null, reserve = null;
+    let items = null, reserve = null, demoCb = null;
     for (let t = 0; t < 300 && !items; t++) {
       const forms = r.shuffle(['mots', 'fraction', 'decomp']);
       const names = r.shuffle(NAMES);
-      const its = forms.map((f, i) => ({ F: priceForm(r, genPrice(r, { dec: r.pick([2, 3]), zero: i === 0 ? null : r.chance(0.5) ? true : null, Imin: 1, Imax: 9 }), f), nom: names[i], done: false }));
+      const its = forms.map((f, i) => ({ F: priceForm(r, genPrice(r, { dec: ctx.easy ? 2 : r.pick([2, 3]), zero: i === 0 ? null : r.chance(0.5) ? true : null, Imin: 1, Imax: 9 }), f), nom: names[i], done: false }));
       const sum = its.reduce((a, it) => a + it.F.P.milli, 0);
       const sd = [0, 0, 0, 0, 0];
       its.forEach((it) => digitsOf(it.F.P.milli).forEach((x, i) => { sd[i] += x; }));
       const carries = sd.filter((x) => x > 9).length;
-      if (carries >= 2 && its.some((it) => it.F.P.d.includes(0)) && new Set(its.map((it) => it.F.P.milli)).size === 3) { items = its; reserve = digitsOf(sum); }
+      if (carries >= (ctx.easy ? 1 : 2) && (ctx.easy || its.some((it) => it.F.P.d.includes(0))) && new Set(its.map((it) => it.F.P.milli)).size === 3) { items = its; reserve = digitsOf(sum); }
     }
     if (!items) { // repli : tirage sans contrainte
       items = ['mots', 'fraction', 'decomp'].map((f, i) => ({ F: priceForm(r, genPrice(r, { dec: 3, zero: null, Imin: 1, Imax: 9 }), f), nom: NAMES[i], done: false }));
@@ -353,7 +381,7 @@
     }
     let cur = 0;
     host.innerHTML = '';
-    ctx.consigne.innerHTML = '<b>Étape 1 / 2</b> — Paie les <b>3 achats</b> avec ta bourse. Tu n\'as pas toujours le bon cristal : échange 1 contre 10, ou 10 contre 1.';
+    ctx.consigne.innerHTML = '<b>Étape 1 / 2</b> — Paie les <b>3 achats</b> avec ta bourse. Il manque un cristal ? <b>Échange</b> : 1 gros = 10 moyens, etc.';
     const strip = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%' });
     host.append(strip);
     const drawStrip = () => {
@@ -366,7 +394,7 @@
       });
     };
     drawStrip();
-    payBoard(host, {
+    const board = payBoard(host, {
       reserve,
       label: '⚖️ Payer cet achat',
       onPay(api) {
@@ -379,11 +407,48 @@
           api.bal.tilt(0);
           cur++;
           drawStrip();
+          ctx.setHints(hintList);
           Atlas.UI.toast('Payé !', 'good');
+          if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 900); }
           if (cur >= items.length) setTimeout(onSolved, 900);
-          else ctx.pi('Il te reste <b>' + (items.length - cur) + '</b> achat(s). Regarde ce qu\'il te reste dans la bourse.', 'good');
+          else ctx.pi('Payé ! Il reste <b>' + (items.length - cur) + '</b> achat(s). Regarde ce qu\'il te reste dans la bourse.', 'good');
         } else failv(ctx, payDiag(it.F, paid));
       },
+    });
+    // plan d'échanges pour l'achat en cours : actions « casser » puis cristaux à poser
+    const planFor = () => {
+      const need = digitsOf(items[Math.min(cur, items.length - 1)].F.P.milli);
+      const have = board.res.slice();
+      const acts = [], notes = [];
+      for (let i = 4; i >= 0; i--) {
+        while (have[i] < need[i]) {
+          let j = i - 1;
+          while (j >= 0 && have[j] === 0) j--;
+          if (j < 0) return { need, acts, notes };
+          notes.push(`Il te manque des ${COLS[i].pl} : casse 1 ${COLS[j].nom} en 10 ${COLS[j + 1].pl}${j + 1 < i ? ' (et ainsi de suite)' : ''}.`);
+          for (let t = j; t < i; t++) { acts.push(t); have[t]--; have[t + 1] += 10; }
+        }
+      }
+      return { need, acts, notes };
+    };
+    const hintList = [
+      'Paie les achats <b>un par un</b>. Écris le prix de l\'achat en cours en chiffres, puis regarde ta bourse.',
+      () => { const p = planFor(); return `L'achat en cours coûte <b>${fmtM(items[Math.min(cur, items.length - 1)].F.P.milli)}</b>. ${p.notes.length ? p.notes[0] : 'Ta bourse a tout ce qu\'il faut : pas besoin d\'échange.'}`; },
+      () => { const p = planFor(); return `Pose : ${p.need.map((n, i) => (n ? lib(i, n) : null)).filter(Boolean).join(', ')}.${p.notes.length ? ' ' + p.notes.join(' ') : ''}`; },
+    ];
+    ctx.setHints(hintList);
+    ctx.setDemo((done) => {
+      demoCb = done;
+      board.clear();
+      const p = planFor();
+      ctx.pi(`L'achat en cours coûte <b>${fmtM(items[cur].F.P.milli)}</b>. ${p.notes.length ? p.notes[0] : 'Ma bourse a les bons cristaux.'}`, 'hint');
+      const steps = [];
+      p.acts.forEach((t) => steps.push(() => board.els[t].brk.click()));
+      p.need.forEach((n, i) => { for (let t = 0; t < n; t++) steps.push(() => board.els[i].plus.click()); });
+      steps.push(() => { ctx.pi('Je pose les cristaux et je paie.', 'hint'); setTimeout(() => board.go.click(), 700); });
+      let q = 0;
+      const tick = () => { if (q < steps.length) { steps[q++](); setTimeout(tick, 230); } };
+      setTimeout(tick, 1400);
     });
     ctx.pi('Pas assez de moyens ? Casse un gros : 1 gros → 10 moyens. Trop de petits ? 10 petits → 1 moyen.');
   }
@@ -425,6 +490,8 @@
     return {
       vals,
       str: () => vals.join(''),
+      up(i) { bump(i, 1); },
+      set(s) { String(s).split('').forEach((c, i) => { vals[i] = Number(c); }); draw(); if (onChange) onChange(); },
       reset() { vals.fill(0); draw(); },
       mark(i, kind) { disp[i].style.background = kind === 'bad' ? '#ffe3e3' : kind === 'ok' ? '#d3f9d8' : '#fff'; },
     };
@@ -437,19 +504,20 @@
     if (cur.length === a.length) return fn(cur);
     for (let i = 0; i < a.length; i++) if (!used[i]) { used[i] = true; cur.push(a[i]); permute(a, fn, cur, used); cur.pop(); used[i] = false; }
   }
-  function genCards(r, n) {
-    const best = (cards, dir) => { let b = null; permute(cards, (p) => { const s = p.join(''); if (b === null || (dir > 0 ? s > b : s < b)) b = s; }); return b; };
+  function genCards(r, n, easy) {
+    const best = (cards, dir) => { let b = null, bp = null; permute(cards.map((c, i) => i), (p) => { const s = p.map((i) => cards[i]).join(''); if (b === null || (dir > 0 ? s > b : s < b)) { b = s; bp = p.slice(); } }); return { s: b, p: bp }; };
     let last = null;
     for (let t = 0; t < 400; t++) {
-      const lens = r.shuffle([1, 2, 2, 3, 3, 4, 1]).slice(0, n);
-      if (lens.reduce((a, b) => a + b, 0) > 12) continue;
+      const lens = r.shuffle(easy ? [1, 2, 2, 3, 1, 2] : [1, 2, 2, 3, 3, 4, 1]).slice(0, n);
+      if (lens.reduce((a, b) => a + b, 0) > (easy ? 8 : 12)) continue;
       const cards = lens.map((L) => {
         let s = String(r.int(1, 9));
         for (let j = 1; j < L; j++) s += r.chance(0.35) ? '0' : String(r.int(0, 9));
         return s;
       });
       if (new Set(cards).size < n || !cards.some((c) => c.slice(1).includes('0'))) continue;
-      const info = { cards, max: best(cards, 1), min: best(cards, -1) };
+      const bM = best(cards, 1), bm = best(cards, -1);
+      const info = { cards, max: bM.s, min: bm.s, maxP: bM.p, minP: bm.p };
       const byLenD = cards.slice().sort((a, b) => b.length - a.length).join('');
       const byValD = cards.slice().sort((a, b) => Number(b) - Number(a)).join('');
       const byLenA = cards.slice().sort((a, b) => a.length - b.length).join('');
@@ -460,7 +528,14 @@
     }
     return last;
   }
-  function genClasses(r) {
+  function genClasses(r, easy) {
+    if (easy) { // pas de milliards : millions, mille, unités, avec une tranche à 000
+      const z = r.int(1, 3);
+      const cl = [0, r.int(2, 99), r.int(2, 99) * (r.chance(0.5) ? 1 : 3) + 100 * r.int(0, 2), r.int(2, 99) + 100 * r.int(0, 8)];
+      cl[z] = 0;
+      if (cl.filter((x) => x > 0).length < 2) cl[1] = 7;
+      return cl;
+    }
     for (let t = 0; t < 2000; t++) {
       const a = r.int(1, 99);
       const mk = () => (r.chance(0.3) ? 0 : r.int(1, 999));
@@ -473,8 +548,10 @@
     return [17, 23, 0, 9];
   }
 
-  function buildCoffre(ctx, host, { tasks, n = 4, onSolved }) {
+  function buildCoffre(ctx, host, { tasks, n: n0 = 4, onSolved }) {
     const r = ctx.rng;
+    const n = ctx.easy ? Math.max(3, n0 - 1) : n0;
+    let demoCb = null;
     let ti = 0;
     const next = () => {
       if (ti >= tasks.length) return onSolved();
@@ -485,19 +562,18 @@
     const cartes = (kind, done) => {
       host.innerHTML = '';
       const want = kind === 'grand';
-      const info = genCards(r, n);
+      const info = genCards(r, n, ctx.easy);
       const cards = info.cards;
       const total = cards.join('').length;
       const slots = Array(n).fill(null);
-      ctx.consigne.innerHTML = want
-        ? `Pose les <b>${n} cartes</b> dans le coffre pour écrire le <b>plus grand nombre</b> possible. Touche une carte pour la poser.`
-        : `Pose les <b>${n} cartes</b> dans le coffre pour écrire le <b>plus petit nombre</b> possible. Touche une carte pour la poser.`;
+      ctx.consigne.innerHTML = `${ctx.gardien ? '<b>Étape 2 / 2</b> — ' : ''}Touche les <b>${n} cartes</b>, dans l'ordre, pour écrire le <b>plus ${want ? 'grand' : 'petit'} nombre</b> possible.`;
       const vault = h('div', { style: 'width:100%;background:#f5efe0;border:3px solid #9a6a3e;border-radius:14px;padding:4px 8px' });
       const slotRow = h('div', { style: 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap' });
       const tray = h('div', { style: 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:64px' });
       host.append(h('div', { style: 'font-weight:800;color:#7a5230' }, '🔒 Le coffre'), vault, slotRow, h('div', { style: 'font-weight:800;color:#7a5230' }, '🃏 Les cartes'), tray);
       const cardStyle = 'min-width:70px;min-height:58px;font-size:26px;padding:0 12px;background:#fffdf6;font-variant-numeric:tabular-nums';
       const str = () => slots.map((i) => (i == null ? '' : cards[i])).join('');
+      const trayBtn = {};
       const render = () => {
         const s = str();
         const cells = padCells(s.padEnd(total, ' ').padStart(12, ' '));
@@ -515,10 +591,12 @@
         tray.innerHTML = '';
         cards.forEach((c, ci) => {
           if (slots.includes(ci)) return;
-          tray.append(h('button', {
+          const b = h('button', {
             class: 'btn', style: cardStyle,
             onclick: () => { const e = slots.indexOf(null); if (e >= 0) { slots[e] = ci; render(); } },
-          }, intFmt(c)));
+          }, intFmt(c));
+          trayBtn[ci] = b;
+          tray.append(b);
         });
         void cells;
       };
@@ -532,6 +610,7 @@
           vault.style.background = '#d3f9d8';
           Atlas.UI.toast('Clic ! Le coffre s\'ouvre.', 'good');
           ctx.pi(`Oui : <b>${intFmt(good)}</b>. ${want ? 'Pour le plus grand, le plus grand chiffre va tout à gauche.' : 'Pour le plus petit, le plus petit chiffre va tout à gauche.'}`, 'good');
+          if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 900); }
           return done();
         }
         const cmp = (a, b, la, lb) => {
@@ -551,15 +630,38 @@
         failv(ctx, head + c.svg);
       };
       render();
-      ctx.pi(want ? 'Le plus grand nombre : quel chiffre veux-tu tout à gauche ? Regarde le <b>premier chiffre</b> de chaque carte.' : 'Le plus petit : le premier chiffre le plus petit possible, tout à gauche. Et les zéros ?');
+      const bestP = want ? info.maxP : info.minP;
+      const first = cards[bestP[0]];
+      ctx.setHints([
+        want ? 'Un nombre est plus grand si son chiffre de <b>gauche</b> est plus grand. Regarde le <b>premier chiffre</b> de chaque carte.'
+          : 'Un nombre est plus petit si son chiffre de <b>gauche</b> est plus petit. Regarde le <b>premier chiffre</b> de chaque carte (un zéro à gauche d\'une carte ne se pose jamais tout seul).',
+        `Les cartes commencent par : ${cards.map((c) => `<b>${c[0]}</b>`).join(', ')}. ${want ? 'Le plus grand' : 'Le plus petit'} de ces chiffres va en premier. S'il y en a deux pareils, regarde la suite des cartes.`,
+        `Pose d'abord la carte <b>${intFmt(first)}</b>, puis la suivante : <b>${intFmt(cards[bestP[1]])}</b>…`,
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done;
+        slots.fill(null); render();
+        ctx.pi(`Je compare le <b>premier chiffre</b> de chaque carte : ${cards.map((c) => c[0]).join(', ')}. Je place d'abord la carte <b>${intFmt(first)}</b>.`, 'hint');
+        let q = 0;
+        const tick = () => {
+          if (q < bestP.length) {
+            const ci = bestP[q++];
+            if (q > 1) ctx.pi(`Puis la carte <b>${intFmt(cards[ci])}</b> : on garde l'ordre qui donne le ${want ? 'plus grand' : 'plus petit'} nombre.`, 'hint');
+            trayBtn[ci].click();
+            setTimeout(tick, 1100);
+          } else open.click();
+        };
+        setTimeout(tick, 2200);
+      });
+      ctx.pi(want ? 'Le plus grand nombre : quel chiffre veux-tu tout à gauche ? Regarde le <b>premier chiffre</b> de chaque carte.' : 'Le plus petit : le plus petit premier chiffre, tout à gauche. Et les zéros ?');
     };
 
     const lettres = (kind, done) => {
       host.innerHTML = '';
-      const cl = genClasses(r);
+      const cl = genClasses(r, ctx.easy);
       const words = frClasses(cl);
       const truth = cl.map((x) => String(x).padStart(3, '0')).join('');
-      ctx.consigne.innerHTML = 'Le coffre est fermé par un code <b>écrit en lettres</b>. Compose-le en chiffres : <b>3 chiffres par tranche</b>, avec les zéros.';
+      ctx.consigne.innerHTML = (ctx.gardien ? '<b>Étape 2 / 2</b> — ' : '') + 'Le code est écrit <b>en lettres</b>. Écris-le en chiffres : <b>3 chiffres par tranche</b> (▲ ▼).';
       host.append(h('div', { style: 'background:#fff8e1;border:3px dashed #c9a66b;border-radius:14px;padding:10px 16px;font-size:23px;font-weight:800;text-align:center;line-height:1.4;max-width:100%' }, '« ' + words + ' »'));
       const picker = digitPicker(host, { n: 12, groups: CLASSES });
       const open = h('button', { class: 'btn btn-go', style: 'min-height:54px;font-size:20px' }, '🗝️ Ouvrir le coffre');
@@ -570,6 +672,7 @@
           for (let i = 0; i < 12; i++) picker.mark(i, 'ok');
           Atlas.UI.toast('Clic ! Le coffre s\'ouvre.', 'good');
           ctx.pi(`Oui : <b>${intFmt(String(Number(truth)))}</b>. Chaque tranche a 3 chiffres : on complète avec des zéros.`, 'good');
+          if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 900); }
           return done();
         }
         const naive = cl.filter((x) => x > 0).join('');
@@ -584,6 +687,29 @@
         else head = 'Lis le code tranche par tranche : milliards, millions, mille, unités. Les chiffres en rouge ne sont pas bons ; les zéros jaunes sont à garder.';
         failv(ctx, head + tab);
       };
+      const NAMESC = ['milliards', 'millions', 'mille', 'unités'];
+      const tr = cl.map((x, i) => `${NAMESC[i]} : <b>${String(x).padStart(3, '0')}</b>`);
+      ctx.setHints([
+        'Cherche les mots <b>milliards</b>, <b>millions</b>, <b>mille</b> : ils séparent les tranches. Un mot qui n\'apparaît pas = une tranche de <b>000</b>.',
+        `Le nombre devant chaque mot est sa tranche : ${cl.map((x, i) => (x ? `${x} ${NAMESC[i] === 'unités' ? '(unités)' : NAMESC[i]}` : (i === 3 ? 'rien après (unités : 000)' : `pas de « ${NAMESC[i]} »`))).join(' ; ')}. Complète avec des zéros à gauche pour avoir 3 chiffres.`,
+        `Les 4 tranches sont : ${tr.join(' · ')}.`,
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done;
+        picker.reset();
+        ctx.pi('Je cherche les mots milliards, millions, mille : chaque tranche fait 3 chiffres, avec des zéros devant.', 'hint');
+        let i = 0;
+        const next2 = () => {
+          if (i >= 12) return setTimeout(() => open.click(), 700);
+          if (i % 3 === 0) ctx.pi(`Tranche des <b>${NAMESC[i / 3]}</b> : <b>${truth.slice(i, i + 3)}</b>${cl[i / 3] ? '' : ' (le mot est absent : 000)'}.`, 'hint');
+          const want = Number(truth[i]);
+          const tick = () => {
+            if (picker.vals[i] < want) { picker.up(i); setTimeout(tick, 55); } else { i++; setTimeout(next2, want ? 120 : 30); }
+          };
+          tick();
+        };
+        setTimeout(next2, 1800);
+      });
       ctx.pi('Cherche les mots <b>milliards</b>, <b>millions</b>, <b>mille</b> : ils séparent les tranches. Un mot absent = une tranche de 000.');
     };
     next();
@@ -594,12 +720,13 @@
      ================================================================ */
   function buildMystere(ctx, host, { onSolved }) {
     const r = ctx.rng;
+    const MM = ctx.easy ? 40 : 100;
     const ROUNDS = [
-      { txt: 'un nombre <b>entier</b> entre <b>1</b> et <b>100</b>', base: 1000, step: 1000, M: 100, intD: 3, decD: 0 },
-      { txt: 'un nombre avec <b>un chiffre après la virgule</b>, entre <b>0,1</b> et <b>10</b>', base: 100, step: 100, M: 100, intD: 2, decD: 1 },
-      { txt: 'un nombre avec <b>deux chiffres après la virgule</b>, entre <b>0,01</b> et <b>1</b>', base: 10, step: 10, M: 100, intD: 1, decD: 2 },
+      { txt: `un nombre <b>entier</b> entre <b>1</b> et <b>${MM}</b>`, base: 1000, step: 1000, M: MM, intD: 3, decD: 0 },
+      { txt: `un nombre avec <b>un chiffre après la virgule</b>, entre <b>0,1</b> et <b>${Atlas.fmt(MM / 10)}</b>`, base: 100, step: 100, M: MM, intD: 2, decD: 1 },
+      { txt: `un nombre avec <b>deux chiffres après la virgule</b>, entre <b>0,01</b> et <b>${Atlas.fmt(MM / 100)}</b>`, base: 10, step: 10, M: MM, intD: 1, decD: 2 },
     ];
-    let k = 0;
+    let k = 0, demoCb = null;
     const round = () => {
       if (k >= ROUNDS.length) return onSolved();
       const R = ROUNDS[k];
@@ -607,9 +734,10 @@
       const show = (m) => Atlas.fmt(m / 1000, R.decD);
       const N = r.int(0, R.M - 1);
       let a = 0, b = R.M - 1, qLeft = Math.ceil(Math.log2(R.M)) + 1;
+      const Q0 = qLeft;
       const log = [];
       host.innerHTML = '';
-      ctx.consigne.innerHTML = `Nombre mystère ${k + 1} / 3 — Rosa pense à ${R.txt}. Pose-lui des questions <b>« plus grand que… ? »</b> : tu en as ${qLeft}. Puis trouve son nombre !`;
+      ctx.consigne.innerHTML = `Nombre mystère ${k + 1} / 3 — Rosa pense à ${R.txt}. Tu as <b>${qLeft} questions</b> « plus grand que… ? ». Puis trouve son nombre !`;
       const lineBox = h('div', { style: 'width:100%' });
       const info = h('div', { style: 'font-size:18px;font-weight:700;text-align:center' });
       const dots = h('div', { style: 'font-size:22px;letter-spacing:3px;text-align:center' });
@@ -646,7 +774,7 @@
         lineBox.innerHTML = drawLine(Q);
         const left = b - a + 1;
         info.innerHTML = left === 1 ? 'Il ne reste <b>qu\'une</b> possibilité : propose-la !' : `Il reste <b>${left}</b> possibilités : de <b>${show(val(a))}</b> à <b>${show(val(b))}</b>.`;
-        dots.textContent = '●'.repeat(qLeft) + '○'.repeat(Math.max(0, Math.ceil(Math.log2(R.M)) + 1 - qLeft));
+        dots.textContent = '●'.repeat(Math.min(qLeft, Q0)) + '○'.repeat(Math.max(0, Q0 - qLeft));
         dots.title = 'questions restantes';
         logBox.innerHTML = log.slice(-4).map((l) => l).join('<br>');
       };
@@ -707,6 +835,31 @@
           }, 1000);
         }
       };
+      const midI = () => Math.floor((a + b) / 2);
+      ctx.setHints([
+        'Ne devine pas au hasard : pose ta question au <b>milieu</b> de ce qu\'il reste. Chaque réponse élimine la moitié des nombres.',
+        () => (b === a ? 'Il ne reste qu\'un nombre : touche 🎯.' : `Il reste de <b>${show(val(a))}</b> à <b>${show(val(b))}</b>. Le milieu est autour de <b>${show(val(midI()))}</b>.`),
+        () => (b === a ? `Règle <b>${show(val(a))}</b> avec les ▲ ▼ puis touche 🎯.` : `Règle les chiffres sur <b>${show(val(midI()))}</b> avec les ▲ ▼, puis touche « Plus grand que ça ? ».`),
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done;
+        qLeft = Math.max(qLeft, Math.ceil(Math.log2(b - a + 1)) + 1);
+        ctx.pi('Je coupe en deux à chaque question : je vise le <b>milieu</b> de ce qu\'il reste.', 'hint');
+        const nd = R.intD + R.decD;
+        const tick = () => {
+          if (ended) return;
+          if (a === b) {
+            picker.set(String(a + 1).padStart(nd, '0')); refresh(null);
+            ctx.pi(`Il ne reste que <b>${show(val(a))}</b> : c'est lui !`, 'hint');
+            return setTimeout(() => bIs.click(), 1200);
+          }
+          const m = midI();
+          picker.set(String(m + 1).padStart(nd, '0'));
+          ctx.pi(`Entre <b>${show(val(a))}</b> et <b>${show(val(b))}</b> : je demande au milieu, <b>${show(val(m))}</b>.`, 'hint');
+          setTimeout(() => { bGt.click(); setTimeout(tick, 800); }, 650);
+        };
+        setTimeout(tick, 1500);
+      });
       bGt.onclick = () => ask('gt');
       bLt.onclick = () => ask('lt');
       bIs.onclick = () => {
@@ -716,6 +869,7 @@
           ended = true;
           Atlas.UI.toast('Trouvé !', 'good');
           ctx.pi(`Rosa : « Oui, <b>${show(Q)}</b> ! Tu as coupé les possibilités en deux à chaque fois. »`, 'good');
+          if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 1200); }
           k++;
           return setTimeout(round, 1600);
         }

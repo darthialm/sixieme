@@ -262,8 +262,9 @@
   }
 
   /* ---------- Tirage des angles ---------- */
-  function pickM(r, kind) {
+  function pickM(r, kind, easy) {
     if (kind === 'any') kind = r.pick(['acute', 'obtuse']);
+    if (easy) return { m: kind === 'acute' ? 10 * r.int(2, 8) : 10 * r.int(10, 15), kind };
     const lo = kind === 'acute' ? 20 : 95, hi = kind === 'acute' ? 85 : 160;
     let m;
     do { m = r.chance(0.6) ? 5 * r.int(lo / 5, hi / 5) : r.int(lo, hi); } while (m >= 88 && m <= 92);
@@ -309,6 +310,8 @@
   const BOATS = [{ n: 'petit', sc: 1.0, col: '#f59f00' }, { n: 'moyen', sc: 1.3, col: '#e8590c' }, { n: 'grand', sc: 1.7, col: '#1c7ed6' }];
   function buildRecifs(ctx, host) {
     const r = ctx.rng;
+    let dead = false, demoDone = null;
+    ctx.onCleanup(() => { dead = true; });
     const counts = [1, 1, 1];
     for (let i = 0; i < 3; i++) counts[r.int(0, 2)]++;
     let cats = [];
@@ -316,10 +319,10 @@
     cats = r.shuffle(cats);
     const CW = 254, CH = 190;
     const passages = cats.map((cat, i) => {
-      const m = cat === 1 ? 90 : cat === 0 ? r.int(22, 70) : r.int(110, 160);
+      const m = cat === 1 ? 90 : cat === 0 ? (ctx.easy ? r.int(22, 55) : r.int(22, 70)) : (ctx.easy ? r.int(125, 160) : r.int(110, 160));
       const bis = r.int(0, 359);
-      const L1 = cat === 0 ? r.int(70, 98) : cat === 2 ? r.int(50, 76) : r.int(55, 98);
-      const L2 = cat === 0 ? r.int(70, 98) : cat === 2 ? r.int(50, 76) : r.int(55, 98);
+      const L1 = ctx.easy ? r.int(66, 82) : cat === 0 ? r.int(70, 98) : cat === 2 ? r.int(50, 76) : r.int(55, 98);
+      const L2 = ctx.easy ? r.int(66, 82) : cat === 0 ? r.int(70, 98) : cat === 2 ? r.int(50, 76) : r.int(55, 98);
       const a1 = bis - m / 2, a2 = bis + m / 2;
       const O = { x: 0, y: 0 }, e1 = pol(O, a1, L1), e2 = pol(O, a2, L2);
       const xs = [0, e1.x, e2.x], ys = [0, e1.y, e2.y];
@@ -331,7 +334,7 @@
     boats.forEach((b, k) => { b.slot = k; });
 
     host.innerHTML = '';
-    ctx.consigne.innerHTML = 'Chaque bateau passe par un angle à sa taille : le <b>petit</b> par un angle <b>aigu</b>, le <b>moyen</b> par un angle <b>droit</b>, le <b>grand</b> par un angle <b>obtus</b>. <b>Estime</b> chaque angle, sans le mesurer, puis donne à chaque passage son bateau.';
+    ctx.consigne.innerHTML = 'Le <b>petit</b> bateau passe par un angle <b>aigu</b>, le <b>moyen</b> par un angle <b>droit</b>, le <b>grand</b> par un angle <b>obtus</b>. Touche un bateau, puis un passage. Ne mesure pas : regarde !';
     const svg = S.root(host, VW, 520);
     S.el('rect', { x: 0, y: 0, width: VW, height: 520, fill: '#e7f5ff' }, svg);
     const slotXY = (p) => ({ x: p.cx0 + CW - 38, y: p.cy0 + CH - 32 });
@@ -391,7 +394,40 @@
     render();
     const go = h('button', { class: 'btn btn-go', style: 'margin-top:8px' }, '⛵ Lancer la flotte');
     host.append(h('div', { class: 'puz-tools' }, go));
-    ctx.pi('Un angle <b>droit</b>, c\'est le coin d\'une feuille. Plus fermé : <b>aigu</b>. Plus ouvert : <b>obtus</b>. Touche un bateau, puis un passage.');
+    ctx.pi('Un angle <b>droit</b>, c’est le coin d’une feuille. Plus fermé : <b>aigu</b>. Plus ouvert : <b>obtus</b>.');
+    const names = (c) => passages.filter((p) => p.cat === c).map((p) => 'ABCDEF'[p.i]);
+    const nl = (c) => { const a = names(c); return a.length ? a.join(', ') : 'aucun'; };
+    ctx.setHints([
+      'Compare chaque passage au <b>coin d’une feuille</b> (angle droit). Plus fermé : aigu, <b>petit</b> bateau. Plus ouvert : obtus, <b>grand</b> bateau.',
+      `Il y a <b>${counts[0]}</b> angle(s) aigu(s), <b>${counts[1]}</b> angle(s) droit(s) et <b>${counts[2]}</b> angle(s) obtus. Regarde l’écartement, pas la longueur des récifs.`,
+      `Aigus (petit bateau) : <b>${nl(0)}</b>. Droits (moyen) : <b>${nl(1)}</b>. Obtus (grand) : <b>${nl(2)}</b>.`,
+    ]);
+    ctx.setDemo((done) => {
+      if (dead) return done();
+      busy = false; fxCell.innerHTML = '';
+      boats.forEach((b) => { b.cell = null; }); sel = null; render();
+      const used = new Set();
+      const order = passages.slice();
+      let i = 0;
+      const step = () => {
+        if (dead) return;
+        if (i >= order.length) { return setTimeout(() => { if (!dead) { demoDone = done; go.click(); } }, 400); }
+        const p = order[i++];
+        const b = boats.find((x) => x.size === p.cat && !used.has(x.id));
+        used.add(b.id);
+        fxCell.innerHTML = '';
+        const ref = p.a1 + (n180(p.a2 - p.a1) >= 0 ? 1 : -1) * 90;
+        const er = pol(p.V, ref, 80);
+        S.el('line', { x1: p.V.x, y1: p.V.y, x2: er.x, y2: er.y, stroke: '#e8590c', 'stroke-width': 4, 'stroke-dasharray': '8 6' }, fxCell);
+        rightMark(fxCell, p.V, p.a1, ref, 17, '#e8590c');
+        S.el('rect', { x: p.cx0 + 2, y: p.cy0 + 2, width: CW - 4, height: CH - 4, rx: 12, fill: 'none', stroke: '#f08c00', 'stroke-width': 5 }, fxCell);
+        ctx.pi(`Passage <b>${'ABCDEF'[p.i]}</b> : je le compare au coin d’une feuille (trait orange). Il est ${p.cat === 0 ? '<b>plus fermé</b> : aigu, petit bateau' : p.cat === 2 ? '<b>plus ouvert</b> : obtus, grand bateau' : '<b>pareil</b> : droit, bateau moyen'}.`, 'hint');
+        onChip(b);
+        setTimeout(() => { if (!dead) { fxCell.innerHTML = ''; onCell(p.i); } }, 900);
+        setTimeout(step, 1250);
+      };
+      setTimeout(step, 600);
+    });
     go.onclick = () => {
       if (busy) return;
       if (boats.some((b) => b.cell == null)) return Atlas.UI.toast('Place d\'abord les six bateaux.', 'bad');
@@ -409,7 +445,7 @@
           g.style.transform = `translate(${start.x}px,${start.y}px) rotate(${hd}deg)`;
           setTimeout(() => { g.style.transform = `translate(${end.x}px,${end.y}px) rotate(${hd}deg)`; }, 60);
         });
-        setTimeout(() => ctx.win('Tous les bateaux passent ! Un angle <b>droit</b> mesure 90°, un angle <b>aigu</b> est plus petit, un angle <b>obtus</b> est plus grand. La longueur des côtés ne change rien.'), 1700);
+        setTimeout(() => { if (demoDone) { const d = demoDone; demoDone = null; ctx.pi('Tous les bateaux passent ! Compare toujours chaque angle au coin d’une feuille.', 'hint'); d(); return; } ctx.win('Tous les bateaux passent ! Un angle <b>droit</b> mesure 90°, un angle <b>aigu</b> est plus petit, un angle <b>obtus</b> est plus grand. La longueur des côtés ne change rien.'); }, 1700);
         return;
       }
       const worst = bad.find((x) => x.b.size > x.p.cat) || bad[0];
@@ -440,18 +476,18 @@
      ================================================================ */
   function buildMesure(ctx, host, { rounds, onSolved }) {
     const r = ctx.rng;
-    let k = 0, dead = false;
+    let k = 0, dead = false, demoDone = null;
     ctx.onCleanup(() => { dead = true; });
     const one = () => {
       if (dead) return;
       if (k >= rounds.length) return onSolved();
       host.innerHTML = '';
       const spec = rounds[k];
-      const { m, kind } = pickM(r, spec.m);
-      const Ly = layoutMesure(r, spec.orient, m);
+      const { m, kind } = pickM(r, spec.m, ctx.easy);
+      const Ly = layoutMesure(r, ctx.easy && spec.orient === 'rot' ? r.pick(['right', 'left']) : spec.orient, m);
       const { V, a1, a2 } = Ly;
       const rays = [{ a: a1 }, { a: a2 }];
-      ctx.consigne.innerHTML = `Route ${k + 1} / ${rounds.length} : mesure l'angle entre le <b>quai</b> et la <b>route</b> du bateau. Pose le rapporteur, puis écris la mesure.`;
+      ctx.consigne.innerHTML = `Route ${k + 1} / ${rounds.length} : mesure l’angle entre le <b>quai</b> et la <b>route</b>. Pose le rapporteur, puis écris la mesure.`;
       const svg = S.root(host, VW, VH);
       seaBg(svg, r);
       drawQuai(svg, V, a1, Ly.L1);
@@ -473,6 +509,7 @@
           busy = true;
           arcMark(fx, V, a1, a2, 70, '#2f9e44', `${m}°`);
           Atlas.UI.toast(`Oui : ${m}° !`, 'good');
+          if (demoDone) { const d = demoDone; demoDone = null; setTimeout(d, 1500); return; }
           k++;
           setTimeout(one, 1700);
         } else if (Math.abs(v - (180 - m)) <= 2) {
@@ -485,7 +522,35 @@
           ctx.fail(`Pas tout à fait : lis bien <b>où le côté coupe la graduation</b>, au degré près (un petit trait = 1°).${Math.abs(v - m) <= 8 ? ' Tu es tout près !' : ''}`);
         }
       };
-      Atlas.UI.answer(host, { label: 'L\'angle mesure', unit: '°', onSubmit: submit });
+      const ansBox = Atlas.UI.answer(host, { label: 'L’angle mesure', unit: '°', onSubmit: submit });
+      ctx.setHints([
+        'Pose le rapporteur : la <b>croix rouge</b> sur le sommet <b>O</b>, le bord plat le long d’un côté (le <b>0</b> sur ce côté). Tourne-le avec un bouton orange.',
+        `Estime d’abord : cet angle est ${m < 90 ? '<b>aigu</b> (moins de 90°)' : '<b>obtus</b> (plus de 90°)'}. Il y a deux nombres sur le rapporteur : garde celui qui part du <b>0</b>.`,
+        `La mesure est proche de <b>${Math.round(m / 10) * 10}°</b>. Lis le trait exact où le deuxième côté coupe la graduation.`,
+      ]);
+      ctx.setDemo((done) => {
+        if (dead) return done();
+        busy = false; fx.innerHTML = ''; P.clearHl();
+        const d12 = n360(a2 - a1);
+        const rhoT = d12 > 0 && d12 < 180 ? a1 : n360(a1 + 180);
+        const x0 = P.C.x, y0 = P.C.y, r0 = P.rho, dr = n180(rhoT - r0);
+        ctx.pi('Je pose le rapporteur : la <b>croix</b> sur le sommet O, et le <b>0</b> sur un côté de l’angle.', 'hint');
+        demoDone = done;
+        let t = 0;
+        const move = () => {
+          if (dead) return;
+          t = Math.min(1, t + 0.04);
+          const e = t * t * (3 - 2 * t);
+          P.set(x0 + (V.x - x0) * e, y0 + (V.y - y0) * e, r0 + dr * e);
+          if (t < 1) return setTimeout(move, 30);
+          P.set(V.x, V.y, rhoT);
+          const dd = poseMesure(P, V, rays);
+          if (dd.ok) P.hlArc(dd.zero.scale, dd.phi, m);
+          ctx.pi(`Je lis la graduation qui part du 0 : <b>${m}°</b>. Un angle ${m < 90 ? 'aigu' : 'obtus'} : ${m < 90 ? 'moins' : 'plus'} de 90°, c’est cohérent.`, 'hint');
+          setTimeout(() => { if (dead) return; ansBox.input.value = String(m); setTimeout(() => { if (!dead) submit(m); }, 700); }, 1300);
+        };
+        setTimeout(move, 600);
+      });
       ctx.pi(k === 0
         ? 'Glisse le rapporteur : la <b>croix rouge</b> sur le sommet O. Tourne-le avec un bouton orange : le bord plat suit un côté, le <b>0</b> sur ce côté.'
         : spec.orient === 'rot'
@@ -500,17 +565,17 @@
      ================================================================ */
   function buildCap(ctx, host, { rounds, onSolved }) {
     const r = ctx.rng;
-    let k = 0, dead = false;
+    let k = 0, dead = false, demoDone = null;
     ctx.onCleanup(() => { dead = true; });
     const one = () => {
       if (dead) return;
       if (k >= rounds.length) return onSolved();
       host.innerHTML = '';
       const spec = rounds[k];
-      const { m } = pickM(r, spec.m);
-      const Ly = layoutCap(r, spec.orient, m);
+      const { m } = pickM(r, spec.m, ctx.easy);
+      const Ly = layoutCap(r, ctx.easy && spec.orient === 'rot' ? r.pick(['right', 'left']) : spec.orient, m);
       const { V, aq, s, D, at, T, Lq } = Ly;
-      ctx.consigne.innerHTML = `Cap ${k + 1} / ${rounds.length} : l'île est cachée dans la brume. Le bateau doit partir en faisant un angle de <b>${m}°</b> avec le <b>quai</b>, du côté de la <b>mer</b>. Pose le rapporteur, glisse le crayon ✎ sur la bonne graduation, puis lance !`;
+      ctx.consigne.innerHTML = `Cap ${k + 1} / ${rounds.length} : l’île est cachée dans la brume. Le bateau part avec un angle de <b>${m}°</b> avec le <b>quai</b>, côté <b>mer</b>. Pose le rapporteur, glisse le crayon ✎ sur ${m}, puis lance !`;
       const svg = S.root(host, VW, VH);
       seaBg(svg, r);
       // la terre : demi-plan de l'autre côté de la côte
@@ -544,6 +609,41 @@
       ctx.pi(k === 0
         ? 'Pose le rapporteur : la croix sur le sommet O, le bord plat sur le <b>quai</b>, le demi-cercle côté <b>mer</b>. Puis fais glisser le crayon ✎ sur la graduation <b>' + m + '</b> qui part du 0 du quai.'
         : 'Même méthode : le <b>0</b> sur le quai, le demi-cercle côté mer. Quelle graduation part du 0 ? Le crayon va sur le ' + m + ' de <b>celle-là</b>.');
+      const zeroRight = s === 1;
+      ctx.setHints([
+        'Le <b>0</b> du rapporteur doit être posé <b>sur le quai</b>, la <b>croix</b> sur O, et le demi-cercle du côté de la <b>mer</b>.',
+        `Cherche <b>${m}</b> sur la rangée de nombres qui <b>commence par 0</b> sur le quai. C’est là que va le crayon ✎.`,
+        `Pose le rapporteur avec son <b>0 à ${zeroRight ? 'droite' : 'gauche'}</b> (sur le quai), demi-cercle vers la mer. Mets le crayon sur <b>${m}</b> dans la rangée ${zeroRight ? 'du <b>dessus</b> (extérieure)' : 'du <b>dessous</b> (intérieure)'}, puis lance.`,
+      ]);
+      ctx.setDemo((done) => {
+        if (dead) return done();
+        reset(); fx2.innerHTML = ''; P.clearHl();
+        const rhoT = n360(zeroRight ? aq : aq + 180), phiT = zeroRight ? m : 180 - m;
+        const x0 = P.C.x, y0 = P.C.y, r0 = P.rho, dr = n180(rhoT - r0), ph0 = P.phi;
+        ctx.pi('Je pose le rapporteur : la <b>croix</b> sur O, le <b>0</b> sur le quai, le demi-cercle côté mer.', 'hint');
+        demoDone = done;
+        let t = 0;
+        const move = () => {
+          if (dead) return;
+          t = Math.min(1, t + 0.04);
+          const e = t * t * (3 - 2 * t);
+          P.set(x0 + (V.x - x0) * e, y0 + (V.y - y0) * e, r0 + dr * e);
+          if (t < 1) return setTimeout(move, 30);
+          P.set(V.x, V.y, rhoT);
+          ctx.pi(`Je fais glisser le crayon sur <b>${m}</b>, dans la rangée qui part du 0 du quai.`, 'hint');
+          let u = 0;
+          const pen = () => {
+            if (dead) return;
+            u = Math.min(1, u + 0.05);
+            P.setPhi(ph0 + (phiT - ph0) * u);
+            if (u < 1) return setTimeout(pen, 30);
+            P.setPhi(phiT);
+            setTimeout(() => { if (!dead) go.click(); }, 700);
+          };
+          setTimeout(pen, 500);
+        };
+        setTimeout(move, 600);
+      });
       let busy = false;
       const reset = () => {
         if (dead) return;
@@ -586,7 +686,8 @@
           if (hit) {
             arcMark(fx, V, aq, at, 70, '#2f9e44', `${m}°`);
             S.el('text', { x: T.x, y: T.y + ir + 28, 'text-anchor': 'middle', 'font-size': 24, text: '⚓' }, fx);
-            Atlas.UI.toast('Droit sur l\'île !', 'good');
+            Atlas.UI.toast('Droit sur l’île !', 'good');
+            if (demoDone) { const d = demoDone; demoDone = null; setTimeout(d, 1700); return; }
             k++;
             setTimeout(one, 1900);
             return;

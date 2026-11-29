@@ -180,3 +180,8 @@ svg.puz text { font-family: var(--font); }
   .hud-region { display: none; }
 }
 .prof-banner { background: #e7f5ff; border: 2px solid #1c7ed6; color: #0b4f8a; border-radius: 10px; padding: 8px 12px; font-weight: 700; margin: 0 0 12px; }
+.btn-hint { padding: 5px 10px; font-size: 15px; background: linear-gradient(#fff9db, #ffe066); border-color: #8f6a00; box-shadow: 0 3px 0 #8f6a00; }
+.btn-hint.pulse { animation: hintPulse 1s ease-in-out infinite; }
+@keyframes hintPulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(255, 212, 59, .55); } }
+.pi-bubble.hint { background: #fff9db; border-color: #f59f00; }
+.pi-sep { border: none; border-top: 1px dashed #d9c49a; margin: 6px 0; }

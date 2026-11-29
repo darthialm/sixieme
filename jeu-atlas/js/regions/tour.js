@@ -167,13 +167,13 @@
   /* ================================================================
      ÉNIGME « tours » : placer des tours, choisir la LARGEUR (diamètre) de leur lanterne
      ================================================================ */
-  function genClusters(r, n) {
+  function genClusters(r, n, easy) {
     const circ = (rr) => { const o = []; for (let x = -rr; x <= rr; x++) for (let y = -rr; y <= rr; y++) if (x * x + y * y === rr * rr) o.push([x, y]); return o; };
     for (let t = 0; t < 4000; t++) {
       const cl = [];
       let ok = true;
       for (let i = 0; i < n && ok; i++) {
-        const rr = r.pick([3, 3, 4, 4, 5]);
+        const rr = r.pick(easy ? [2, 3, 3, 4] : [3, 3, 4, 4, 5]);
         const ring = circ(rr);
         const o = r.pick(ring);
         const lox = 1 + Math.abs(o[0]), hix = GX1 - Math.abs(o[0]), loy = 1 + Math.abs(o[1]), hiy = GY1 - Math.abs(o[1]);
@@ -200,14 +200,16 @@
     throw new Error('tour: tirage impossible');
   }
 
-  function buildTours(ctx, host, { n = 2, slack = 2, lead = '', onSolved }) {
+  function buildTours(ctx, host, { n: n0 = 2, slack = 2, lead = '', onSolved }) {
     const r = ctx.rng;
-    const cl = genClusters(r, n);
+    const n = ctx.easy ? Math.max(2, n0 - 1) : n0;
+    let demoCb = null, resetT = null;
+    const cl = genClusters(r, n, ctx.easy);
     const houses = [];
     cl.forEach((c) => c.houses.forEach((q) => houses.push(q)));
-    const budget = cl.reduce((s, c) => s + 2 * c.rr, 0) + slack;
+    const budget = cl.reduce((s, c) => s + 2 * c.rr, 0) + slack + (ctx.easy ? 2 : 0);
     host.innerHTML = '';
-    ctx.consigne.innerHTML = `${lead}Protège <b>toutes les maisons</b> avec <b>${n} tours</b>. Une lanterne éclaire un disque ; sa taille est sa <b>largeur</b>, de bord à bord. L'huile est limitée !`;
+    ctx.consigne.innerHTML = `${lead}Protège <b>toutes les maisons</b> avec <b>${n} tours</b>. Glisse chaque tour, choisis la <b>largeur</b> de sa lanterne (de bord à bord), puis allume. L'huile est limitée !`;
     const svg = S.root(host, VW, VH);
     svg.style.touchAction = 'none';
     terrain(svg, { dock: true });
@@ -237,6 +239,7 @@
       towers.push(t);
     }
     const fx = S.el('g', { 'pointer-events': 'none' }, svg);
+    const hl = S.el('g', { 'pointer-events': 'none' }, svg);
     let busy = false;
 
     const ctrl = h('div', { class: 'puz-tools', style: 'flex-wrap:wrap;gap:10px;align-items:center' });
@@ -249,15 +252,15 @@
     towers.forEach((t) => {
       const val = h('b', { style: 'min-width:7.5em;display:inline-block;text-align:center' }, '');
       const upd = () => { val.textContent = `${t.D} cases de large`; refresh(); };
+      t.minus = h('button', { class: 'btn', style: 'min-width:48px;min-height:46px;font-size:24px', onclick: () => { if (busy) return; t.D = Math.max(2, t.D - 2); upd(); } }, '−');
+      t.plus = h('button', { class: 'btn', style: 'min-width:48px;min-height:46px;font-size:24px', onclick: () => { if (busy) return; t.D = Math.min(16, t.D + 2); upd(); } }, '+');
       ctrl.append(h('div', { style: `display:flex;align-items:center;gap:6px;background:#fff8e1;border:2px solid ${t.col};border-radius:12px;padding:4px 8px` },
         h('span', { style: `font-weight:800;color:${t.col}` }, `Tour ${t.i + 1}`),
-        h('button', { class: 'btn', onclick: () => { if (busy) return; t.D = Math.max(2, t.D - 2); upd(); } }, '−'),
-        val,
-        h('button', { class: 'btn', onclick: () => { if (busy) return; t.D = Math.min(16, t.D + 2); upd(); } }, '+')));
+        t.minus, val, t.plus));
       upd();
     });
     const go = h('button', { class: 'btn btn-go' }, '🔥 Allumer les tours');
-    host.append(ctrl, h('div', { style: 'text-align:center;margin:6px 0' }, budgetEl), h('div', { class: 'puz-tools' }, go));
+    host.append(ctrl, h('div', { class: 'puz-tools', style: 'flex-wrap:wrap;gap:12px;align-items:center;justify-content:center' }, budgetEl, go));
 
     go.onclick = () => {
       if (busy) return;
@@ -286,6 +289,8 @@
           tx(fx, p.x + rr / 2, p.y - 8, `rayon ${t.D / 2}`, '#7c2d12', 17);
         });
         Atlas.UI.toast('Tout le village est protégé !', 'good');
+        ctx.pi('Ysia : « Tout le village brille ! Les voleurs n\'osent plus approcher. »', 'good');
+        if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 1500); }
         return setTimeout(onSolved, 1500);
       }
       // une maison hors de portée : de préférence celle qui trahit la confusion rayon / diamètre
@@ -312,8 +317,52 @@
         msg = `Cette maison est à ${f1(d)} ${cs(d)} de la tour ${t.i + 1}, mais la lumière n'atteint que ${rr} ${cs(rr)} (le rayon). Elle est <b>dehors</b> du disque. Rapproche la tour ou agrandis la lanterne.`;
       }
       const left = ctx.fail(msg);
-      if (left > 0) setTimeout(() => { disks.innerHTML = ''; fx.innerHTML = ''; busy = false; }, 4200);
+      if (left > 0) resetT = setTimeout(() => { disks.innerHTML = ''; fx.innerHTML = ''; busy = false; }, 3200);
     }
+    // aide : un groupe de maisons dont deux sont aux extrémités d'un diamètre
+    const target = () => {
+      const i = cl.findIndex((c) => !towers.some((t) => t.placed && t.gx === c.c.x && t.gy === c.c.y && t.D === 2 * c.rr));
+      return cl[i < 0 ? 0 : i];
+    };
+    const showCross = (c, withSeg) => {
+      hl.innerHTML = '';
+      const a = P(c.houses[0].x, c.houses[0].y), b = P(c.houses[1].x, c.houses[1].y), m = P(c.c.x, c.c.y);
+      if (withSeg) seg(hl, a, b, { stroke: '#e8590c', 'stroke-width': 4, 'stroke-dasharray': '8 6' });
+      seg(hl, { x: m.x - 12, y: m.y }, { x: m.x + 12, y: m.y }, { stroke: '#e03131', 'stroke-width': 5 });
+      seg(hl, { x: m.x, y: m.y - 12 }, { x: m.x, y: m.y + 12 }, { stroke: '#e03131', 'stroke-width': 5 });
+    };
+    ctx.setHints([
+      'Une lanterne éclaire un <b>disque</b>. Sa <b>largeur</b> (de bord à bord) est le <b>diamètre</b> : la lumière va moitié moins loin autour de la tour (le <b>rayon</b>). Regarde un groupe de maisons : lesquelles sont les plus éloignées ?',
+      () => { const c = target(); showCross(c, true); return `Les deux maisons reliées par le trait sont aux deux bouts d'une ligne qui passe par le centre du groupe. La tour doit être au <b>milieu</b> : sur la croix rouge.`; },
+      () => { const c = target(); showCross(c, true); return `Pose une tour sur la croix. Les deux maisons sont à <b>${2 * c.rr} cases</b> l'une de l'autre : c'est le diamètre. Règle la largeur sur <b>${2 * c.rr}</b> (le rayon est ${c.rr}).`; },
+    ]);
+    ctx.setDemo((done) => {
+      demoCb = done; clearTimeout(resetT); busy = false; disks.innerHTML = ''; fx.innerHTML = ''; hl.innerHTML = '';
+      let i = 0;
+      const nextT = () => {
+        if (i >= n) { ctx.pi('J\'allume les tours !', 'hint'); return setTimeout(() => go.click(), 800); }
+        const t = towers[i], c = cl[i];
+        showCross(c, true);
+        ctx.pi(`Groupe ${i + 1} : ces deux maisons sont à <b>${2 * c.rr} cases</b> l'une de l'autre (diamètre). Je mets la tour au milieu, largeur ${2 * c.rr} : le rayon est ${c.rr}.`, 'hint');
+        const from = t.pos(), to = P(c.c.x, c.c.y);
+        let s2 = 0;
+        const mv = () => {
+          s2++;
+          const q = s2 / 12;
+          t.g.setAttribute('transform', `translate(${from.x + (to.x - from.x) * q},${from.y + (to.y - from.y) * q})`);
+          if (s2 < 12) return setTimeout(mv, 45);
+          t.gx = c.c.x; t.gy = c.c.y; t.placed = true; t.put();
+          const adj = () => {
+            if (t.D < 2 * c.rr) { t.plus.click(); setTimeout(adj, 280); }
+            else if (t.D > 2 * c.rr) { t.minus.click(); setTimeout(adj, 280); }
+            else { i++; setTimeout(nextT, 900); }
+          };
+          setTimeout(adj, 300);
+        };
+        setTimeout(mv, 1100);
+      };
+      setTimeout(nextT, 600);
+    });
     ctx.pi('Une lanterne de <b>8 cases de large</b> : jusqu\'où éclaire-t-elle <i>autour de la tour</i> ? Compte les cases entre les points de la grille.');
   }
 
@@ -325,7 +374,7 @@
     { name: 'pré de fleurs', col: '#f783ac' },
     { name: 'verger', col: '#ff8787' },
   ];
-  function genTreasure(r, hard) {
+  function genTreasure(r, hard, easy) {
     const offs = (a) => {
       const o = [[a, 0], [-a, 0], [0, a], [0, -a]];
       if (a === 5) o.push([3, 4], [3, -4], [-3, 4], [-3, -4], [4, 3], [4, -3], [-4, 3], [-4, -3]);
@@ -333,7 +382,7 @@
     };
     for (let t = 0; t < 4000; t++) {
       const X = { x: r.int(3, 17), y: r.int(3, 8) };
-      const a = r.int(3, 6), b = hard ? r.int(3, 5) : r.int(3, 6);
+      const a = easy ? r.int(3, 4) : r.int(3, 6), b = hard ? r.int(3, 5) : easy ? r.int(3, 4) : r.int(3, 6);
       const oa = r.pick(offs(a)), ob = r.pick(offs(b));
       if (oa[0] * ob[1] - oa[1] * ob[0] === 0) continue;
       const Pp = { x: X.x + oa[0], y: X.y + oa[1] }, Cc = { x: X.x + ob[0], y: X.y + ob[1] };
@@ -352,11 +401,11 @@
 
   function buildTresor(ctx, host, { rounds = 2, hard = false, lead = '', onSolved }) {
     const r = ctx.rng;
-    let k = 0;
+    let k = 0, demoCb = null, resetT = null;
     const one = () => {
       if (k >= rounds) return onSolved();
-      const D = genTreasure(r, hard || k === 1);
-      const diamRound = hard || k === 1;
+      const diamRound = !ctx.easy && (hard || k === 1);
+      const D = genTreasure(r, diamRound, ctx.easy);
       const kinds = r.shuffle(Object.keys(LANDMARKS));
       const kP = kinds[0], kC = kinds[1];
       const zone = r.pick(ZONES);
@@ -365,7 +414,7 @@
       const nm = (q) => LANDMARKS[q].name, de = (q) => LANDMARKS[q].de;
       ctx.consigne.innerHTML = `${lead}${rounds > 1 ? `Trésor ${k + 1} / ${rounds} — ` : ''}Le coffre est à <b>${D.a} cases</b> ${de(kP)}, ` +
         (diamRound ? `et sur le cercle de centre ${nm(kC)} qui mesure <b>${2 * D.b} cases de diamètre</b>.` : `et à <b>${D.b} cases</b> ${de(kC)}.`) +
-        ` Indice : il est dans le <b>${zone.name}</b>.`;
+        ` Il est dans le <b>${zone.name}</b>.`;
       const svg = S.root(host, VW, VH);
       svg.style.touchAction = 'none';
       terrain(svg);
@@ -424,6 +473,9 @@
           markL.innerHTML = '';
           iconChest(fx, Xp);
           Atlas.UI.toast('Le coffre ! ' + (k + 1 < rounds ? '' : '★'), 'good');
+          ctx.pi('Gaspard : « Ça sonne creux… le coffre ! Tes deux cercles ne mentaient pas. »', 'good');
+          Atlas.UI.confetti();
+          if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 1500); }
           k++;
           return setTimeout(one, 1700);
         }
@@ -444,9 +496,30 @@
           msg = `Trou vide ! Ici, c'est à ${f1(m1)} cases ${de(kP)} (il en faut ${D.a}) et à ${f1(m2)} ${de(kC)} (il en faut ${D.b}). Trace <b>deux cercles</b> avec le compas, centrés sur les repères : le coffre est sur les deux.`;
         }
         const left = ctx.fail(msg);
-        if (left > 0) setTimeout(() => { fx.innerHTML = ''; markL.innerHTML = ''; marker = null; busy = false; }, 4600);
+        if (left > 0) resetT = setTimeout(() => { fx.innerHTML = ''; markL.innerHTML = ''; marker = null; busy = false; }, 3600);
       };
-      ctx.pi(k === 0
+      ctx.setHints([
+        'Tous les points à la même distance d\'un repère forment un <b>cercle</b>. Trace un cercle autour de chaque repère : le coffre est sur les deux.',
+        diamRound
+          ? `Attention : ${2 * D.b} cases est le <b>diamètre</b>. Le compas se règle sur le <b>rayon</b> : ${D.b} cases. Cercle 1 : pointe sur ${nm(kP)}, écartement ${D.a}. Cercle 2 : pointe sur ${nm(kC)}, écartement ${D.b}.`
+          : `Cercle 1 : pointe (le point noir) sur ${nm(kP)}, écartement <b>${D.a}</b> cases. Cercle 2 : pointe sur ${nm(kC)}, écartement <b>${D.b}</b> cases. Utilise − et + pour l'écartement.`,
+        `Les deux cercles se coupent en <b>deux points</b>. Touche celui qui est dans le <b>${zone.name}</b>, puis creuse avec ⛏️.`,
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done; clearTimeout(resetT); busy = false; fx.innerHTML = ''; markL.innerHTML = ''; marker = null;
+        circles.innerHTML = ''; drawn.length = 0;
+        const step = (c, rad, msg, next) => {
+          compas.c = { x: c.x, y: c.y }; compas.r = rad; compas.th = -0.5; compas.draw();
+          ctx.pi(msg, 'hint');
+          setTimeout(() => { bTrace.click(); setTimeout(next, 1500); }, 1300);
+        };
+        step(Pp, D.a, `Cercle 1 : je pose la pointe sur ${nm(kP)} et j'écarte le compas de <b>${D.a} cases</b>.`, () =>
+          step(Cp, D.b, diamRound ? `Cercle 2 : ${2 * D.b} cases est le diamètre, donc le <b>rayon</b> est <b>${D.b}</b>. Pointe sur ${nm(kC)}, écartement ${D.b}.` : `Cercle 2 : pointe sur ${nm(kC)}, écartement <b>${D.b} cases</b>.`, () => {
+            ctx.pi(`Les cercles se coupent en deux points. Je prends celui qui est dans le <b>${zone.name}</b>.`, 'hint');
+            setTimeout(() => { setMarker(Xp); setTimeout(() => bDig.click(), 1000); }, 1400);
+          }));
+      });
+      ctx.pi(!diamRound
         ? 'Pose la <b>pointe</b> du compas sur un repère, écarte la <b>mine</b> de la bonne distance, puis trace. Fais pareil avec l\'autre repère. Touche un point où les cercles se croisent !'
         : 'Attention aux mots : le <b>diamètre</b> n\'est pas le <b>rayon</b>. Le compas se règle sur le rayon.');
     };
@@ -458,12 +531,12 @@
      ================================================================ */
   function buildMessager(ctx, host, { rounds = 2, lead = '', onSolved }) {
     const r = ctx.rng;
-    let k = 0;
+    let k = 0, demoCb = null, resetT = null, ans = null;
     const one = () => {
       if (k >= rounds) return onSolved();
       host.innerHTML = '';
       let u;
-      if (k === 0) u = r.pick([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
+      if (k === 0 || ctx.easy) u = r.pick([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
       else { const s = r.pick([[4, 3], [4, -3], [3, 4], [3, -4]]); u = { x: s[0] / 5, y: s[1] / 5 }; }
       let H, d, nrm, T, tries = 0;
       do {
@@ -474,11 +547,11 @@
         T = { x: H.x + nrm.x * d * U, y: H.y + nrm.y * d * U };
         tries++;
       } while ((T.x < 40 || T.x > 760 || T.y < 50 || T.y > 440) && tries < 500);
-      const tilted = k > 0;
+      const tilted = k > 0 && !ctx.easy;
       const kB = r.pick([-1, 1]) * r.int(3, 5);
       const B = { x: H.x + u.x * kB * U, y: H.y + u.y * kB * U };
       const vertDrop = tilted ? Math.abs(T.y - (H.y + ((T.x - H.x) * u.y) / u.x)) / U : null;
-      ctx.consigne.innerHTML = `${lead}Course ${k + 1} / ${rounds} — Le messager part de la <b>tour</b> et doit rejoindre la <b>route</b> par le <b>chemin le plus court</b>. Place le point <b>M</b> d'arrivée, puis envoie-le.`;
+      ctx.consigne.innerHTML = `${lead}Course ${k + 1} / ${rounds} — Le messager va de la <b>tour</b> à la <b>route</b> par le <b>plus court chemin</b>. Glisse <b>M</b> sur la route, puis envoie-le.`;
       const svg = S.root(host, VW, VH);
       svg.style.touchAction = 'none';
       terrain(svg);
@@ -519,7 +592,7 @@
         move: (p) => {
           const s = (p.x - H.x) * u.x + (p.y - H.y) * u.y;
           const q = { x: H.x + u.x * s, y: H.y + u.y * s };
-          if (q.x > 12 && q.x < VW - 12 && q.y > 12 && q.y < VH - 12) sM = s;
+          if (q.x > 12 && q.x < VW - 12 && q.y > 12 && q.y < VH - 12) sM = Math.abs(s) < 18 ? 0 : s;
           place();
         },
       });
@@ -547,7 +620,7 @@
         const M = Mp();
         fx.innerHTML = '';
         runner(T, M, 900, () => {
-          if (dist(M, H) <= 16) {
+          if (dist(M, H) <= 22) {
             phase = 'measure';
             sM = 0; place();
             fx.innerHTML = '';
@@ -561,12 +634,14 @@
             Atlas.UI.toast('Le messager arrive par le plus court chemin !', 'good');
             ctx.pi('Bien joué : le trajet est <b>perpendiculaire</b> à la route. Combien de cases mesure-t-il ? Compte les graduations.', 'good');
             tools.style.display = 'none';
-            const ans = Atlas.UI.answer(host, {
+            ans = Atlas.UI.answer(host, {
               label: 'Distance de la tour à la route :', unit: 'cases',
               onSubmit: (v) => {
                 if (Math.abs(v - d) < 1e-9) {
                   ans.row.remove();
                   Atlas.UI.toast('Oui : ' + d + ' cases.', 'good');
+                  ctx.pi(`Tim : « ${d} cases, pile ! Je file porter mon message. »`, 'good');
+                  if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 1200); }
                   k++;
                   return setTimeout(one, 1000);
                 }
@@ -585,7 +660,7 @@
                   msg = 'Ce n\'est pas ça. Compte les graduations le long du <b>trait vert</b> : de la tour jusqu\'à l\'angle droit sur la route.';
                 }
                 const left = ctx.fail(msg);
-                if (left > 0) setTimeout(() => eg.remove(), 4200);
+                if (left > 0) resetT = setTimeout(() => eg.remove(), 3600);
               },
             });
           } else {
@@ -594,10 +669,49 @@
             seg(fx, T, H, { stroke: '#2f9e44', 'stroke-width': 5 });
             rightMark(fx, H, u, { x: -nrm.x, y: -nrm.y }, 16, '#2b1d0e');
             const left = ctx.fail(`Ce trajet est <b>en biais</b> : il mesure ${f1(len)} cases, c'est trop long ! Le plus court chemin (en vert) arrive à <b>angle droit</b> sur la route. Essaie avec l'équerre.`);
-            if (left > 0) setTimeout(() => { fx.innerHTML = ''; busy = false; }, 4000);
+            if (left > 0) resetT = setTimeout(() => { fx.innerHTML = ''; busy = false; }, 3400);
           }
         });
       };
+      const where = () => {
+        if (Math.abs(sM) < 1) return 'M est déjà bien placé : envoie le messager !';
+        const dx = -u.x * sM, dy = -u.y * sM;
+        const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'vers la droite' : 'vers la gauche') : (dy > 0 ? 'vers le bas' : 'vers le haut');
+        return `Glisse M ${dir} d'environ <b>${Math.round(Math.abs(sM) / U)} cases</b> : il doit être juste en face de la tour.`;
+      };
+      ctx.setHints([
+        'Le plus court chemin de la tour à la route arrive à <b>angle droit</b> (perpendiculaire). Un chemin en biais est toujours plus long.',
+        () => { if (phase === 'measure') return 'Le trait vert va de la tour à la route. Compte les petits traits verts : chacun fait 1 case.'; eqOn = true; bEq.classList.add('on'); place(); return 'Voici l\'<b>équerre</b> : son angle droit est en M. Glisse M jusqu\'à ce que la <b>tour</b> soit sur le grand côté de l\'équerre.'; },
+        () => (phase === 'measure' ? `La distance est de <b>${d} cases</b>.` : where()),
+      ]);
+      ctx.setDemo((done) => {
+        demoCb = done; clearTimeout(resetT);
+        const answer = () => {
+          const poll = (n2) => {
+            if (!ans) return n2 > 0 ? setTimeout(() => poll(n2 - 1), 250) : null;
+            ctx.pi(`Je compte les graduations : <b>${d} cases</b>.`, 'hint');
+            ans.input.value = String(d);
+            setTimeout(() => ans.row.querySelector('button').click(), 1200);
+          };
+          poll(30);
+        };
+        if (phase === 'measure') return answer();
+        busy = false; fx.innerHTML = '';
+        eqOn = true; bEq.classList.add('on'); place();
+        ctx.pi('Je sors l\'équerre : l\'angle droit est en M. Je glisse M jusqu\'à ce que la tour soit sur le grand côté.', 'hint');
+        const s0 = sM;
+        let st = 0;
+        const mv = () => {
+          st++;
+          sM = s0 * (1 - st / 14);
+          place();
+          if (st < 14) return setTimeout(mv, 60);
+          sM = 0; place();
+          ctx.pi('Le trajet est <b>perpendiculaire</b> à la route : c\'est le plus court. J\'envoie le messager.', 'hint');
+          setTimeout(() => { bSend.click(); answer(); }, 1400);
+        };
+        setTimeout(mv, 1500);
+      });
       ctx.pi(k === 0 ? 'Fais glisser <b>M</b> le long de la route. Où le trajet est-il le plus court ? L\'équerre peut t\'aider.' : 'La route est penchée cette fois. Le plus court chemin est toujours le même genre de chemin…');
     };
     one();

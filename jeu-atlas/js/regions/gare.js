@@ -252,7 +252,25 @@
         }
       }, 1300);
     };
-    ctx.pi('Les rails sont cachés. Lis le carnet : si deux rails sont <b>parallèles</b>, leurs trains ne se croisent jamais. Attention : deux perpendiculaires à une même droite…');
+    // Aide : indices du général au précis, puis Pi range les trains et lance (démonstration)
+    const firstPerp = rel.find((e) => e.t === '⊥' && (e.a.name === 'd' || e.b.name === 'd'));
+    const other = firstPerp ? (firstPerp.a.name === 'd' ? firstPerp.b : firstPerp.a) : null;
+    const sameAsD = lines.find((L) => L.name !== 'd' && L.fam === 'A');
+    ctx.setHints([
+      'Deux rails <b>parallèles</b> ne se croisent jamais : leurs trains peuvent partir <b>ensemble</b>. Deux rails <b>perpendiculaires</b> se croisent : départs différents.',
+      other ? `Commence par (d), au départ 1. Le carnet dit (${firstPerp.a.name}) ⊥ (${firstPerp.b.name}) : le train de (${other.name}) ne peut pas partir avec celui de (d). Mets-le au départ 2.` : 'Commence par (d), au départ 1, puis suis le carnet ligne par ligne.',
+      sameAsD ? `Astuce : deux rails perpendiculaires au <b>même</b> rail sont parallèles entre eux. Par exemple, (${sameAsD.name}) peut partir avec (d), au départ 1.` : 'Deux rails perpendiculaires au même rail sont parallèles entre eux : ils partent ensemble.',
+    ]);
+    ctx.setDemo((done) => {
+      lines.forEach((L) => { L.slot = L.fam === 'A' ? 1 : 2; });
+      renderSlots();
+      const origSolved = onSolved;
+      onSolved = () => { ctx.pi('Tu vois ? Les trains du départ 1 sont tous sur des rails parallèles à (d), ceux du départ 2 sur des rails perpendiculaires à (d).', 'hint'); done(); };
+      running = false;
+      go.onclick();
+      void origSolved;
+    });
+    ctx.pi('Les rails sont cachés. Lis le carnet : si deux rails sont <b>parallèles</b>, leurs trains ne se croisent jamais. Si tu bloques : 💡 Indice.');
   }
 
   /* ================================================================
@@ -356,6 +374,32 @@
         };
         requestAnimationFrame(tick);
       };
+      const foot = geo.project(Sst, rail.p, add(rail.p, rail.u, 1));
+      ctx.setHints(kind === 'perp' ? [
+        'L\'équerre est déjà posée sur la voie. <b>Fais-la glisser</b> (avec le doigt) le long de la voie.',
+        'Arrête-la quand son grand bord passe <b>pile sur la station S</b>. Si elle est du mauvais côté, touche « Retourner ».',
+        'Puis touche « Tracer le long de l\'équerre », et enfin « Faire rouler le wagon ».',
+      ] : [
+        'Un rail parallèle se construit en <b>deux</b> traits à l\'équerre.',
+        '1) Trace d\'abord la <b>perpendiculaire à la voie</b> qui passe par S (comme dans l\'exercice d\'avant).',
+        '2) Touche « Poser l\'équerre sur… », touche ce nouveau trait, fais glisser l\'équerre jusqu\'à S et trace : ce 2e trait est parallèle à la voie !',
+      ]);
+      ctx.setDemo((done) => {
+        eq.setBase(rail, foot);
+        eq.t = (foot.x - rail.p.x) * rail.u.x + (foot.y - rail.p.y) * rail.u.y;
+        if ((Sst.x - foot.x) * eq.normal().x + (Sst.y - foot.y) * eq.normal().y < 0) eq.flip(); else eq.draw();
+        setTimeout(() => {
+          bTrace.click();
+          if (kind === 'perp') { setTimeout(() => { bGo.click(); setTimeout(done, 1600); }, 700); return; }
+          const L = lines[lines.length - 1];
+          setTimeout(() => {
+            eq.setBase(L, Sst);
+            eq.t = (Sst.x - L.p.x) * L.u.x + (Sst.y - L.p.y) * L.u.y;
+            eq.draw();
+            setTimeout(() => { bTrace.click(); setTimeout(() => { bGo.click(); setTimeout(done, 1800); }, 700); }, 800);
+          }, 900);
+        }, 800);
+      });
       ctx.pi(kind === 'perp'
         ? 'Fais glisser l\'équerre le long de la voie. Son bord doit passer exactement par S, puis « Tracer ».'
         : 'Un rail parallèle en deux temps : une perpendiculaire à la voie passant par S… puis une perpendiculaire à ce trait, passant par S.');
@@ -427,6 +471,24 @@
           },
         }, '🔨 Construire la passerelle'));
       host.append(tools);
+      ctx.setHints([
+        'Déplace M et regarde l\'<b>angle</b> entre la passerelle et la voie : quand la passerelle est la plus courte, il est spécial.',
+        'Le chemin le plus court d\'un point à une droite fait un <b>angle droit</b> avec la droite.',
+        'Touche « 📐 Équerre » : pose-la sur la voie et fais-la glisser jusqu\'à ce que son bord passe par Q. M doit aller juste là, au coin de l\'équerre.',
+      ]);
+      ctx.setDemo((done) => {
+        const t0 = M.t, t1 = (H.x - L.p.x) * L.u.x + (H.y - L.p.y) * L.u.y, start = performance.now();
+        const anim = (now) => {
+          const k2 = Math.min(1, (now - start) / 1200);
+          M.t = t0 + (t1 - t0) * k2;
+          place();
+          if (k2 < 1) return requestAnimationFrame(anim);
+          rightAngle(svg, H, L.u, { x: -n.x, y: -n.y }, 16);
+          ctx.pi('Voilà : la passerelle la plus courte est <b>perpendiculaire</b> à la voie (angle droit).', 'hint');
+          setTimeout(done, 1200);
+        };
+        requestAnimationFrame(anim);
+      });
       ctx.pi(k === 0 ? 'Déplace M sur la voie. Où la passerelle est-elle la plus courte ?' : 'La voie est penchée cette fois. Le plus court chemin est toujours le même genre de chemin…');
     };
     one();
