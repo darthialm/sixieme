@@ -1,3 +1,15 @@
+MISE À JOUR 2026-11-29.3 : Triangles séance 1 remise dans l'ordre, diapos de consigne
+
+À DÉPOSER : classeur.html, documents.bin
+
+- Triangles · séance 1 : questions flash (angles, révision pour l'évaluation) → vocabulaire (vignette) → recherche en
+  binôme (6 cm, 3,5 cm, 5 cm) et règle d'or → C1 avec le programme de construction, puis la carte → défi 3, 4, 8 cm
+  → entraînement C1 (niveaux A, B, C).
+- Diapos de consigne : sur une étape qui en a une, bouton « 📽 Consigne » (aussi dans la trace écrite). La diapo
+  s'ouvre en grand : titre, consigne, « à deux », durée et un chrono à lancer d'un clic.
+
+=========================================================
+
 MISE À JOUR 2026-11-29.2 : classeur, dates fixes, « pas fait » et « Sauter »
 
 À DÉPOSER : classeur.html
