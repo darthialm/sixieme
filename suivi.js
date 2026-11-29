@@ -33,6 +33,7 @@
     'revisions6e-jeu-fractions', 'revisions6e-droite-parfaite', 'revisions6e-estimangle-1deg', // Pont des fractions, jeux.js
     'atlas6.v1', 'u6e-corsaires', 'u6e-vitrail',                              // jeux de 6e
     'u5e-alchimix2', 'u5e-z-ou-f', 'u5e-code-rouge', 'u5e-juniper',           // jeux de 5e
+    'avent-local',                                                            // calendrier de l'Avent (6e et 5e)
   ];
   let cfg = { niveau: '', keys: CLES.slice(), merge: {}, api: API };
   let flushing = false, listeners = [];
@@ -361,6 +362,8 @@
 .sv-pick button{font:inherit;font-size:15px;padding:14px 8px;border-radius:12px;border:2px solid #b9c4d6;background:#f5f8fc;color:#1a2233;cursor:pointer;line-height:1.3}
 .sv-pick button b{display:block;font-size:26px}
 .sv-small{font-size:13px;color:#5a6478;background:none;border:0;padding:0;margin-top:12px;cursor:pointer;text-decoration:underline}
+.sv-prof{display:block;margin-top:14px;padding-top:10px;border-top:1px solid #e3e7ee;font-size:13px;color:#5a6478;text-align:right;text-decoration:none}
+.sv-prof:hover{color:#1a2233;text-decoration:underline}
 .sv-badge{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 `;
   function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -400,7 +403,8 @@
         <input class="sv-code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-123">
         <div class="sv-err">${esc(err || '')}</div>
         <div class="sv-row"><button class="sv-btn sv-sec" data-x>Annuler</button><button class="sv-btn" data-ok>Valider</button></div>
-        ${appareil() ? `<button class="sv-small" data-dev>Cet appareil : ${appareil() === 'perso' ? 'appareil personnel' : 'tablette de la classe'} (changer)</button>` : ''}`;
+        ${appareil() ? `<button class="sv-small" data-dev>Cet appareil : ${appareil() === 'perso' ? 'appareil personnel' : 'tablette de la classe'} (changer)</button>` : ''}
+        ${cfg.prof ? '<a class="sv-prof" href="' + esc(cfg.prof) + '" data-prof>🔒 Espace professeur</a>' : ''}`;
       const inp = box.querySelector('.sv-code'); inp.value = fmt(code || '');
       inp.oninput = () => { inp.value = fmt(inp.value); box.querySelector('.sv-err').textContent = ''; };
       const ok = () => {
@@ -412,6 +416,7 @@
       box.querySelector('[data-ok]').onclick = ok;
       box.querySelector('[data-x]').onclick = close;
       const dev = box.querySelector('[data-dev]'); if (dev) dev.onclick = () => { set(L.appareil, null); step1(inp.value); };
+      const pr = box.querySelector('[data-prof]'); if (pr) pr.onclick = () => close();   // le lien ouvre l'Espace prof du site (Suivi.init({ prof: '#/prof' }))
       setTimeout(() => inp.focus(), 50);
     };
     step1(prefill);
@@ -464,6 +469,8 @@
     init, log, login, logout, ouvrir, bouton, flush, fusionRevisions, reponse, texte, joueur, logPour, finJoueur, jeu, envoyerControle, CLES,
     session: () => { const s = session(); return s ? Object.assign({}, s.me, { perso: s.perso }) : null; },
     connecte: () => !!session(),
+    /* appel au serveur avec le jeton de l'élève connecté (s'il y en a un) : Suivi.appel('avent_etat', {}) */
+    appel: (a, body) => { const s = session(); if (s) touch(); return call(a, Object.assign({}, body || {}, s ? { token: s.token } : {})); },
     onChange: (f) => listeners.push(f),
     _deepMerge: deepMerge,
   };

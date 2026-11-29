@@ -1,0 +1,75 @@
+/* Thème de Noël (classe .noel sur <html>, posée par noel.js) — identique dans les sites de 6e et de 5e.
+   Discret : couleurs sapin / doré / givré, une guirlande sous l'en-tête, quelques flocons. Rien ne bouge le contenu. */
+html.noel:root {
+  --accent: #1d6b45; --accent-ink: #ffffff; --accent-soft: #e3f1e8; --highlight: #d9a514;
+  --noel-or: #c9971c; --noel-rouge: #b8322d; --noel-givre: #eaf2f9;
+}
+@media (prefers-color-scheme: dark) {
+  html.noel:root:not([data-theme="light"]) { --accent: #7fd1a4; --accent-ink: #0d2318; --accent-soft: #1d3428; --noel-or: #e9c46a; --noel-givre: #1b2533; }
+}
+html.noel:root[data-theme="dark"] { --accent: #7fd1a4; --accent-ink: #0d2318; --accent-soft: #1d3428; --noel-or: #e9c46a; --noel-givre: #1b2533; }
+
+/* guirlande sous l'en-tête : petites ampoules en dégradé, aucune image */
+html.noel .top { position: relative; }
+html.noel .top::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 8px; pointer-events: none;
+  background: radial-gradient(circle at 6px 4px, #d94a3d 3px, transparent 3.5px) 0 0 / 48px 8px,
+    radial-gradient(circle at 18px 4px, var(--noel-or) 3px, transparent 3.5px) 0 0 / 48px 8px,
+    radial-gradient(circle at 30px 4px, #3aa36a 3px, transparent 3.5px) 0 0 / 48px 8px,
+    radial-gradient(circle at 42px 4px, #4f86d6 3px, transparent 3.5px) 0 0 / 48px 8px;
+}
+html.noel .logo-mark { box-shadow: 0 0 0 2px var(--noel-or); }
+html.noel .hero .kicker { color: var(--noel-or); }
+html.noel .hero .kicker::before { content: '❄ '; }
+html.noel .foot { background: linear-gradient(to bottom, transparent, var(--noel-givre)); }
+
+/* cartes des chapitres : un peu de neige sur le bord du haut et une boule de la couleur du chapitre */
+html.noel .chapter-card { position: relative; }
+html.noel .chapter-card::before {
+  content: ''; position: absolute; left: 6px; right: 6px; top: -8px; height: 14px; pointer-events: none;
+  background: linear-gradient(#fbfdff, #fbfdff) 0 7px / 100% 4px no-repeat,
+    radial-gradient(ellipse 13px 6px at 13px 9px, #fbfdff 98%, transparent) 0 0 / 61px 14px repeat-x,
+    radial-gradient(ellipse 9px 5px at 9px 9px, #f1f6fb 98%, transparent) 23px 0 / 47px 14px repeat-x,
+    radial-gradient(ellipse 6px 4px at 6px 11px, #fbfdff 98%, transparent) 38px 0 / 29px 14px repeat-x;
+  border-radius: 6px 6px 3px 3px;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.08));
+}
+html.noel .chapter-card::after {
+  content: ''; position: absolute; top: 0; right: 22px; width: 22px; height: 40px; pointer-events: none; transform-origin: 50% 0;
+  background: radial-gradient(circle at 8px 27px, rgba(255,255,255,.75) 2.5px, transparent 3px),
+    radial-gradient(circle at 11px 29px, var(--c) 9px, transparent 9.5px),
+    linear-gradient(var(--noel-or), var(--noel-or)) 8px 17px / 6px 4px no-repeat,
+    linear-gradient(var(--muted), var(--muted)) 10.5px 0 / 1.5px 18px no-repeat;
+}
+html.noel .chapter-card:hover::after { animation: noel-balance 1.2s ease-in-out; }
+@keyframes noel-balance { 25% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } }
+html.noel .chapter-card.locked::after { display: none; }
+@media (prefers-reduced-motion: reduce) { html.noel .chapter-card:hover::after { animation: none; } }
+
+/* lien et bandeau vers le calendrier (visibles en décembre même thème désactivé) */
+/* le bouton du calendrier : plein, rouge et or, il doit se voir tout de suite */
+.prof-link.noel-avent-link {
+  display: inline-flex; align-items: center; gap: 6px; color: #fff; border: 1.5px solid #e9c46a;
+  background: linear-gradient(135deg, #c8312f, #9b1f1d 55%, #1d6b45); box-shadow: 0 0 0 0 rgba(233,196,106,.6);
+  animation: noel-appel 2.6s ease-in-out infinite;
+}
+.prof-link.noel-avent-link:hover, .prof-link.noel-avent-link:focus-visible { color: #fff; border-color: #ffe08a; filter: brightness(1.1); }
+.noel-avent-jour { display: inline-grid; place-items: center; min-width: 1.45em; height: 1.45em; padding: 0 4px; border-radius: 999px;
+  background: #e9c46a; color: #5a1210; font-size: .78rem; line-height: 1; }
+@keyframes noel-appel { 50% { box-shadow: 0 0 0 4px rgba(233,196,106,.28), 0 0 14px rgba(233,196,106,.45); } }
+@media (prefers-reduced-motion: reduce) { .prof-link.noel-avent-link { animation: none; box-shadow: 0 0 0 3px rgba(233,196,106,.3); } }
+.noel-bandeau { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; padding: 10px 14px; border-radius: 14px;
+  text-decoration: none; color: #fff; background: linear-gradient(120deg, #14365e, #1d6b45); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.noel-bandeau span { font-size: 1.5rem; }
+.noel-bandeau b { font-family: Fredoka, sans-serif; color: #f3d27a; }
+.noel-bandeau i { margin-left: auto; font-style: normal; font-weight: 700; }
+.noel-bandeau:hover { filter: brightness(1.08); }
+.noel-foot { margin: 6px 0 0; }
+
+/* flocons : 14 caractères en position fixe, sous les clics, très transparents */
+.noel-neige { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.noel-neige span { position: absolute; top: -20px; color: #9fc3e6; opacity: .45; animation: noel-tombe linear infinite; will-change: transform; }
+@keyframes noel-tombe { to { transform: translate3d(30px, 105vh, 0) rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .noel-neige { display: none; } }
+@media print { .noel-neige, .noel-bandeau, .noel-foot { display: none !important; } html.noel .top::after { display: none; } }
+body.projo-mode .noel-neige { display: none; }

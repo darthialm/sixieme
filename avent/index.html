@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendrier de l'Avent — Mathématiques</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="avent.css?v=2026-11-29.1">
+</head>
+<!-- Seule différence entre les sites de 6e et de 5e : data-niveau -->
+<body data-niveau="6">
+  <div class="av-neige" aria-hidden="true"></div>
+
+  <header class="av-top">
+    <a href="../" class="av-retour">← Révisions</a>
+    <span id="av-sv"></span>
+  </header>
+
+  <main class="av-main">
+    <h1><span>Calendrier de l'Avent</span><small>des maths</small></h1>
+    <p class="av-chapo">Une énigme par jour, du 1<sup>er</sup> au 24 décembre. Observe, réfléchis… et attention aux pièges !</p>
+    <p class="av-etat" id="av-etat"></p>
+
+    <div class="av-grille" id="av-grille"></div>
+
+    <section class="av-bloc">
+      <h2>🏆 Les règles</h2>
+      <ul class="av-regles">
+        <li><span>⏱</span><div><b>Un chrono par case</b> : 3 min (★), 3 min 30 (★★) ou 4 min (★★★). Il démarre dès que tu ouvres la case.</div></li>
+        <li><span>★</span><div><b>Points</b> : 3, 4 ou 5 points selon les étoiles, <b>+1</b> si tu trouves en moins de la moitié du temps.</div></li>
+        <li><span>1️⃣</span><div><b>Une seule réponse compte</b> : la première. Ensuite, la case se rejoue en entraînement.</div></li>
+        <li><span>📅</span><div><b>Le jour même</b> : tous les points. Une case jouée plus tard (rattrapage) : la moitié.</div></li>
+        <li><span>👤</span><div>Pour participer, <b>connecte-toi avec ta carte</b>. Classement par classe, tenu par le professeur.</div></li>
+      </ul>
+    </section>
+
+    <section class="av-bloc">
+      <h2>🎁 Les lots</h2>
+      <p class="av-mut">Les <b>3 premiers de chaque classe</b> choisissent un lot, dans l'ordre du classement (le 1<sup>er</sup> choisit en premier).</p>
+      <div class="av-lots">
+        <div class="av-lot"><span class="av-lot-ic">🧠</span><h3>Le défi mémoire du prof</h3><p>Le prof doit retenir de tête un nombre de 100 chiffres que tu choisis… et le réciter devant la classe !</p></div>
+        <div class="av-lot"><span class="av-lot-ic">🎵</span><h3>La musique de la séance</h3><p>Tu choisis une musique calme ou instrumentale (validée par le prof) pendant un temps d'exercices en autonomie.</p></div>
+        <div class="av-lot"><span class="av-lot-ic">🪑</span><h3>Ta place pour une semaine</h3><p>Tu choisis ta place dans le plan de classe pendant une semaine, si tu restes efficace et concentré (le prof peut l'annuler sinon).</p></div>
+        <div class="av-lot"><span class="av-lot-ic">🎮</span><h3>Le jeu de ton choix</h3><p>Le prof crée sur le site un jeu de maths sur l'idée que tu proposes.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="av-foot">
+    <button type="button" class="av-lien" id="av-prof">🔑 Mode prof</button>
+  </footer>
+
+  <script src="../suivi.js?v=2026-11-29.1"></script>
+  <script>Suivi.init({ niveau: document.body.dataset.niveau, keys: ['avent-local'] }); Suivi.bouton(document.getElementById('av-sv'));</script>
+  <script src="enigmes.js?v=2026-11-29.1"></script>
+  <script src="avent.js?v=2026-11-29.1"></script>
+</body>
+</html>

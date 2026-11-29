@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
   <meta name="site-version" content="2026-11-18.1">
-  <link rel="stylesheet" href="style.css?v=2026-11-27.1">
+  <link rel="stylesheet" href="style.css?v=2026-11-29.1">
+  <link rel="stylesheet" href="noel.css?v=2026-11-29.4">
   <link rel="stylesheet" href="chapitres-p2.css?v=2026-11-24.1">
 </head>
 <body>
@@ -21,7 +22,6 @@
   <span class="top-links">
     <span id="suivi-btn"></span>
     <a href="#/jeux" class="prof-link games-link" title="Tous les jeux du site">🎮 Jeux</a>
-    <a href="#/prof" class="prof-link" title="Espace professeur (protégé par un code)">🔒 Espace prof</a>
   </span>
 </header>
 
@@ -34,7 +34,6 @@
     <div class="hero">
       <p class="kicker">Mathématiques · 6<sup>e</sup></p>
       <h1>Quel chapitre veux-tu réviser ?</h1>
-      <p class="lead">Choisis un chapitre : tu y trouveras la fiche de cours, des exercices corrigés qui changent à chaque fois, et un contrôle blanc noté sur 20.</p>
     </div>
     <div id="auto-card"></div>
     <div class="chapters" id="chapters"></div>
@@ -1381,13 +1380,14 @@
 
 <script src="qrcode.js?v=2026-11-16.3"></script>
 <!-- Suivi des élèves (compte avec code personnel) : avant script.js, qui lit la progression -->
-<script src="suivi.js?v=2026-11-26.1"></script>
-<script>Suivi.init({ niveau: '6', keys: ['revisions6e-v1'], merge: { 'revisions6e-v1': Suivi.fusionRevisions } }); Suivi.bouton(document.getElementById('suivi-btn'));</script>
+<script src="suivi.js?v=2026-11-29.2"></script>
+<script>Suivi.init({ niveau: '6', prof: '#/prof', keys: ['revisions6e-v1'], merge: { 'revisions6e-v1': Suivi.fusionRevisions } }); Suivi.bouton(document.getElementById('suivi-btn'));</script>
 <script src="script.js?v=2026-11-27.1"></script>
 <script>document.write('<script src="ouverture.js?t=' + Date.now() + '"><\/script>');</script>
 <script src="chapitres-p2.js?v=2026-11-18.1"></script>
 <script src="questions-difficiles.js?v=2026-11-16.3"></script>
 <script src="poser.js?v=2026-11-16.3"></script>
 <script src="jeux.js?v=2026-11-25.2"></script>
+<script src="noel.js?v=2026-11-29.2"></script>
 </body>
 </html>

@@ -1157,3 +1157,6 @@ body.pdf-snap .ctl-sheet { box-shadow: none !important; outline: 0 !important; }
   /* la fête de la mesure exacte est courte : on la garde (le site coupe sinon toutes les animations) */
   .eg-game .eg-meme { animation: eg-meme 2.6s ease-out forwards !important; } }
 @media (max-width: 480px) { .eg-game { padding: 12px; margin: 0 -6px; } .eg-title small { display: none; } }
+
+/* Petit écran : les boutons du haut prennent la place du titre, on garde seulement le logo */
+@media (max-width: 520px) { .logo > span:not(.logo-mark) { display: none; } }
