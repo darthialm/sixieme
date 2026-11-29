@@ -1,3 +1,24 @@
+MISE À JOUR 2026-11-29.2 : classeur, dates fixes, « pas fait » et « Sauter »
+
+À DÉPOSER : classeur.html
+
+- Les étapes barrées des cours à venir venaient de « ✗ pas fait » cochés avant : à partir de l'évaluation Angles et de
+  Triangles, ils sont effacés une fois pour toutes (remise à plat du 30/11).
+- « ✗ pas fait » n'existe plus que sur un cours passé : l'étape reste barrée à sa place et on écrit ce qui a été fait.
+- Sur un cours à venir, le bouton devient « Sauter » : l'étape sort du planning et la suite remonte. Les étapes
+  sautées sont listées sous « Étapes sautées », avec « ↺ Remettre ».
+- Dates fixes : chaque début de chapitre et chaque évaluation a une date qui ne bouge pas. Elles sont calculées toutes
+  seules pour chaque classe (planning idéal à partir de là où elle en est), y compris après un changement de
+  progression ou d'emploi du temps. Encadré « Dates fixes » : changer une date (cette classe), « Pour toutes les
+  classes », « ↺ Auto », « Recalculer les dates auto ».
+- Si une séance prend du retard : le classeur raccourcit d'abord les activités souples ; s'il manque encore du temps,
+  ce qui ne tient pas avant la date fixe est signalé en rouge sur le cours (« Pas le temps avant la date fixe »), et
+  rien ne se décale au-delà. À une évaluation, la fin du chapitre non faite n'est pas reportée après.
+- La remise à plat du 30/11 devient deux dates fixes pour toutes les classes : début de Triangles le 30/11,
+  évaluation Angles le 1/12 (seule, sans révisions).
+
+=========================================================
+
 MISE À JOUR 2026-11-29.1 : cours Triangles en vignettes + trace écrite dans le classeur
 
 À DÉPOSER : classeur.html, documents.bin

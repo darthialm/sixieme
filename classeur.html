@@ -169,6 +169,8 @@ details.seance>summary::-webkit-details-marker{display:none}
 .now{font-family:var(--f-display);font-size:1.05rem;margin:0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink)}
 .now b{color:var(--accent)}
 .repere{font-weight:700;color:var(--accent)}
+ul.fixes{margin:6px 0;padding-left:18px;line-height:2}ul.fixes input{font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+ul.sautes{margin:6px 0;padding-left:18px;line-height:1.8}
 ul.trace{margin:2px 0 6px;padding-left:18px;line-height:1.45}ul.trace li{margin:3px 0}ul.trace li.tc-c b{color:var(--def)}ul.trace li.tc-e b{color:var(--danger)}ul.trace li.tc-k b{color:var(--ok)}.tr-et{font-weight:700;font-size:.9rem;margin-top:6px}
 .profnote{margin-top:6px;padding:8px 10px;border-left:4px solid var(--ok);background:var(--accent-soft);border-radius:6px;line-height:1.45}
 .cahier{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;line-height:1.45}
@@ -581,22 +583,36 @@ function reduire(us,from,R,sens){
 }
 const BILLET_DE={S2:1,S3:2,S7:3,S9:7,S10:4,S14:5,S17:6};
 const PARC_DE={S3:1,S4:2,S8:3,S11:4,S15:5,S18:6};
-/* Remise à plat (29/11/2026) : pour toutes les classes, à partir du lundi 30/11 on commence Triangles (séance 1),
-   ce qui restait d'Angles saute (révisions comprises) ; le premier cours à partir du mardi 1/12 commence par
-   l'évaluation Angles, puis Triangles continue avec le temps qui reste. */
-const RECALE={date:"2026-11-30",sid:"S13",eval:{date:"2026-12-01",sid:"S12"}};
-function simuler(cr,us,dur,etat){
-  // etat: {k,used} position de départ ; cr: créneaux à remplir {cap}
-  let k=etat.k,used=etat.used;const res=[];
-  const kR=us.findIndex(u=>u.sid===RECALE.sid);
+/* DATES FIXES (29/11/2026) : les débuts de chapitre et les évaluations ont une date qui ne bouge pas.
+   - « début » : au premier cours à partir de cette date, on commence cette séance ; ce qui n'a pas été fait avant est
+     perdu (signalé sur la carte du cours : « pas le temps avant la date fixe »), rien ne se décale au-delà.
+   - « évaluation » : au premier cours à partir de cette date, l'évaluation (étapes « v ») passe en premier, puis la
+     progression continue ; ailleurs, ces étapes ne sont jamais placées.
+   Les dates sont calculées toutes seules (planning idéal à partir de là où en est la classe : voir ancresClasse),
+   et le professeur peut en changer une, pour une classe (c.fixes) ou pour toutes (data.fixes). */
+function simuler(cr,us,dur,etat,AN){
+  // etat: {k,used,ap} position de départ (ap = dates fixes déjà appliquées) ; cr: créneaux à remplir {cap}
+  AN=AN||[];let k=etat.k,used=etat.used;const ap=(etat.ap||[]).slice(),res=[];
+  const pin=new Set();AN.forEach(a=>{if(a.type==="eval")a.vks.forEach(j=>pin.add(j))});
   for(const c of cr){
-    if(c.date>=RECALE.date&&kR>=0&&k<kR){k=kR;used=0}
-    let rem=c.cap,t=0,pieces=[],billets=[];
-    if(c.force&&rem>0)us.forEach(u=>{if(u.sid===c.force&&u.y==="v"&&rem>0){const m=Math.min(u.m,rem);
-      pieces.push({sid:u.sid,i:u.i,t0:t,m,y:u.y,suite:false,coupe:m<u.m,...(u.rep!=null?{rep:u.rep}:{})});t+=m;rem-=m}});
+    let rem=c.cap,t=0,pieces=[],billets=[],perdus=[];
+    for(const a of AN){
+      if(a.date>c.date||ap.includes(a.id))continue;
+      // ce qui n'a pas été fait avant la date fixe est perdu (on ne signale que les étapes non souples)
+      const jusqua=a.type==="debut"?a.k:a.kn;
+      if(k<jusqua){for(let j=k;j<jusqua;j++){if(pin.has(j))continue;const u=us[j];if(j===k&&used>=dur[j])continue;if(u.y!=="e"&&u.y!=="x")perdus.push(j)}k=jusqua;used=0}
+      if(a.type==="debut"){
+        ap.push(a.id);
+      }else if(rem>0){
+        a.vks.forEach(j=>{const u=us[j];if(rem<=0)return;const m=Math.min(u.m,rem);
+          pieces.push({sid:u.sid,i:u.i,t0:t,m,y:u.y,suite:false,coupe:m<u.m,...(u.rep!=null?{rep:u.rep}:{})});t+=m;rem-=m});
+        ap.push(a.id);
+      }
+    }
     /* « Fait aussi » (23/11/2026) : le cours est allé jusqu'à l'activité c.upto incluse, quel que soit le temps prévu */
     const stop=c.upto?us.findIndex((u,j)=>j>=k&&u.sid+":"+u.i===c.upto):-1;if(stop>=0)rem=1e9;
     while(rem>0&&k<us.length){
+      if(pin.has(k)){k++;used=0;continue}
       const u=us[k],left=dur[k]-used;
       if(left<=0){k++;used=0;continue}
       if(u.y==="p"&&billets.includes(PARC_DE[u.sid]))break;
@@ -615,27 +631,45 @@ function simuler(cr,us,dur,etat){
         if(pv.y==="e"&&!pv.coupe&&!pv.suite){const add=Math.min(rem,Math.max(0,us.find(z=>z.sid===pv.sid&&z.i===pv.i).m-pv.m));pv.m+=add;rem-=add}}
       let tt=0;pieces.forEach(q=>{q.t0=tt;tt+=q.m});t=tt;
       if(rem>0)pieces.push({marge:true,t0:t,m:rem})}
-    res.push({pieces,fin:{k,used}});
+    res.push({pieces,perdus,fin:{k,used,ap:ap.slice()}});
   }
-  return {res,fin:{k,used},reste:k<us.length};
+  const resteU=us.map((u,j)=>j).filter(j=>j>=k&&!pin.has(j)&&!(us[j].y==="e"&&us[j].min===0));
+  const evalsRestent=AN.filter(a=>a.type==="eval"&&!ap.includes(a.id));
+  return {res,fin:{k,used,ap},reste:resteU.length>0||evalsRestent.length>0,resteU};
 }
-function planifier(cr,us,depart){
-  // plus petite réduction des blocs souples qui fait tout rentrer (la remédiation finale peut sauter)
-  const tient=sim=>!sim.reste||!us.slice(sim.fin.k).some(u=>!(u.y==="e"&&u.min===0));
-  let secours=null;
+function planifier(cr,us,depart,AN){
+  // plus petite réduction des blocs souples qui fait tout rentrer, sans rien perdre avant une date fixe
+  const tient=sim=>!sim.resteU.length&&!sim.res.some(r=>r.perdus.length);
+  let secours=null;const nperdus=sim=>sim.res.reduce((a,r)=>a+r.perdus.length,0)+sim.resteU.length;
   for(let R=0;R<=900;R+=5){
     let fin=true;
     for(const sens of [-1,1]){
       const {dur,ok}=reduire(us,depart.k,R,sens);
-      const sim=simuler(cr,us,dur,depart);
+      const sim=simuler(cr,us,dur,depart,AN);
       if(tient(sim))return {...sim,R,dur};
       if(ok)fin=false;
-      if(!secours||sim.fin.k>secours.fin.k)secours={...sim,R,dur};
+      if(!secours||nperdus(sim)<nperdus(secours))secours={...sim,R,dur};
     }
     if(fin)break;
   }
   return secours;
 }
+/* Séances qui reçoivent une date fixe : celles qui contiennent une évaluation, et le début de chaque chapitre */
+function candidatsFixes(){
+  return SEANCES.filter((s,i)=>i>0&&(BLOCS[s.id].some(b=>b.y==="v")||s.chap!==SEANCES[i-1].chap)).map(s=>s.id);
+}
+function fixeType(sid){return BLOCS[sid].some(b=>b.y==="v")?"eval":"debut"}
+function fixeNom(sid){const s=SEANCES.find(q=>q.id===sid);
+  if(fixeType(sid)==="eval"){const b=BLOCS[sid].find(x=>x.y==="v");return b.t.replace(/\s*\(.*\)$/,"")}
+  return "Début du chapitre "+s.chap}
+function ancreObj(us,sid,date,src){
+  const t=fixeType(sid);
+  if(t==="eval"){const vks=us.map((u,j)=>j).filter(j=>us[j].sid===sid&&us[j].y==="v");if(!vks.length)return null;
+    // après l'évaluation : la suite de sa séance (remédiation…), jamais la fin du chapitre d'avant
+    const kn=us.findIndex(u=>u.sid===sid);return {id:sid,sid,date,type:t,vks,kn,src}}
+  const k=us.findIndex(u=>u.sid===sid);return k>=0?{id:sid,sid,date,type:t,k,src}:null;
+}
+const hashStr=str=>{let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return String(h)};
 const MAT={S1:"ciseaux",S2:"ciseaux, colle",S3:"",S4:"ciseaux, colle",S5:"",S6:"rapporteur",
  S7:"rapporteur",S8:"rapporteur",S9:"rapporteur, règle, feutre",S10:"rapporteur, règle",
  S11:"rapporteur, règle, ciseaux",S12:"rapporteur, règle, équerre",S13:"compas, règle",S14:"compas, rapporteur, règle",S15:"compas, règle, ciseaux",
@@ -659,7 +693,10 @@ function labPiece(sid,i){
   if(s.eval)return s.chap+" · "+(BLOCS[sid][i]&&BLOCS[sid][i].y==="v"?"évaluation":sid==="S12"?"révisions":"remédiation");
   return s.chap+" · séance "+numChap(s);
 }
-const omitBtn=p=>p.marge?"":`<button class="omit" data-omit="${p.sid}:${p.i}" title="Pas fait : l'étape garde sa place, tu écris ce que tu as fait à la place">✗ pas fait</button>`;
+const omitBtnPasse=p=>p.marge?"":`<button class="omit" data-omit="${p.sid}:${p.i}" title="Pas fait : l'étape garde sa place, tu écris ce que tu as fait à la place">✗ pas fait</button>`;
+/* Cours passé (statut posé, ou date passée) : « ✗ pas fait » (l'étape reste barrée à sa place, on écrit ce qui a été fait).
+   Cours à venir : « Sauter » (29/11/2026) : l'étape sort du planning, la suite remonte ; liste « Étapes sautées » pour la remettre. */
+const omitBtn=(p,x)=>p.marge?"":(x&&(x.st||x.date<iso(new Date())))?omitBtnPasse(p):`<button class="omit" data-saut="${p.sid}:${p.i}" title="Cette étape ne sera pas faite : elle sort du planning et la suite remonte">Sauter</button>`;
 /* Étape « pas fait » : barrée, avec une case pour écrire ce qui a été fait à la place, et « Remettre » */
 function repLi(p,t){
   const k=p.sid+":"+p.i,b=BLOCS[p.sid][p.i];
@@ -673,29 +710,51 @@ function planClasse(c){
   /* « Pas fait » (24/11/2026) : l'étape garde sa place et son temps (rien d'autre ne remonte à la place),
      le professeur écrit ce qui a été fait à la place (c.omit["S9:2"] = texte, true = ancien format, sans texte) */
   const cr=creneaux(c.edt),om=c.omit||{},st=c.cren||{};
-  {const fi=cr.findIndex(x=>x.date>=RECALE.eval.date&&(st[x.id]||{}).st!=="annule");if(fi>=0)cr[fi].force=RECALE.eval.sid}
-  const us=unites().map(u=>{const v=om[u.sid+":"+u.i];return v===undefined?u:{...u,y:"x",min:u.m,rep:typeof v==="string"?v:""}});
+  const sa=c.saut||{};
+  const us=unites().filter(u=>!sa[u.sid+":"+u.i]).map(u=>{const v=om[u.sid+":"+u.i];return v===undefined?u:{...u,y:"x",min:u.m,rep:typeof v==="string"?v:""}});
   let L=-1;cr.forEach((x,i)=>{if(st[x.id]&&st[x.id].st)L=i});
-  const out=[];let cur={k:0,used:0},last=null;
   const capOf=x=>{const s=st[x.id]||{};if(s.st==="annule")return 0;if(s.st==="partiel")return Math.max(0,x.d-(+s.reste||0));return x.d};
+  // dates fixes : celles du professeur (classe, puis toutes les classes), puis les automatiques gardées pour cette classe
+  const man=Object.assign({},data.fixes||{},c.fixes||{});
+  const AN=[];const add=(sid,date,src)=>{const a=ancreObj(us,sid,date,src);if(a)AN.push(a)};
+  Object.keys(man).forEach(sid=>{if(BLOCS[sid]&&man[sid])add(sid,man[sid],c.fixes&&c.fixes[sid]?"classe":"toutes")});
+  const auto=(c.ancres&&c.ancres.d)||{};
+  Object.keys(auto).forEach(sid=>{if(!man[sid]&&BLOCS[sid])add(sid,auto[sid],"auto")});
+  AN.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const out=[];let cur={k:0,used:0,ap:[]},last=null;
   for(let i=0;i<cr.length;i++){
     if(i<=L){
       // créneau figé : planifié avec les créneaux suivants supposés complets
       const rest=cr.slice(i).map((x,j)=>({...x,cap:j===0?capOf(x):x.d,upto:j===0?(st[x.id]||{}).upto||"":""}));
-      const p=planifier(rest,us,cur);
+      const p=planifier(rest,us,cur,AN);
       out.push({...cr[i],cap:rest[0].cap,...p.res[0],st:(st[cr[i].id]||{}).st||"fait",reste:(st[cr[i].id]||{}).reste||0,fige:true});
       cur=p.res[0].fin;
     }else{
       const rest=cr.slice(i).map(x=>({...x,cap:capOf(x)}));
-      last=planifier(rest,us,cur);
+      // dates automatiques : planning idéal (cours à venir complets) à partir d'ici ; recalculées si la progression,
+      // l'emploi du temps ou les dates du professeur changent (signature), sinon gardées telles quelles
+      const sig=hashStr(JSON.stringify([SEANCES.map(q=>q.id),SEANCES.map(q=>BLOCS[q.id].map(b=>b.m+b.y)),c.edt,man,Object.keys(sa)]));
+      if(!c.ancres||c.ancres.sig!==sig){
+        const manAN=AN.filter(a=>a.src!=="auto"),today=iso(new Date());
+        const id=planifier(rest,us,cur,manAN),d={};
+        candidatsFixes().forEach(sid=>{
+          if(man[sid])return;const a=ancreObj(us,sid,"",""),t=a&&a.type;if(!a)return;
+          if(t==="debut"&&cur.k>a.k)return; // déjà commencé
+          const j=id.res.findIndex(r=>r.pieces.some(p=>!p.marge&&p.sid===sid&&(t!=="eval"||p.y==="v")));
+          if(j>=0&&rest[j].date>=today)d[sid]=rest[j].date;
+        });
+        c.ancres={sig,d};setTimeout(()=>{try{persist()}catch(e){}},0);
+        return planClasse(c);
+      }
+      last=planifier(rest,us,cur,AN);
       last.res.forEach((r,j)=>out.push({...rest[j],...r,st:(st[rest[j].id]||{}).st||"",reste:0}));
       cur=last.fin;break;
     }
   }
   const lu=lastUnitIndex(us);
   const fige=L>=0?out[L].fin:{k:0,used:0};
-  const manque=cur.k<us.length?us.slice(cur.k).filter(u=>!(u.y==="e"&&u.min===0)):[];
-  return {cr:out,us,lu,fige,manque,R:last?last.R:0,fin:cur};
+  const manque=last?last.resteU.map(j=>us[j]):[];
+  return {cr:out,us,lu,fige,manque,R:last?last.R:0,fin:cur,AN};
 }
 function seanceFaite(c,sid){
   if(!c.edt)return !!(c.prog[sid]||{}).done;
@@ -862,7 +921,7 @@ function carteCreneau(c,P,i,nx){
       if(p.marge)return `<li><span class="tps">${t}</span><span>Temps libre : cahier ou rattrapage</span></li>`;
       if(p.rep!=null)return repLi(p,t);
       const b=BLOCS[p.sid][p.i];
-      return `<li class="y-${b.y}" title="${esc(b.t)}"><span class="tps">${t}</span><span>${esc(court(b.t))}${p.suite?" (suite)":""}${p.coupe?" (à finir au cours suivant)":""}${CAHIER[p.sid]&&(b.y==="p"||/^Cahier/i.test(b.t))?` <button class="btn small" data-projcahier="${p.sid}">📽 Projeter</button>`:""}</span>${omitBtn(p)}</li>`}).join("")}
+      return `<li class="y-${b.y}" title="${esc(b.t)}"><span class="tps">${t}</span><span>${esc(court(b.t))}${p.suite?" (suite)":""}${p.coupe?" (à finir au cours suivant)":""}${CAHIER[p.sid]&&(b.y==="p"||/^Cahier/i.test(b.t))?` <button class="btn small" data-projcahier="${p.sid}">📽 Projeter</button>`:""}</span>${omitBtn(p,x)}</li>`}).join("")}
       ${x.st==="partiel"&&x.reste?`<li><span class="tps">${x.d-x.reste}–${x.d}</span><span class="hint">Non fait : reporté au cours suivant</span></li>`:""}</ol>`;
   const docs=sids.length?`<div class="docs">${docsBox(sids,[],avantSids(P,i))}${parcN.map(n=>`<button class="btn small" data-goparc="${n}">Parcours du point ${n} avec les prénoms</button>`).join("")}</div>`:"";
   const dv=devoirsCreneau(c,P,i);
@@ -891,7 +950,7 @@ function carteCreneau(c,P,i,nx){
       <span class="hint">Ce qui n'a pas été fait passe au cours suivant.</span></div>`:""}
     ${ui.edit&&ui.editC===x.id&&sids.includes(ui.edit)?editBox(SEANCES.find(s=>s.id===ui.edit)):""}
     ${evals.length?`<ul class="aimp">${evals.map(ch=>evalHtml(ch,x.date)).join("")}</ul>`:""}
-    ${etapes}${traceBox(pcs.map(p=>[p.sid,p.i]))}${faitAussiHtml(c,P,i)}${exosChoixHtml(c,[...new Set(pcs.filter(p=>estBlocCahier(p.sid,BLOCS[p.sid][p.i])).map(p=>p.sid))],x.id)}${docs}${detail}${ed}</article>`;
+    ${x.perdus&&x.perdus.length?`<p class="warn">Pas le temps avant la date fixe (${esc(fixeNomDe(P,x))}) : ${esc([...new Set(x.perdus.map(j=>labPiece(P.us[j].sid,P.us[j].i)+" : "+court(BLOCS[P.us[j].sid][P.us[j].i].t)))].join(" ; "))}. Ces étapes ne sont pas reportées.</p>`:""}${etapes}${traceBox(pcs.map(p=>[p.sid,p.i]))}${faitAussiHtml(c,P,i)}${exosChoixHtml(c,[...new Set(pcs.filter(p=>estBlocCahier(p.sid,BLOCS[p.sid][p.i])).map(p=>p.sid))],x.id)}${docs}${detail}${ed}</article>`;
 }
 /* « Fait aussi » (23/11/2026) : le cours a avancé plus que prévu, l'activité suivante (prévue au cours d'après) a été faite aussi.
    c.cren[id].upto = "S9:3" : ce cours est allé jusqu'à cette activité incluse ; la suite se recalcule. */
@@ -918,6 +977,24 @@ function exosChoixHtml(c,sids,cid){
     <p class="hint">Coche les exercices faits par chaque groupe (ceux prévus sont cochés d'avance) : le contenu de séance École Directe donne leurs numéros.</p></details>`;
 }
 /* Les cours dans l'ordre ; les cours passés (Fait, Pas tout fini, Annulé) seulement sur demande */
+function fixeNomDe(P,x){const a=(P.AN||[]).filter(a=>a.date<=x.date&&x.pieces.some(p=>!p.marge&&p.sid===a.sid)).pop();return a?fixeNom(a.sid)+", "+fmtJ(a.date):"date fixe"}
+function fixesHtml(c,P){
+  const src={auto:"auto",classe:"cette classe",toutes:"toutes les classes"};
+  const rows=(P.AN||[]).map(a=>`<li><b>${esc(fixeNom(a.sid))}</b> <input type="date" value="${a.date}" data-fixe="${a.sid}" aria-label="Date fixe : ${esc(fixeNom(a.sid))}">
+    <span class="hint">${src[a.src]}</span>
+    ${a.src!=="toutes"?`<button class="btn small" data-fixetous="${a.sid}" title="Cette date pour toutes les classes">Pour toutes les classes</button>`:""}
+    ${a.src==="classe"?`<button class="btn small" data-fixeauto="${a.sid}">↺ Auto</button>`:""}
+    ${a.src==="toutes"?`<button class="btn small" data-fixeoff="${a.sid}">↺ Auto pour toutes</button>`:""}</li>`).join("");
+  return `<details class="aide"><summary>Dates fixes (${(P.AN||[]).length})</summary>
+    <p class="hint">Débuts de chapitre et évaluations : ces dates ne bougent pas. Si une séance prend du retard, le classeur raccourcit d'abord les activités souples ; s'il manque encore du temps, ce qui ne tient pas est signalé sur le cours, mais rien ne se décale au-delà de la date fixe. Les dates « auto » sont calculées toutes seules (y compris avec une nouvelle progression) ; change une date pour la fixer toi-même.</p>
+    <ul class="fixes">${rows||"<li class='hint'>Aucune</li>"}</ul>
+    <div class="row"><button class="btn small" data-recalc="1" title="Recalcule les dates auto à partir d'où en est la classe">Recalculer les dates auto</button></div></details>`;
+}
+function sautesHtml(c){
+  const k=Object.keys(c.saut||{});if(!k.length)return "";
+  return `<details class="aide"><summary>Étapes sautées (${k.length})</summary><ul class="sautes">${k.map(x=>{const [sid,i]=x.split(":");const b=(BLOCS[sid]||[])[+i];
+    return b?`<li>${esc(labPiece(sid,+i))} : ${esc(court(b.t))} <button class="btn small" data-unsaut="${x}">↺ Remettre</button></li>`:""}).join("")}</ul></details>`;
+}
 function renderCreneaux(c){
   const P=plan(c),nx=prochainCreneau(P);
   const npass=P.cr.filter(x=>x.st).length;
@@ -925,8 +1002,9 @@ function renderCreneaux(c){
     <div class="meter" role="img" aria-label="${npass} sur ${P.cr.length}"><i style="width:${Math.round(npass/Math.max(1,P.cr.length)*100)}%"></i></div></div>
     ${nx?"":`<p class="now">Tous les cours de la période sont passés.</p>`}
     ${P.manque.length?`<p class="warn">Ne tient plus avant les vacances : ${esc([...new Set(P.manque.map(u=>labPiece(u.sid,u.i)))].join(", "))}. Raccourcis une activité ou ajoute un créneau.</p>`:""}
+    ${fixesHtml(c,P)}${sautesHtml(c)}
     <div class="row">${npass?`<button class="btn small" data-passes="1" aria-pressed="${!!ui.passes}">${ui.passes?"Masquer":"Voir"} les séances passées (${npass})</button>`:""}
-    <details class="aide"><summary>Comment ça marche</summary><p class="hint">Après chaque cours, touche « Fait », « Pas tout fini » ou « Annulé » sur sa carte : il passe dans les séances passées et la suite se recalcule. « ✗ pas fait » retire une seule étape. À côté de chaque document, « déjà donné » indique qu'il a été distribué à un cours précédent. Une évaluation n'est jamais coupée, et un parcours tombe toujours au moins un cours après son billet.${coupe(P)?` Pour tout faire tenir, les temps de cahier d'activités sont raccourcis de ${fmtD(coupe(P))} au total.`:""}</p></details></div>
+    <details class="aide"><summary>Comment ça marche</summary><p class="hint">Après chaque cours, touche « Fait », « Pas tout fini » ou « Annulé » sur sa carte : il passe dans les séances passées et la suite se recalcule. « ✗ pas fait » (cours passé) barre une étape qui n'a pas été faite : elle garde sa place et tu écris ce que tu as fait à la place. « Sauter » (cours à venir) retire une étape du planning et la suite remonte ; elle se remet depuis « Étapes sautées ». À côté de chaque document, « déjà donné » indique qu'il a été distribué à un cours précédent. Une évaluation n'est jamais coupée, et un parcours tombe toujours au moins un cours après son billet.${coupe(P)?` Pour tout faire tenir, les temps de cahier d'activités sont raccourcis de ${fmtD(coupe(P))} au total.`:""}</p></details></div>
   </div><div class="liste">`;
   let semaine="";
   P.cr.forEach((x,i)=>{
@@ -977,6 +1055,15 @@ function norm(d){
   d.liens=d.liens||{};
   if(!d.perso||typeof d.perso!=="object")d.perso={};
   d.classes.forEach(c=>{c.g=c.g||{};c.ok=c.ok||{};c.prog=c.prog||{};c.eleves=c.eleves||[];c.cren=c.cren||{};if(c.edt===undefined)c.edt=null});
+  if(d.recale!=="2026-11-30"){
+    // remise à plat (29/11/2026) : Triangles le lundi 30/11, évaluation Angles le mardi 1/12 pour toutes les classes ;
+    // plus aucune étape barrée ni sautée héritée d'avant, à partir de l'évaluation Angles
+    d.fixes=Object.assign({S13:"2026-11-30",S12:"2026-12-01"},d.fixes||{});
+    const i0=SEANCES.findIndex(q=>q.id==="S12"),apres=k=>SEANCES.findIndex(q=>q.id===k.split(":")[0])>=i0;
+    d.classes.forEach(c=>{["omit","saut"].forEach(f=>{if(c[f])Object.keys(c[f]).forEach(k=>{if(apres(k))delete c[f][k]})});delete c._plan;delete c.ancres});
+    d.recale="2026-11-30";
+  }
+  if(!d.fixes||typeof d.fixes!=="object")d.fixes={};
   return d;
 }
 
@@ -1941,6 +2028,13 @@ document.addEventListener("click",ev=>{
     const f=document.querySelector(`input[data-rep="${k}"]`);if(f)f.focus();return}
   if(t.dataset.plus){const c=cur(),id=t.dataset.plus,u=t.dataset.upto;const s=c.cren[id]=c.cren[id]||{st:"fait",reste:0};
     if(u)s.upto=u;else delete s.upto;ui.openC=id;invalider(c);saveUi();persist();render();return}
+  if(t.dataset.fixetous){const c=cur(),sid=t.dataset.fixetous,a=(plan(c).AN||[]).find(z=>z.sid===sid);if(!a)return;
+    data.fixes[sid]=a.date;data.classes.forEach(z=>{if(z.fixes)delete z.fixes[sid];invalider(z)});persist();render();return}
+  if(t.dataset.fixeauto){const c=cur();if(c.fixes)delete c.fixes[t.dataset.fixeauto];invalider(c);persist();render();return}
+  if(t.dataset.fixeoff){delete data.fixes[t.dataset.fixeoff];data.classes.forEach(invalider);persist();render();return}
+  if(t.dataset.recalc){const c=cur();delete c.ancres;invalider(c);persist();render();return}
+  if(t.dataset.saut){const c=cur();c.saut=c.saut||{};c.saut[t.dataset.saut]=true;invalider(c);persist();render();return}
+  if(t.dataset.unsaut){const c=cur();if(c.saut)delete c.saut[t.dataset.unsaut];invalider(c);persist();render();return}
   if(t.dataset.unomit){const c=cur();if(c.omit)delete c.omit[t.dataset.unomit];invalider(c);persist();render();return}
   if(t.dataset.copyc){const c=cur(),i=+t.dataset.copyc,P=plan(c);copierHtml(devoirsCreneau(c,P,i).html,t,"devc-"+P.cr[i].id);return}
   if(t.dataset.vue){ui.vue=t.dataset.vue;saveUi();render();return}
@@ -1986,6 +2080,7 @@ document.addEventListener("change",ev=>{
     const l=exosFaits(sid,k,c).filter(z=>z!==v);if(t.checked)l.push(v);st[k]=l;ui.exOpen=t.dataset.excid;ui.openC=t.dataset.excid;persist();render();return}
   if(t.dataset.rep){c.omit=c.omit||{};c.omit[t.dataset.rep]=t.value;invalider(c);persist();render();return}
   if(t.dataset.reste){c.cren[t.dataset.reste]={st:"partiel",reste:+t.value};ui.openC=t.dataset.reste;saveUi();persist();render();return}
+  if(t.dataset.fixe!==undefined){if(!t.value)return;c.fixes=c.fixes||{};c.fixes[t.dataset.fixe]=t.value;invalider(c);persist();render();return}
   if(t.dataset.hj!==undefined){c.edt.hebdo[+t.dataset.hj].j=+t.value;persist();render();return}
   if(t.dataset.hd!==undefined){c.edt.hebdo[+t.dataset.hd].d=+t.value;persist();render();return}
   if(["xOn","xEvery","xJ","xD","xFirst"].includes(t.id)&&c.edt){const x=c.edt.extra=c.edt.extra||{};
