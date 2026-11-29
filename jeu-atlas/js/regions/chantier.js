@@ -4,7 +4,7 @@
    construire un triangle à partir de 3 longueurs (règle et compas) ; programme de construction ;
    isocèle : angles à la base égaux. (Différent de Trigone : ici on construit vraiment au compas.)
    Énigmes :
-     commande   des plans à main levée (le dessin ment, le codage dit vrai) : donner chaque plan à la bonne
+     commande   des plans codés (petits traits, petit carré) : donner chaque plan à la bonne
                 maison, puis coder soi-même un plan sans codage.
      compas     construire la charpente : [AB] à la règle graduée, écartement du compas réglé sur une règle,
                 arc depuis A, arc depuis B, toucher l'intersection. Puis un isocèle : sommet principal.
@@ -121,34 +121,55 @@
   }
 
   /* ================================================================
-     ÉNIGME « commande » : lire les codages (le dessin à main levée ment)
+     ÉNIGME « commande » : lire les codages
      ================================================================ */
   const TYPES = {
     iso: { label: 'ISOCÈLE', sub: '2 côtés égaux' },
     equi: { label: 'ÉQUILATÉRAL', sub: '3 côtés égaux' },
     rect: { label: 'RECTANGLE', sub: '1 angle droit' },
   };
-  const LOOKS = {
-    equi: [[22, 114], [148, 114], [85, 8]],
-    isoflat: [[12, 112], [158, 112], [88, 50]],
-    scal: [[18, 112], [150, 86], [62, 10]],
-    rect: [[22, 112], [152, 112], [22, 14]],
-  };
+  /* Plans HONNÊTES : la forme dessinée correspond toujours au codage (un vrai angle droit sous le petit carré,
+     des côtés vraiment égaux sous les mêmes traits). La difficulté vient de l'orientation et d'isocèles presque
+     équilatéraux, que seul le codage permet de distinguer — jamais d'un dessin qui contredit le codage. */
+  function shapePoints(r, type, hard) {
+    const deg = Math.PI / 180;
+    let P;
+    if (type === 'equi') {
+      P = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0.5, y: -Math.sqrt(3) / 2 }];
+    } else if (type === 'iso') {
+      // sommet principal en P[0] ; angle au sommet : parfois proche de 60° (piège honnête), sinon net
+      const apex = (hard && r.chance(0.5) ? r.pick([50, 52, 68, 70]) : r.pick([34, 40, 45, 80, 90, 100])) * deg;
+      P = [{ x: 0, y: 0 }, { x: Math.sin(apex / 2), y: Math.cos(apex / 2) }, { x: -Math.sin(apex / 2), y: Math.cos(apex / 2) }];
+    } else if (type === 'rect') {
+      // angle droit en P[0], côtés de l'angle droit de longueurs différentes
+      const k = r.pick([0.5, 0.6, 0.75, 1.3, 1.6]);
+      P = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: -k }];
+    } else {
+      // quelconque : angles loin de 60° et de 90°, côtés nettement différents
+      const A = r.pick([30, 35, 40]) * deg, B = r.pick([70, 75, 105, 110]) * deg;
+      const c = 1, bLen = Math.sin(B) / Math.sin(Math.PI - A - B);
+      P = [{ x: 0, y: 0 }, { x: c, y: 0 }, { x: bLen * Math.cos(A), y: -bLen * Math.sin(A) }];
+    }
+    // rotation quelconque, puis mise à l'échelle dans la vignette 170 × 130 (marge 16)
+    const th = r.int(0, 359) * deg, cs = Math.cos(th), sn = Math.sin(th);
+    P = P.map((q) => ({ x: q.x * cs - q.y * sn, y: q.x * sn + q.y * cs }));
+    const xs = P.map((q) => q.x), ys = P.map((q) => q.y);
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    const sc = Math.min((170 - 32) / w, (130 - 46) / h);
+    const ox = (170 - w * sc) / 2 - Math.min(...xs) * sc, oy = 30 + (130 - 46 - h * sc) / 2 - Math.min(...ys) * sc;
+    return P.map((q) => ({ x: q.x * sc + ox, y: q.y * sc + oy }));
+  }
   function makePlan(r, type, hard, easy) {
-    const look = easy ? { iso: 'isoflat', equi: 'equi', rect: 'rect', quel: 'scal' }[type] : type === 'iso' ? r.pick(['equi', 'scal']) : type === 'equi' ? r.pick(['scal', 'isoflat'])
-      : type === 'rect' ? r.pick(['rect', 'scal', 'isoflat']) : r.pick(['isoflat', 'equi']);
-    const flip = r.chance(0.5);
-    let pts = LOOKS[look].map(([x, y]) => ({ x: clamp((flip ? 170 - x : x) + r.int(-4, 4), 6, 164), y: clamp(y + r.int(-4, 4), 6, 124) }));
-    const rot = r.int(0, 2);
-    pts = pts.map((_, i) => pts[(i + rot) % 3]);
+    const pts = shapePoints(r, type, hard && !easy);
     let tk = [0, 0, 0], right = null;
     if (type === 'iso') {
-      const odd = easy && look === 'isoflat' ? (3 - rot) % 3 : r.int(0, 2), n = r.pick([1, 2]);
-      tk = [0, 1, 2].map((i) => (i === odd ? (hard && r.chance(0.5) ? 3 - n : 0) : n));
+      // côtés P0P1 (indice 0) et P2P0 (indice 2) égaux ; la base P1P2 (indice 1) sans trait ou avec un autre codage
+      const n = r.pick([1, 2]);
+      tk = [n, hard && r.chance(0.5) ? 3 - n : 0, n];
     } else if (type === 'equi') { const n = r.pick([1, 2]); tk = [n, n, n]; }
-    else if (type === 'rect') right = look === 'rect' ? (3 - rot) % 3 : r.int(0, 2);
+    else if (type === 'rect') right = 0;
     else tk = r.shuffle([1, 2, 3]);
-    return { type, look, pts, tk, right };
+    return { type, look: type, pts, tk, right };
   }
   function drawPlan(parent, plan, x, y, labelTxt) {
     const g = S.el('g', { transform: `translate(${x},${y})`, style: 'cursor:pointer;touch-action:manipulation' }, parent);
@@ -169,7 +190,7 @@
     else if (plan.type === 'iso' && house === 'equi') msg = 'Seuls <b>2 côtés</b> ont le même codage : le troisième est différent. Il faudrait <b>3</b> côtés égaux pour un équilatéral.';
     else if (plan.type === 'iso') msg = 'Ce plan a 2 côtés codés pareil, mais <b>aucun petit carré</b> : pas d\'angle droit codé.';
     else msg = 'Ce plan a un <b>petit carré</b> (angle droit) mais aucun côté codé pareil : ce n\'est ni isocèle ni équilatéral.';
-    return msg + ' Le dessin est fait à main levée : il peut tromper, c\'est le <b>codage</b> qui compte.' + draw;
+    return msg + ' Regarde bien les <b>codages</b> : ce sont eux qui disent quels côtés sont égaux et où est l’angle droit.';
   }
 
   /* coder soi-même : on touche un côté pour ajouter des traits, un sommet pour le petit carré */
@@ -201,6 +222,19 @@
     ctx.consigne.innerHTML = prefix + sentence;
     ctx.pi('Touche un <b>côté</b> pour ajouter des traits (0, 1, 2, 3). Touche un <b>sommet</b> pour poser ou enlever le petit carré. Les côtés égaux portent les <b>mêmes</b> traits.');
     const tk = [0, 0, 0], rt = [false, false, false];
+    // Figure HONNÊTE : on construit le triangle avec les vraies longueurs annoncées (angle droit vrai, côtés égaux vrais)
+    {
+      const l0 = sides[0].len, l1 = sides[1].len, l2 = sides[2].len;
+      const x2 = (l2 * l2 - l1 * l1 + l0 * l0) / (2 * l0), y2 = -Math.sqrt(Math.max(0, l2 * l2 - x2 * x2));
+      let Q = [{ x: 0, y: 0 }, { x: l0, y: 0 }, { x: x2, y: y2 }];
+      const th = (r.int(-15, 15) * Math.PI) / 180, cs = Math.cos(th), sn = Math.sin(th);
+      Q = Q.map((q) => ({ x: q.x * cs - q.y * sn, y: q.x * sn + q.y * cs }));
+      const xs = Q.map((q) => q.x), ys = Q.map((q) => q.y);
+      const w = Math.max(...xs) - Math.min(...xs), hh = Math.max(...ys) - Math.min(...ys);
+      const sc = Math.min(520 / w, 300 / hh);
+      const ox = 400 - (w * sc) / 2 - Math.min(...xs) * sc, oy = 265 - (hh * sc) / 2 - Math.min(...ys) * sc;
+      Q.forEach((q, i) => { pos[i].x = q.x * sc + ox; pos[i].y = q.y * sc + oy; });
+    }
     const body = S.el('polygon', { points: pos.map((p) => `${p.x},${p.y}`).join(' '), fill: 'rgba(240,160,70,.2)', stroke: 'none' }, svg);
     const lines = sides.map((s) => beam(svg, s.a.p, s.b.p, '#6b4f2a', 5));
     const marks = S.el('g', {}, svg);
@@ -364,11 +398,11 @@
         refresh(); busy = false;
       }, 2800);
     };
-    ctx.pi('Regarde les <b>traits</b> et les <b>petits carrés</b>. Les plans sont dessinés à main levée : le dessin peut mentir !');
+    ctx.pi('Regarde les <b>petits traits</b> (côtés égaux) et les <b>petits carrés</b> (angles droits).');
     const numOf = (t) => plans.filter((pl) => pl.type === t).map((pl) => pl.i + 1);
     const lab = { iso: 'isocèle', equi: 'équilatéral', rect: 'rectangle' };
     ctx.setHints([
-      'Regarde les <b>petits traits</b> sur les côtés et les <b>petits carrés</b> dans les coins : ils disent la vérité. Le dessin peut mentir.',
+      'Regarde les <b>petits traits</b> sur les côtés et les <b>petits carrés</b> dans les coins : ils disent quels côtés sont égaux et où est l\'angle droit.',
       '<b>Isocèle</b> : 2 côtés avec les mêmes traits. <b>Équilatéral</b> : les 3 côtés avec les mêmes traits. <b>Rectangle</b> : un petit carré. Un plan ne sert à aucun toit.',
       `Plan <b>${numOf('iso')[0]}</b> : isocèle. Plan <b>${numOf('equi')[0]}</b> : équilatéral. Plan <b>${numOf('rect')[0]}</b> : rectangle. Le plan <b>${numOf('quel')[0]}</b> ne sert pas.`,
     ]);
@@ -879,7 +913,7 @@
         id: 'gustave', x: 20, y: 8, t: 'dungeon:111', name: 'Gustave, le maçon',
         talk: (A) => A.done('commande')
           ? ['Les toits tombent pile sur mes murs. Un isocèle, un équilatéral, un rectangle : chacun sa maison !']
-          : ['Mes murs sont prêts, mais je ne sais plus quel toit va où. Les plans sont à main levée…', 'Regarde les petits traits et les petits carrés : le dessin peut tromper, pas le codage.'],
+          : ['Mes murs sont prêts, mais je ne sais plus quel toit va où. Regarde bien les plans !', 'Les petits traits montrent les côtés égaux, le petit carré montre l\'angle droit.'],
       },
       {
         id: 'pauline', x: 3, y: 6, t: 'dungeon:100', name: 'Madame Pauline',
@@ -909,7 +943,7 @@
         svg: `<svg viewBox="0 0 400 230"><polygon points="70,190 330,190 230,40" fill="rgba(240,160,70,.25)" stroke="#6b4f2a" stroke-width="5" stroke-linejoin="round"/><circle cx="70" cy="190" r="7" fill="#1864ab"/><circle cx="330" cy="190" r="7" fill="#1864ab"/><circle cx="230" cy="40" r="7" fill="#e03131"/><text x="42" y="212" font-size="24" font-weight="800" fill="#1864ab">A</text><text x="336" y="212" font-size="24" font-weight="800" fill="#1864ab">B</text><text x="242" y="40" font-size="24" font-weight="800" fill="#e03131">C</text><text x="212" y="36" text-anchor="end" font-size="14" font-weight="800" fill="#e03131">sommet</text><path d="M300,190 A30,30 0 0 0 312,166" fill="none" stroke="#2f9e44" stroke-width="4"/><text x="262" y="160" font-size="15" font-weight="800" fill="#2f9e44">angle</text><text x="118" y="108" text-anchor="middle" font-size="15" font-weight="800" fill="#6b4f2a" transform="rotate(-43 118 108)">côté [AC]</text></svg>`,
       },
       {
-        text: 'Les <b>codages</b> disent la vérité : des <b>traits identiques</b> = côtés de même longueur ; un <b>petit carré</b> = angle droit. Le dessin à main levée peut mentir !',
+        text: 'Les <b>codages</b> disent la vérité : des <b>traits identiques</b> = côtés de même longueur ; un <b>petit carré</b> = angle droit.',
         svg: `<svg viewBox="0 0 420 230"><g stroke="#6b4f2a" stroke-width="4" fill="rgba(240,160,70,.25)" stroke-linejoin="round"><polygon points="20,150 130,150 75,50"/><polygon points="150,150 270,150 150,50"/><polygon points="290,150 400,150 345,60"/></g><g stroke="#d9480f" stroke-width="3" fill="none" stroke-linecap="round"><path d="M42,98 l8,8 M46,94 l8,8"/><path d="M108,98 l8,-8 M104,102 l8,-8"/><path d="M150,150 m0,-14 h14 v14"/><path d="M315,100 l10,0 M315,106 l10,0 M375,100 l-4,-9 M375,106 l-4,-9"/><path d="M340,150 l0,-9 M346,150 l0,-9"/></g><g font-size="15" font-weight="800" fill="#495057" text-anchor="middle"><text x="75" y="180">isocèle</text><text x="75" y="200" font-size="13">2 côtés égaux</text><text x="210" y="180">rectangle</text><text x="210" y="200" font-size="13">1 angle droit</text><text x="345" y="180">équilatéral</text><text x="345" y="200" font-size="13">3 côtés égaux</text></g></svg>`,
       },
       {
