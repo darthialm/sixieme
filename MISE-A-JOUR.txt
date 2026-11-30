@@ -1,3 +1,19 @@
+MISE À JOUR 2026-11-30.7 : classeur, plus de cahier ni de temps libre prévus, ajouts rapides
+
+À DÉPOSER : classeur.html
+
+- Les séances de Triangles ne prévoient plus de « cahier » ni d'« entraînement » : la suite du cours remonte à la place.
+  Plus de ligne « Temps libre » sur les cours.
+- Sur chaque cours : « ＋ Ajouter si tu as de l'avance ». Entraînements à projeter (C1, C6 et C7, règle des 180°),
+  exercices du cahier à cocher (p. 84 à 91) et une case libre. Ce qui est coché va dans le contenu de séance
+  École Directe, sous « En plus ».
+- « Fait aussi jusqu'à » : sur un cours fait, on choisit dans la liste l'étape où on s'est arrêté (avant : une seule
+  étape à la fois). Les étapes sautées entre-temps se barrent avec « ✗ pas fait ».
+- Contenu de séance École Directe : une ligne « Tableau des constructions : C1 (…) ; C2 (…) » avec les constructions
+  vues dans le cours.
+- Ce qui suit une évaluation fixée (remédiation…) attend l'évaluation.
+
+=========================================================
 MISE À JOUR 2026-11-30.6 : plus aucune couleur dans les consignes imprimées
 
 À DÉPOSER : index.html, script.js, style.css
