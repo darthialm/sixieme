@@ -116,7 +116,8 @@
   function angNomH() {
     const hints = [`Relis « Définition et notation » dans ${ficheLink('angles')}.`, 'Outil : le sommet s\'écrit au milieu. Deux points situés sur le même côté donnent des angles de même mesure.'];
     return named((nV, [P1n, P2n, Qn, Rn]) => {
-      if (Math.random() < 0.3) {
+      // « deux points sur la même demi-droite : même mesure ? » retiré (pas l'objectif) ; gardé seulement pour recalculer les contrôles papier d'avant la génération 7
+      if (Math.random() < 0.3 && CTL_GEN >= 0 && CTL_GEN < 7) {
         const same = Math.random() < 0.5;
         const o = mcq(`<p class="statement">${same ? `Les points ${P1n} et ${P2n} sont sur la demi-droite [${nV}${Qn}).` : `Le point ${nV} est sur le segment [${P1n}${P2n}] et l'angle ${angN(P1n + nV + Rn)} est aigu.`} Les angles ${angN(P1n + nV + Rn)} et ${angN(P2n + nV + Rn)} ont-ils la même mesure ?</p>`, ['Oui', 'Non', 'On ne peut pas savoir'], same ? 0 : 1,
           same ? `${P1n} et ${P2n} sont sur le même côté de l'angle de sommet ${nV} : les deux angles ont <b>la même mesure</b> (ce sont deux noms de l'angle de sommet ${nV}).` : `${P1n} et ${P2n} sont de part et d'autre de ${nV} : ensemble, les deux angles forment un angle plat (180°). L'un est aigu, donc l'autre est obtus : ils n'ont <b>pas la même mesure</b>.`, { keepOrder: true });

@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-30.2';
+const SITE_VERSION = '2026-11-30.3';
 
 /* =========================================================
    Outils
@@ -4802,7 +4802,7 @@ function sheetHTML(c, i) {
     <div class="ctl-cut"></div>
     <div class="ctl-head">
       <div class="ctl-code">${window.qrSVG ? qrSVG(siteURL() + '#/m/' + code, 'L') : ''}<b>${code}</b></div>
-      <div class="ctl-title"><b>${esc(c.t)}</b><br><span class="small">Écris tes réponses dans les cases.</span></div>
+      <div class="ctl-title"><b>${esc(c.t)}</b></div>
       <table class="ctl-grid"><tr><th>Compétence</th><th>TB</th><th>MS</th><th>MF</th><th>MI</th></tr>
         ${c.k.map((k, ci) => `<tr><td>C${ci + 1} · ${esc(ctlLabel(k))}</td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>
     </div>
@@ -5233,7 +5233,7 @@ function retourURL(c, n, levels, bits, dest) {
   const plan = ctlPlan(c), pv = ctlVer(plan, c.k, ver);
   const allBits = c.k.map((k, i) => { const b = bits[i] || ''; const want = pv.n[i]; return b.length === want ? b : '-'.repeat(want); }).join('');
   const cl = encodeURIComponent(c.c || '').replace(/\./g, '%2E');
-  return siteURL() + `#/r/${c.g >= 6 ? 7 : c.g >= 5 ? 6 : c.g >= 4 ? 5 : c.g >= 3 ? 4 : c.g ? 3 : 2}.${c.id}.${n}.${ver}${ctlSalt(c, n) || ''}.${planStr(plan)}.${c.k.join('+')}.${levels.map((l) => LV1[l] || '-').join('')}.${/[01]/.test(allBits) ? allBits : '-'}.${cl}${dest ? dest.seg : ''}`;
+  return siteURL() + `#/r/${c.g >= 7 ? 8 : c.g >= 6 ? 7 : c.g >= 5 ? 6 : c.g >= 4 ? 5 : c.g >= 3 ? 4 : c.g ? 3 : 2}.${c.id}.${n}.${ver}${ctlSalt(c, n) || ''}.${planStr(plan)}.${c.k.join('+')}.${levels.map((l) => LV1[l] || '-').join('')}.${/[01]/.test(allBits) ? allBits : '-'}.${cl}${dest ? dest.seg : ''}`;
 }
 /* ---------- Résultats en ligne sous le code anonyme ----------
    resultats/ID.json (dépôt PUBLIC du site, sans aucun prénom) : { v: 1, r: { n: « lien Mon contrôle sans #/r/ » } }.
@@ -5612,7 +5612,7 @@ function setupControles() {
     if (!ks.length) { status('ko-t', 'Choisis un chapitre.'); return; }
     if (!ns.length) { status('ko-t', 'Colle la liste des élèves.'); $('ctl-names').focus(); return; }
     const am = new Set(amenGet($('ctl-classe').value));
-    const c = { id: newCtlId(), g: 6, t: $('ctl-title').value.trim() || 'Contrôle', c: $('ctl-classe').value, d: dateOf($('ctl-date').value), k: ks, s: ns.map((n) => [n, am.has(normName(n)) ? 'a' : 's']) };
+    const c = { id: newCtlId(), g: 7, t: $('ctl-title').value.trim() || 'Contrôle', c: $('ctl-classe').value, d: dateOf($('ctl-date').value), k: ks, s: ns.map((n) => [n, am.has(normName(n)) ? 'a' : 's']) };
     const mode = $('ctl-q').value;
     status('', '🧮 Calcul du contrôle (mise en page de chaque copie)…'); planBox.innerHTML = '';
     setTimeout(() => {
@@ -5720,7 +5720,7 @@ function routeRetour(spec) {
   const ver = (verS || 's')[0], salt = parseInt((verS || '').slice(1), 10) || 0;
   const keys = (ksS || '').split('+'), n = parseInt(nS, 10);
   // lien v1 : q questions par compétence ; lien v2 : plan détaillé (ex. 3-4h1-1) ; lien v3 : pareil, contrôle créé avec PROG_RULES
-  const plan = v === '1' ? ctlPlan({ k: keys, q: parseInt(qS, 10) }) : v === '2' || v === '3' || v === '4' || v === '5' || v === '6' || v === '7' ? planParse(qS) : null;
+  const plan = v === '1' ? ctlPlan({ k: keys, q: parseInt(qS, 10) }) : v === '2' || v === '3' || v === '4' || v === '5' || v === '6' || v === '7' || v === '8' ? planParse(qS) : null;
   if (!plan || plan.n.length !== keys.length || !/^[0-9A-Z]{3}$/.test(id || '') || !n || !keys.length) {
     host.innerHTML = '<h1>Lien illisible</h1><p class="lead">Ce QR code n\'a pas pu être lu en entier. Réessaie de le scanner, bien à plat et bien éclairé.</p><p><a class="btn" href="#/">Accueil du site</a></p>';
     return '';
@@ -5728,7 +5728,7 @@ function routeRetour(spec) {
   let classe = ''; try { classe = decodeURIComponent(clS || ''); } catch (e) { classe = ''; }
   const extra = (classe ? '/c=' + encodeURIComponent(classe) : '') + segs.filter((s) => /^[fg]=/.test(s)).map((s) => '/' + s).join('');
   const levels = keys.map((_, i) => LV1R[(lvS || '')[i]] || '');
-  const qs = ctlQuestions(id, n, ver === 'a' ? 'a' : 's', keys, plan, salt, v === '7' ? 6 : v === '6' ? 5 : v === '5' ? 4 : v === '4' ? 3 : v === '3' ? 2 : 0);
+  const qs = ctlQuestions(id, n, ver === 'a' ? 'a' : 's', keys, plan, salt, v === '8' ? 7 : v === '7' ? 6 : v === '6' ? 5 : v === '5' ? 4 : v === '4' ? 3 : v === '3' ? 2 : 0);
   // réponses : une suite de 0/1 rangée par compétence (dans l'ordre des compétences)
   const counts = ctlVer(plan, keys, ver === 'a' ? 'a' : 's').n, starts = counts.map((_, i) => counts.slice(0, i).reduce((a, b) => a + b, 0));
   const bitOf = (x) => ((bitsS || '').length === qs.length ? bitsS[starts[x.ci] + x.m] || '-' : '-');

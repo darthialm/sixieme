@@ -850,9 +850,9 @@ body.print-doc { color: #000; }
 .ctl-sheet .pq h3 { margin: 1mm 0; font-size: 1em; }
 .ctl-sheet .qn, .ctl-rq .qn { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: #000; color: #fff; font-weight: 800; }
 .ctl-rq .qn { background: var(--accent, #3451d1); }
-.ctl-sheet .blank { display: inline-block; min-width: 4.5em; height: 1.75em; border: 1.5px solid #000; border-radius: 4px; vertical-align: middle; margin: 0 2px; }
-.ctl-sheet.ver-a .blank { min-width: 6em; height: 2em; }
-.ctl-sheet.ver-a.ver-a-std .blank { min-width: 4.5em; height: 1.75em; }
+.ctl-sheet .blank { display: inline-block; min-width: 4.5em; height: 1.5em; border: 0; border-bottom: 1.5px dotted #000; border-radius: 0; vertical-align: baseline; margin: 0 2px; } /* réponse sur des pointillés, pas dans une case */
+.ctl-sheet.ver-a .blank { min-width: 6em; height: 1.7em; }
+.ctl-sheet.ver-a.ver-a-std .blank { min-width: 4.5em; height: 1.5em; }
 .ctl-sheet .blank.long { min-width: 18em; }
 .ctl-sheet .ctl-aide { margin: .8mm 0 0; font-size: .82em; line-height: 1.25; background: #f2f2f2; border-radius: 4px; padding: 1mm 2mm; }
 .ctl-sheet .paper-geo { width: 16cm; height: 11cm; max-width: none; border: 1px solid #999; display: block; }

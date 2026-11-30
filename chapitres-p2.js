@@ -761,7 +761,7 @@ function construirePapier(m, nO, nx, ny) {
 /** Contrôle papier : un angle imprimé en vraie grandeur (1 unité = 1 cm), à mesurer avec son propre rapporteur.
     Côtés de 4,5 cm ; l'orientation est tirée pour que la figure tienne dans une colonne (8 cm de large). */
 function mesurePapier(m, L = 4.5) {
-  const ns = pickNames3(), court = L < 4;
+  const ns = pickNames3();
   let best = null;
   for (let i = 0; i < 40; i++) {
     const a1 = rand(-180, 180), xs = [0, Math.cos((a1 * Math.PI) / 180), Math.cos(((a1 + m) * Math.PI) / 180)].map((x) => x * L);
@@ -773,7 +773,7 @@ function mesurePapier(m, L = 4.5) {
   const fig = figReal(angleFig(a1, a1 + m, ns, { len: L, arc: true }));
   const nm = angN(ns.join(''));
   return {
-    q: `<p>Mesure l'angle ${nm} avec ton rapporteur.${court ? ' <b>Prolonge</b> d’abord ses côtés à la règle.' : ''}</p>${fig}<p class="big">${nm} = ${inp('num', 'Mesure')} °</p>`,
+    q: `<p>Mesure l'angle ${nm} avec ton rapporteur.</p>${fig}<p class="big">${nm} = ${inp('num', 'Mesure')} °</p>`,
     hints: [`Relis les 4 étapes « Utiliser le rapporteur » dans ${ficheLink('angles')}.`],
     check(r) { const x = val(r); if (!x) return null; const ok = Math.abs(x.value - m) <= 2; markInput(r, 0, ok); return { ok, msg: `L'angle ${nm} mesure <b>${deg(m)}</b> (on accepte à 2° près). Il est ${NATS[natOf(m)]}.` }; },
   };

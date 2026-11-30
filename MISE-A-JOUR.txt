@@ -1,3 +1,16 @@
+MISE À JOUR 2026-11-30.3 : copies de contrôle plus sobres
+
+À DÉPOSER : index.html, script.js, style.css, chapitres-p2.js, questions-difficiles.js
+
+- Plus de « Écris tes réponses dans les cases » sous le titre.
+- Les réponses s'écrivent sur des pointillés (« ROS = ……… ° ») au lieu de cases encadrées, dans tous les contrôles.
+- « Mesurer un angle » ★ : les côtés restent courts, mais la consigne ne dit plus de les prolonger.
+- Question retirée : « Les points … sont sur la demi-droite … Les angles … ont-ils la même mesure ? » (ni sur le
+  site, ni dans les nouveaux contrôles).
+- Les contrôles créés avant gardent les mêmes questions.
+
+=========================================================
+
 MISE À JOUR 2026-11-30.2 : contrôle Angles pour une impression en noir et blanc
 
 À DÉPOSER : index.html, script.js, chapitres-p2.js, chapitres-p2.css
