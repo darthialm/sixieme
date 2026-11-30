@@ -738,6 +738,26 @@ function sceneMesure(V, s1, m, ns = ['T', 'S', 'R'], { inner = false, sg = -1, n
     endText: `${ang} = ${m}°. On vérifie avec la nature : l'angle est ${nat}.`,
   };
 }
+/** Figure imprimée en vraie grandeur : 1 unité de la figure = 1 cm (classe fig-real : jamais réduite sur la copie) */
+function figReal(fig) {
+  const vb = fig.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/);
+  return vb ? fig.replace(/<svg([^>]*?)class="fig ?/, '<svg$1class="fig fig-real ').replace(/style="--k:[\d.]+"/, `style="--k:.75;width:${vb[3]}cm;height:${vb[4]}cm"`) : fig;
+}
+/** Contrôle papier (génération 6) : construire un angle à partir d'une demi-droite déjà imprimée en vraie grandeur,
+    dans la colonne, sans quadrillage ni rapporteur imprimé ; la place pour le 2e côté est laissée libre au-dessus. */
+function construirePapier(m, nO, nx, ny) {
+  const L = 4.4, left = Math.max(0, -Math.cos((m * Math.PI) / 180)) * L; // place à gauche du sommet pour un angle obtus
+  const len = Math.min(5, 7.4 - left), O = { x: 0, y: 0 }, u = polar(0), X = G.mul(u, len - 0.6);
+  const fan = []; for (let t = 0; t < m; t += 10) fan.push(polar(t, L)); fan.push(polar(m, L), polar(m, L + 0.5));
+  const fig = figReal(figure({ [nO]: O, [nx]: X }, [F2.seg(O, G.mul(u, len), 'f-seg f-thick')], { marks: { [nO]: 'none', [nx]: { dash: u } }, extra: [...fan, G.mul(u, len), { x: 0, y: 0.7 }, { x: -left - 0.3, y: 0 }], pad: 0.3, center: { x: 0, y: 2 } }));
+  return {
+    q: `<p class="statement">Construis un angle ${angN(nx + nO + ny)} de <b>${m}°</b> à partir de la demi-droite [${nO}${nx}) déjà tracée.</p>${fig}`,
+    hints: [`Relis les 4 étapes « Construire un angle » dans ${ficheLink('angles')}.`],
+    anim: () => sceneAngle({ x: 0, y: 0 }, { x: 1, y: 0 }, m, nO, nx, ny),
+    inCol: true, // dans une colonne de la copie (pas en pleine largeur)
+    reveal: () => ({ msg: `Construction : vérifier sur la copie que l'angle ${angN(nx + nO + ny)} mesure ${m}° (à 2° près), avec [${nO}${nx}) pour côté.` }),
+  };
+}
 /** Contrôle papier : un angle imprimé en vraie grandeur (1 unité = 1 cm), à mesurer avec son propre rapporteur.
     Côtés de 4,5 cm ; l'orientation est tirée pour que la figure tienne dans une colonne (8 cm de large). */
 function mesurePapier(m, L = 4.5) {
@@ -750,9 +770,7 @@ function mesurePapier(m, L = 4.5) {
     if (w <= 6.6 && (!best || h < best.h)) best = { a1, h };
   }
   const a1 = best ? best.a1 : -m / 2 - 90;
-  let fig = angleFig(a1, a1 + m, ns, { len: L, arc: true });
-  const vb = fig.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/);
-  if (vb) fig = fig.replace(/<svg([^>]*?)class="fig ?/, `<svg$1class="fig fig-real `).replace(/style="--k:[\d.]+"/, `style="--k:.75;width:${vb[3]}cm;height:${vb[4]}cm"`);
+  const fig = figReal(angleFig(a1, a1 + m, ns, { len: L, arc: true }));
   const nm = angN(ns.join(''));
   return {
     q: `<p>Mesure l'angle ${nm} avec ton rapporteur.${court ? ' <b>Prolonge</b> d’abord ses côtés à la règle.' : ''}</p>${fig}<p class="big">${nm} = ${inp('num', 'Mesure')} °</p>`,
@@ -832,6 +850,7 @@ function genAngConstruire() {
   let m; do { m = rand(3, 33) * 5; } while (m === 90);
   const nO = pick(['O', 'A', 'K', 'S']), nx = pick(['x', 'u']), ny = nx === 'x' ? 'y' : 'v';
   const beta = rand(-12, 12), b = dirDeg(beta);
+  if (CTL_GEN >= 6) return construirePapier(m, nO, nx, ny); // contrôle papier récent : demi-droite déjà tracée, en vraie grandeur
   const O = { x: m > 90 ? 8.2 : 4.5, y: 8 }, X = G.add(O, G.mul(b, 6.8));
   const good = (d) => Math.abs(angDeg(b, d) - m) <= 2;
   return {

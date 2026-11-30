@@ -1,3 +1,16 @@
+MISE À JOUR 2026-11-30.2 : contrôle Angles pour une impression en noir et blanc
+
+À DÉPOSER : index.html, script.js, chapitres-p2.js, chapitres-p2.css
+
+- « Construire un angle » sur papier : plus de quadrillage ni de rapporteur imprimé. La demi-droite [Ox) est déjà
+  tracée en vraie grandeur, dans une colonne, avec la place libre pour le 2e côté (moins de place, plus facile à
+  corriger : même point de départ pour tout le monde).
+- Plus de consigne qui repose sur une couleur : « l'angle marqué par un arc » ; quand deux angles sont marqués, celui
+  qu'on demande a un arc en pointillés.
+- Les contrôles créés avant restent identiques (sujets, corrigés et QR).
+
+=========================================================
+
 MISE À JOUR 2026-11-30.1 : plans de classe retrouvés, nouvel éditeur de plan, contrôle Angles sur une page
 
 À DÉPOSER : index.html, script.js, style.css, chapitres-p2.js, questions-difficiles.js
