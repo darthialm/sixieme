@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-30.6';
+const SITE_VERSION = '2026-11-30.7';
 
 /* =========================================================
    Outils
@@ -4410,6 +4410,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return () => { const x = queue.shift(); return x ? wrapGen(x.k, true, x.hard) : wrapGen(pick(keys)); };
       },
     });
+    el.querySelector('.ex-score')?.insertAdjacentHTML('beforebegin', '<button type="button" class="mini ex-paper" title="Obtenir un contrôle blanc sur une feuille à imprimer ou en PDF, avec son corrigé">📄 PDF</button>');
+    el.querySelector('.ex-paper')?.addEventListener('click', () => printExam(ch));
   });
 
   // Mes erreurs : uniquement les types de questions ratés
@@ -5208,6 +5210,19 @@ function printTraining(k) {
   const draw = trainDraw(k);
   // versions faites pour le papier (angle en vraie grandeur, demi-droite déjà tracée, pas de rapporteur à manipuler…)
   let qs; CTL_GEN = 7; CTL_PAPER = true; try { qs = Array.from({ length: trainLen(k) }, () => draw()); } finally { CTL_GEN = -1; CTL_PAPER = false; }
+  paperDoc({ qs, title: G0.label, sub: `Entraînement · ${ch?.title || ''}`, slow: !!G0.slow, file: `${G0.label} entrainement`, win: `${G0.label} — entraînement`, back: `#/${G0.ch}` });
+}
+/** Contrôle blanc sur papier : même tirage qu'en ligne (examPlan), feuille + corrigé facultatif */
+function printExam(ch) {
+  const C = CHAPTERS.find((x) => x.id === ch);
+  let keys = Object.keys(GENS).filter((k) => GENS[k].ch === ch && !GENS[k].locked && !GENS[k].hidden);
+  if (!keys.length) keys = Object.keys(GENS).filter((k) => GENS[k].ch === ch && !GENS[k].hidden);
+  const plan = examPlan(keys);
+  let qs; CTL_GEN = 7; CTL_PAPER = true;
+  try { qs = plan.map((x) => { const hard = !!(x.hard && ctlHard(x.k, 2)); return { o: wrapGen(x.k, false, hard), hard }; }); } finally { CTL_GEN = -1; CTL_PAPER = false; }
+  paperDoc({ qs, title: `Contrôle blanc — ${C?.title || ''}`, sub: `Sans aide · ${qs.length} questions`, slow: plan.some((x) => GENS[x.k].slow), file: `${C?.title || ch} controle blanc`, win: `${C?.title || ch} — contrôle blanc`, back: `#/${ch}/controle` });
+}
+function paperDoc({ qs, title, sub, slow, file, win, back }) {
   const items = qs.map((x, j) => `<section class="pq ctl-q"><div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span>${x.hard ? '<span class="ctl-star">★</span>' : ''}</span><div class="ctl-qt">${questionPaper(x.o)}</div></div></section>`);
   const corr = qs.map((x, j) => {
     const a = questionAnswer(x.o);
@@ -5217,17 +5232,17 @@ function printTraining(k) {
     return `<section class="pq ctl-q"><div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span></span><div class="ctl-qt">${a.good ? `<p><b>${esc(a.good)}</b></p>` : ''}${msg}${fig ? `<div class="ctl-corr-fig">${fig}</div>` : ''}${end ? `<p>${end}</p>` : ''}</div></div></section>`;
   });
   // tracés et rapporteurs à lire : pleine largeur, pour la vraie grandeur et la lisibilité des graduations
-  const slow = !!G0.slow, oneCol = slow || items.some((h) => h.includes('fig-big')) || paperTooWide(items);
-  const head = `<div class="ctl-head tr-head"><div class="ctl-title"><b>${esc(G0.label)}</b><br><span class="small">Entraînement · ${esc(ch?.title || '')}${slow ? ' · Figures en vraie grandeur : fais les tracés dessus, avec tes instruments.' : ''}${qs.some((x) => x.hard) ? ' · ★ : question plus difficile' : ''}</span></div><div class="tr-name">Prénom : <span class="tr-line"></span><br>Date : <span class="tr-line"></span></div></div>`;
+  const oneCol = slow || items.some((h) => h.includes('fig-big')) || paperTooWide(items);
+  const head = `<div class="ctl-head tr-head"><div class="ctl-title"><b>${esc(title)}</b><br><span class="small">${esc(sub)}${slow ? ' · Figures en vraie grandeur : fais les tracés dessus, avec tes instruments.' : ''}${qs.some((x) => x.hard) ? ' · ★ : question plus difficile' : ''}</span></div><div class="tr-name">Prénom : <span class="tr-line"></span><br>Date : <span class="tr-line"></span></div></div>`;
   const sujet = paperPages(items, head, '', oneCol);
-  const corrige = paperPages(corr, `<div class="ctl-head tr-head"><div class="ctl-title"><b>Corrigé — ${esc(G0.label)}</b></div></div>`, 'tr-corr-sheet', false);
+  const corrige = paperPages(corr, `<div class="ctl-head tr-head"><div class="ctl-title"><b>Corrigé — ${esc(title)}</b></div></div>`, 'tr-corr-sheet', false);
   const bar = `<div class="no-print ctl-bar"><p><button type="button" class="btn primary" id="ctl-go" onclick="print()">🖨️ Imprimer</button> <button type="button" class="btn" id="ctl-pdf">📄 Télécharger le PDF</button> <label class="small"><input type="checkbox" checked onchange="document.body.classList.toggle('no-corr', !this.checked)"> Ajouter le corrigé à la fin</label></p></div>`;
-  printWindow(`${G0.label} — entraînement`, `${bar}<div class="${CTL_MODE}"><div class="tr-part">${sujet.join('')}</div><div class="tr-part tr-corr">${corrige.join('')}</div></div>`, PRINT_CSS, async (w) => {
+  printWindow(win, `${bar}<div class="${CTL_MODE}"><div class="tr-part">${sujet.join('')}</div><div class="tr-part tr-corr">${corrige.join('')}</div></div>`, PRINT_CSS, async (w) => {
     try { await Promise.race([w.document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* rien */ }
     fitSheets(w.document);
     const pb = w.document.getElementById('ctl-pdf');
-    if (pb) pb.addEventListener('click', () => savePdf(w, pdfName(`${G0.label} entrainement`), pb));
-  }, `#/${G0.ch}`);
+    if (pb) pb.addEventListener('click', () => savePdf(w, pdfName(file), pb));
+  }, back);
 }
 
 /* ---------- Corrigé du professeur, et fichier pour la correction assistée ---------- */
