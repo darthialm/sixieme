@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-30.5';
+const SITE_VERSION = '2026-11-30.6';
 
 /* =========================================================
    Outils
@@ -3383,7 +3383,8 @@ function routeDevoir(spec) {
     stats._name = name; persist();
     let bag = [];
     const qs = [];
-    for (let i = 0; i < n; i++) { if (!bag.length) bag = shuffle([...keys]); const k = bag.shift(); qs.push({ k, o: wrapGen(k, false) }); }
+    CTL_GEN = 7; CTL_PAPER = true; // versions faites pour le papier
+    try { for (let i = 0; i < n; i++) { if (!bag.length) bag = shuffle([...keys]); const k = bag.shift(); qs.push({ k, o: paperColors(wrapGen(k, false)) }); } } finally { CTL_GEN = -1; CTL_PAPER = false; }
     const paperize = (html) => {
       const d = document.createElement('div'); d.innerHTML = html;
       d.querySelectorAll('input.ans').forEach((i) => { const sp = document.createElement('span'); sp.className = 'blank'; sp.textContent = ' '; i.replaceWith(sp); });
@@ -4308,7 +4309,7 @@ function trainDraw(k) {
       const o = G0.f(hard), text = plain(o.q);
       if (R.out?.test(text)) continue;
       // série de tracés : l'élève doit surtout tracer ; une seule question à choix, sauf règle contraire
-      if (G0.slow && !o.q.includes('class="board"') && qcm >= (R.qcm ?? 1)) continue;
+      if (G0.slow && !o.q.includes('class="board"') && !o.inCol && qcm >= (R.qcm ?? 1)) continue;
       const stem = plain(o.q.replace(/<div class="choices[\s\S]*$/, ''));
       const shape = `s:${R.key ? R.key(text) : trainNorm(stem)}|${o._forme || ''}`;
       const answer = o._opts && o._correct !== undefined ? `a:${trainNorm(plain(o._opts[o._correct]))}` : '';
@@ -4585,9 +4586,11 @@ const ctlWide = (x) => !!GENS[x.k].slow && !x.o?.inCol; // les demi-droites grad
     Dans chaque compétence, les questions ★ sont les dernières. salt : autre tirage pour une copie qui ne tenait pas sur la page. */
 /** Copies imprimées en noir et blanc : pas de consigne qui repose sur une couleur (contrôles depuis la génération 5).
     Un seul arc : « l'angle marqué par un arc » ; arc bleu à côté d'un arc rouge : l'arc bleu devient en pointillés. */
-function paperColors(o, g) {
+function paperColors(o, g = 99) {
   if (!(g >= 5) || !o?.q) return o;
   let q = o.q;
+  q = q.replace(/tracé en <b class="red">rouge<\/b>/g, 'tracé en <b>gras</b>'); // cercle : l'élément demandé est tracé plus épais
+  q = q.replace(/La figure verte est-elle/g, 'Cette figure est-elle');
   q = q.replace(/Les angles rouge et bleu sont/g, "Les deux angles marqués d'un arc sont"); // angles adjacents, opposés… : les deux arcs suffisent
   if (/f-arc-blue/.test(q) && /marqué en (<b>)?bleu/.test(q)) q = q.replace(/f-arc-blue/g, 'f-arc-blue f-arc-dash').replace(/marqué en (<b>)?bleu(<\/b>)?/g, "marqué par l'arc <b>en pointillés</b>");
   if (!/f-arc-blue/.test(q)) q = q.replace(/marqué en rouge/g, 'marqué par un arc');
@@ -4769,6 +4772,7 @@ function ctlWork() {
 }
 /** HTML papier d'une question (les tracés : figure de départ en vraie grandeur) */
 function questionPaper(o) {
+  paperColors(o); // imprimé en noir et blanc : jamais de consigne qui repose sur une couleur
   if (!o.q.includes('class="board"')) return paperHTML(o.q);
   const body = ctlWork(); body.innerHTML = o.q;
   try { o.mount(body); } catch (e) { /* rien */ }
@@ -5201,7 +5205,9 @@ function paperTooWide(items) {
 }
 function printTraining(k) {
   const G0 = GENS[k], ch = CHAPTERS.find((x) => x.id === G0.ch);
-  const draw = trainDraw(k), qs = Array.from({ length: trainLen(k) }, () => draw());
+  const draw = trainDraw(k);
+  // versions faites pour le papier (angle en vraie grandeur, demi-droite déjà tracée, pas de rapporteur à manipuler…)
+  let qs; CTL_GEN = 7; CTL_PAPER = true; try { qs = Array.from({ length: trainLen(k) }, () => draw()); } finally { CTL_GEN = -1; CTL_PAPER = false; }
   const items = qs.map((x, j) => `<section class="pq ctl-q"><div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span>${x.hard ? '<span class="ctl-star">★</span>' : ''}</span><div class="ctl-qt">${questionPaper(x.o)}</div></div></section>`);
   const corr = qs.map((x, j) => {
     const a = questionAnswer(x.o);

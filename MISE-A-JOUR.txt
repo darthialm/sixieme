@@ -1,3 +1,17 @@
+MISE À JOUR 2026-11-30.6 : plus aucune couleur dans les consignes imprimées
+
+À DÉPOSER : index.html, script.js, style.css
+
+- Les corrections « noir et blanc » ne s'appliquaient qu'aux contrôles. Elles s'appliquent maintenant à tout ce qui
+  s'imprime : contrôles (même ceux créés avant), feuilles d'entraînement en PDF et devoir sur papier.
+- Deux consignes en couleur restaient dans le chapitre Cercle : « l'élément tracé en rouge » devient « tracé en gras »
+  (trait plus épais sur la copie) et « La figure verte » devient « Cette figure ».
+- Feuilles d'entraînement et devoir sur papier : « Mesurer un angle » et « Construire un angle » prennent les versions
+  papier (angle en vraie grandeur, demi-droite déjà tracée) au lieu du mode d'emploi du rapporteur interactif.
+- Vérifié sur tous les types d'exercices du site : aucune couleur ni « clique / glisse » dans le texte imprimé.
+
+=========================================================
+
 MISE À JOUR 2026-11-30.5 : arc en pointillés visible
 
 À DÉPOSER : index.html, script.js, chapitres-p2.css
