@@ -1,3 +1,16 @@
+MISE À JOUR 2026-11-30.4 : copies mieux remplies
+
+À DÉPOSER : index.html, script.js
+
+- Il restait souvent 5 à 6 cm vides sous une des deux colonnes : les grandes figures ne pouvaient pas changer de
+  colonne. Désormais, sur chaque copie, les questions d'une même compétence peuvent changer d'ordre pour équilibrer
+  les deux colonnes ; le corrigé, le fichier pour l'IA et la page du QR suivent le même ordre.
+- Le calcul automatique essaie plus de tirages avant de renoncer à une question : 9 à 10 questions sur une page au
+  lieu de 8 (Chrome : la copie remplit 25 à 26,5 cm sur 27,8).
+- Les contrôles créés avant gardent leurs questions et leur ordre.
+
+=========================================================
+
 MISE À JOUR 2026-11-30.3 : copies de contrôle plus sobres
 
 À DÉPOSER : index.html, script.js, style.css, chapitres-p2.js, questions-difficiles.js

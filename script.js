@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-30.3';
+const SITE_VERSION = '2026-11-30.4';
 
 /* =========================================================
    Outils
@@ -4592,8 +4592,31 @@ function paperColors(o, g) {
   if (!/f-arc-blue/.test(q)) q = q.replace(/marqué en rouge/g, 'marqué par un arc');
   o.q = q; return o;
 }
+/* Ordre des questions d'une copie (contrôles depuis la génération 7) : pour mieux remplir les deux colonnes, les
+   questions d'une même compétence peuvent changer d'ordre sur une copie. Le « tirage » d'une copie (salt) porte alors
+   deux nombres : salt % 100 = autre tirage des nombres, Math.floor(salt / 100) = numéro de l'ordre (0 = ordre normal).
+   Les groupes = suites de questions consécutives de la même compétence dans les colonnes ; numéro p ≥ 1 : p − 1 écrit
+   en base mixte (factorielles des tailles des groupes), un code de Lehmer par groupe. */
+const ctlFact = (k) => (k <= 1 ? 1 : k * ctlFact(k - 1));
+function ctlColGroups(qs) {
+  const gs = []; let cur = null;
+  qs.forEach((x, j) => { if (ctlWide(x)) { cur = null; return; } if (cur && qs[j - 1].ci === x.ci && !ctlWide(qs[j - 1])) cur.push(j); else gs.push(cur = [j]); });
+  return gs;
+}
+function ctlPermApply(qs, pm) {
+  if (!pm) return qs;
+  const out = [...qs]; let r = pm - 1;
+  for (const gi of ctlColGroups(qs)) {
+    const L = gi.length, f = ctlFact(L), d = r % f; r = Math.floor(r / f);
+    const pool = [...gi]; let x = d; const ord = [];
+    for (let k = L; k >= 1; k--) { const fk = ctlFact(k - 1), q = Math.floor(x / fk); x %= fk; ord.push(pool.splice(q, 1)[0]); }
+    gi.forEach((pos, t) => { out[pos] = qs[ord[t]]; });
+  }
+  return out;
+}
 function ctlQuestions(id, n, ver, keys, plan, salt = 0, g = 0) {
   const p = ctlVer(plan, keys, ver);
+  const pm = g >= 7 ? Math.floor(salt / 100) : 0; if (g >= 7) salt %= 100;
   // une graine par question : ajouter une question ou en rendre une ★ ne change pas les autres
   // x.k : le type d'exercice de la question ; x.ci : sa compétence
   CTL_GEN = g || 0; CTL_PAPER = g >= 3; // contrôles récents : questions faites pour le papier (pas de QCM « bien posée », pas de case de retenue)
@@ -4608,7 +4631,45 @@ function ctlQuestions(id, n, ver, keys, plan, salt = 0, g = 0) {
   }); } finally { CTL_PAPER = false; CTL_GEN = -1; }
   // en pleine largeur à la fin de la feuille : placer un point sur une demi-droite graduée, puis les tracés (grande figure) ; le reste sur deux colonnes au-dessus
   const rank = (x) => (GENS[x.k].slow ? 2 : ctlWide(x) ? 1 : 0);
-  return [0, 1, 2].flatMap((r) => all.filter((x) => rank(x) === r));
+  const qs = ctlPermApply([0, 1, 2].flatMap((r) => all.filter((x) => rank(x) === r)), pm);
+  // génération 7 : les chiffres juste/faux d'une compétence suivent l'ordre de la copie
+  if (g >= 7) { const seen = {}; qs.forEach((x) => { x.m = seen[x.ci] = (seen[x.ci] ?? -1) + 1; }); }
+  return qs;
+}
+/** Toutes les copies : meilleur ordre des questions s'il raccourcit la copie (c.r est modifié) */
+function ctlBalanceAll(c) {
+  const box = document.createElement('div'); box.className = CTL_MODE; box.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
+  document.body.appendChild(box);
+  const height = (i) => { box.innerHTML = sheetHTML(c, i); balanceSheet(box.firstElementChild); return box.querySelector('.ctl-in').getBoundingClientRect().height; };
+  c.r = c.r || {};
+  c.s.forEach((_, i) => {
+    const n = i + 1, keep = c.r[n], h0 = height(i), pm = ctlBestPerm(c, i, box);
+    const cur = Math.floor((Number(keep) || 0) / 100);
+    if (!pm || pm === cur) return;
+    c.r[n] = (Number(keep) || 0) % 100 + 100 * pm;
+    if (height(i) > h0 - 1) { if (keep === undefined) delete c.r[n]; else c.r[n] = keep; } // pas mieux : on garde l'ordre d'avant
+  });
+  box.remove();
+}
+/** Meilleur ordre des questions de la copie i (génération 7) : celui qui équilibre le mieux les deux colonnes.
+    Calcul fait à partir des hauteurs mesurées une fois (titre « C1 · … » compté sur la 1re question de chaque compétence). */
+function ctlBestPerm(c, i, box) {
+  const n = i + 1, base = ctlSalt(c, n) % 100, cc = { ...c, r: { ...(c.r || {}), [n]: base } };
+  box.innerHTML = sheetHTML(cc, i);
+  const qs = ctlQuestions(c.id, n, c.s[i][1], c.k, ctlPlan(c), base, c.g), secs = [...box.querySelectorAll('.ctl-q')];
+  if (secs.length !== qs.length) return 0;
+  const hd = (sec) => { const h = sec.querySelector('.ctl-ch'); if (!h) return 0; const cs = getComputedStyle(h); return h.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); };
+  const H = Math.max(0, ...secs.map(hd)), body = secs.map((sec) => sec.getBoundingClientRect().height - hd(sec));
+  const gs = ctlColGroups(qs), cols = gs.flat(), total = gs.reduce((a, gi) => a * ctlFact(gi.length), 1);
+  if (total <= 1 || total > 5000) return 0;
+  let best = 0, bestV = Infinity;
+  for (let p = 1; p <= total; p++) {
+    const ord = ctlPermApply(qs, p), seq = cols.map((pos, t) => body[qs.indexOf(ord[pos])] + (t === 0 || ord[cols[t - 1]].ci !== ord[pos].ci ? H : 0));
+    const tot = seq.reduce((a, b) => a + b, 0); let acc = 0, v = tot;
+    for (let k = 1; k < seq.length; k++) { acc += seq[k - 1]; v = Math.min(v, Math.max(acc, tot - acc)); }
+    if (v < bestV - 0.5) { bestV = v; best = p; }
+  }
+  return best === 1 ? 0 : best; // p = 1 : l'ordre normal
 }
 const ctlSalt = (c, n) => Number(c.r?.[n]) || 0;
 const ctlCode = (id, n) => `${id}-${String(n).padStart(2, '0')}`;
@@ -4846,7 +4907,16 @@ function ctlOverflow(c, only) {
   box.innerHTML = '<div style="height:100mm;width:1px"></div>'; document.body.appendChild(box);
   const mm = box.firstElementChild.getBoundingClientRect().height / 100, over = [];
   // une copie = une page A4 de 296 mm, marges intérieures 9 mm : 278 mm utiles ; on garde 3 mm de sécurité
-  (only || c.s.map((_, i) => i)).forEach((i) => { box.innerHTML = sheetHTML(c, i); balanceSheet(box.firstElementChild); if (box.querySelector('.ctl-in').getBoundingClientRect().height > CTL_LIMIT * mm) over.push(ctlCode(c.id, i + 1)); });
+  const tooBig = (i) => { box.innerHTML = sheetHTML(c, i); balanceSheet(box.firstElementChild); return box.querySelector('.ctl-in').getBoundingClientRect().height > CTL_LIMIT * mm; };
+  (only || c.s.map((_, i) => i)).forEach((i) => {
+    let big = tooBig(i);
+    // génération 7 : une copie qui dépasse essaie d'abord un autre ordre de ses questions (colonnes mieux remplies)
+    if (big && c.g >= 7) {
+      const n = i + 1, keep = c.r?.[n], pm = ctlBestPerm(c, i, box);
+      if (pm) { c.r = c.r || {}; c.r[n] = (Number(keep) || 0) % 100 + 100 * pm; big = tooBig(i); if (big) { if (keep === undefined) delete c.r[n]; else c.r[n] = keep; } }
+    }
+    if (big) over.push(ctlCode(c.id, i + 1));
+  });
   box.remove(); return over;
 }
 /** Plan automatique : on ajoute des questions (compétences les moins fournies d'abord) tant que la durée visée
@@ -4864,7 +4934,7 @@ function ctlAutoPlan(c, target = 30) {
   let salts = {};
   const cfg = () => ({ ...c, n: p.n, h: p.h, a: p.a, as: p.as, r: salts });
   const overIdx = (list) => ctlOverflow(cfg(), list).map((code) => parseInt(code.split('-')[1], 10) - 1);
-  const fixCopies = (list, tries = 8) => {
+  const fixCopies = (list, tries = 12) => {
     const bad = [];
     for (const i of overIdx(list)) {
       let ok = false;
@@ -4874,7 +4944,7 @@ function ctlAutoPlan(c, target = 30) {
     }
     return bad;
   };
-  const fits = (list) => !fixCopies(list, 3).length;
+  const fits = (list) => !fixCopies(list, 8).length; // une copie qui dépasse essaie jusqu'à 8 autres tirages (et un autre ordre des questions)
   const full = new Set(), hfull = new Set();
   const startOk = fits(idx);
   // 1. on ajoute des questions (compétences les moins fournies d'abord) tant que la durée n'est pas atteinte et que la page tient
@@ -4924,6 +4994,8 @@ function ctlAutoPlan(c, target = 30) {
   }
   // on ne garde que les tirages utiles
   Object.keys(salts).forEach((nn) => { const keep = salts[nn]; delete salts[nn]; if (overIdx([Number(nn) - 1]).length) salts[nn] = keep; });
+  // génération 7 : chaque copie prend l'ordre de ses questions qui équilibre le mieux les colonnes (moins de blanc sous une seule colonne)
+  if (c.g >= 7) ctlBalanceAll(cfg());
   p.r = salts;
   if (st.length && overIdx(st).length) return { p, tooMany: true };
   const t = T();
