@@ -738,6 +738,28 @@ function sceneMesure(V, s1, m, ns = ['T', 'S', 'R'], { inner = false, sg = -1, n
     endText: `${ang} = ${m}°. On vérifie avec la nature : l'angle est ${nat}.`,
   };
 }
+/** Contrôle papier : un angle imprimé en vraie grandeur (1 unité = 1 cm), à mesurer avec son propre rapporteur.
+    Côtés de 4,5 cm ; l'orientation est tirée pour que la figure tienne dans une colonne (8 cm de large). */
+function mesurePapier(m, L = 4.5) {
+  const ns = pickNames3(), court = L < 4;
+  let best = null;
+  for (let i = 0; i < 40; i++) {
+    const a1 = rand(-180, 180), xs = [0, Math.cos((a1 * Math.PI) / 180), Math.cos(((a1 + m) * Math.PI) / 180)].map((x) => x * L);
+    const ys = [0, Math.sin((a1 * Math.PI) / 180), Math.sin(((a1 + m) * Math.PI) / 180)].map((y) => y * L);
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    if (w <= 6.6 && (!best || h < best.h)) best = { a1, h };
+  }
+  const a1 = best ? best.a1 : -m / 2 - 90;
+  let fig = angleFig(a1, a1 + m, ns, { len: L, arc: true });
+  const vb = fig.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/);
+  if (vb) fig = fig.replace(/<svg([^>]*?)class="fig ?/, `<svg$1class="fig fig-real `).replace(/style="--k:[\d.]+"/, `style="--k:.75;width:${vb[3]}cm;height:${vb[4]}cm"`);
+  const nm = angN(ns.join(''));
+  return {
+    q: `<p>Mesure l'angle ${nm} avec ton rapporteur.${court ? ' <b>Prolonge</b> d’abord ses côtés à la règle.' : ''}</p>${fig}<p class="big">${nm} = ${inp('num', 'Mesure')} °</p>`,
+    hints: [`Relis les 4 étapes « Utiliser le rapporteur » dans ${ficheLink('angles')}.`],
+    check(r) { const x = val(r); if (!x) return null; const ok = Math.abs(x.value - m) <= 2; markInput(r, 0, ok); return { ok, msg: `L'angle ${nm} mesure <b>${deg(m)}</b> (on accepte à 2° près). Il est ${NATS[natOf(m)]}.` }; },
+  };
+}
 function genAngMesure() {
   let m; do { m = 5 * rand(4, 32); } while (m >= 80 && m <= 100);
   const nm = (ns) => angN(ns.join(''));
@@ -751,6 +773,8 @@ function genAngMesure() {
     const o = mcq(`<p>Estime la mesure de l'angle ${nm(ns)}, sans rapporteur.</p>${fig}`, cand.map(deg), 0, `L'angle ${nm(ns)} mesure ${deg(m)} : il est ${NATS[natOf(m)]}${m < 90 ? ', donc moins de 90°' : ', donc plus de 90°'}.`);
     return withRemed(withHints(o, ['Outil : l\'angle est-il aigu ou obtus ? Compare-le à un angle droit (90°), puis à la moitié d\'un angle droit (45°).']), () => `Commence par la nature : l'angle est ${NATS[natOf(m)]}. Élimine les mesures impossibles.`);
   }
+  // Contrôles papier depuis la génération 5 : pas de rapporteur imprimé, l'élève mesure avec le sien un angle en vraie grandeur
+  if (CTL_GEN >= 5) return mesurePapier(m);
   const { ns, fig, flip, s1, s2, nUp } = protractorScene(m);
   let m2; do { m2 = 5 * rand(5, 31); } while (Math.abs(m2 - m) < 20 || (m2 >= 80 && m2 <= 100));
   const base = {

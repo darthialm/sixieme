@@ -1,3 +1,27 @@
+MISE À JOUR 2026-11-30.1 : plans de classe retrouvés, nouvel éditeur de plan, contrôle Angles sur une page
+
+À DÉPOSER : index.html, script.js, style.css, chapitres-p2.js, questions-difficiles.js
+
+- Plans de classe disparus : le 20/11, un appareil presque vide avait remplacé toute la sauvegarde en ligne (plans,
+  listes Yoga et Sophrologie, contrôles BMG, CT5, JE0). Tout est remis dans la sauvegarde en ligne (le plan de Pilâtes
+  refait le 30/11 est gardé).
+- La synchronisation de l'Espace professeur ne remplace plus jamais tout : elle fusionne. Plans de classe classe par
+  classe (un plan rempli gagne sur un plan vide, sauf « Vider le plan » fait exprès), contrôles réunis par code (un
+  contrôle supprimé reste supprimé), listes d'élèves non vides gardées. Plus de question « garder CET appareil ? ».
+- Plan de classe : plus de menus déroulants. Onglet « Placer les élèves » : clic sur un prénom puis sur sa place (ou
+  glisser-déposer), clic sur une place occupée puis sur une autre pour échanger ou déplacer. Onglet « Ordre de
+  distribution » : ordre automatique, ou « Choisir l'ordre moi-même » en cliquant les places dans l'ordre de passage.
+- Contrôle papier : sous le chapitre, une case par type d'exercice pour décocher ce qui n'a pas été fait (la
+  bissectrice est décochée).
+- Contrôle Angles : tient sur une page (avant, il débordait même avec une question de chaque type). Figures à gauche
+  et cases à droite ; « Mesurer un angle » n'imprime plus de rapporteur : un angle en vraie grandeur à mesurer avec
+  son propre rapporteur (accepté à 2° près), et en ★ des côtés courts à prolonger d'abord. Les contrôles déjà créés
+  restent identiques.
+- Si une copie dépasse un peu la page, le bouton « 🖨️ Imprimer quand même » imprime quand même : ces copies sont
+  légèrement resserrées (l'angle à mesurer garde sa vraie grandeur). Avant, l'impression était simplement refusée.
+
+=========================================================
+
 MISE À JOUR 2026-11-29.4 : Triangles, séances 2 à 7 remises dans l'ordre, diapos, séance dehors
 
 À DÉPOSER : classeur.html, documents.bin

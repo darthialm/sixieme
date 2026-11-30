@@ -151,6 +151,8 @@
   }
 
   function angMesureH() {
+    // contrôle papier récent : pas de rapporteur imprimé ; côtés courts à prolonger, angle proche de l'angle droit ou très obtus
+    if (typeof CTL_GEN !== 'undefined' && CTL_GEN >= 5) return mesurePapier(pick([75, 80, 85, 95, 100, 105, 5 * rand(23, 33)]), 2.6);
     const ns = pickNames3(), beta = rand(-20, 20), b = polar(beta), n = polar(beta + 90), V = { x: 0, y: 0 }, L = 4.3;
     const dirAt = (t) => G.add(G.mul(b, Math.cos((t * Math.PI) / 180)), G.mul(n, Math.sin((t * Math.PI) / 180)));
     const scene = (s1, s2) => figure({ [ns[1]]: V, [ns[0]]: G.mul(s1, L - 0.3), [ns[2]]: G.mul(s2, L - 0.3) }, [protractorDraw(V, b, n, 3.1), F2.seg(V, G.mul(s1, L), 'f-seg f-thick'), F2.seg(V, G.mul(s2, L), 'f-seg f-thick')],

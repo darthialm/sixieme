@@ -18,7 +18,7 @@ La progression est enregistrée dans le navigateur de l'élève (aucun compte, a
 En bas de chaque page, le lien **Espace professeur** (adresse : `…/index.html#/prof`) demande un code. **Le code par défaut est `prof6e`** : change-le tout en haut de `script.js`, à la ligne `const CODE_PROF = 'prof6e';`. Une fois le code saisi, l'appareil s'en souvient ; le lien « Verrouiller cet espace » le referme (utile sur un ordinateur partagé).
 C'est une protection légère : un élève très curieux pourrait lire le fichier `script.js`.
 
-**Sauvegarde en ligne** : si la synchronisation du classeur est active sur l'appareil, l'Espace professeur est lui aussi sauvegardé, chiffré, dans le même dépôt GitHub privé (`prof.json`) : contrôles, listes d'élèves, plans de classe, aménagements, devoirs donnés, réglages Grist. Il se recharge tout seul sur les autres appareils. Le fichier pour la correction assistée de chaque contrôle y est joint (sans nom), pour que Claude puisse le récupérer.
+**Sauvegarde en ligne** : si la synchronisation du classeur est active sur l'appareil, l'Espace professeur est lui aussi sauvegardé, chiffré, dans le même dépôt GitHub privé (`prof.json`) : contrôles, listes d'élèves, plans de classe, aménagements, devoirs donnés, réglages Grist. Il se recharge tout seul sur les autres appareils. Quand deux appareils ont changé des choses, les deux versions sont **fusionnées** (rien n'est jamais remplacé en bloc) : plan rempli plutôt que vide, contrôles réunis, listes non vides gardées. Le fichier pour la correction assistée de chaque contrôle y est joint (sans nom), pour que Claude puisse le récupérer.
 
 ### 1. Donner un devoir
 
@@ -78,10 +78,11 @@ Cocher des notions puis cliquer sur « 📽 Vidéoprojecteur » : une question s
 ### 5. Contrôles papier par compétences (avec étiquettes QR)
 
 Dans l'Espace professeur, carte **📝 Contrôle sur papier, par compétences** :
-1. **Coche les compétences** dans la liste (ce sont les types d'exercices du site). Choisis la classe, la **date du contrôle** (elle est imprimée sur les copies), la **durée** et colle la liste des prénoms. Coche la **version aménagée** pour les élèves qui en ont besoin. L'outil retient ce choix pour la classe.
+1. **Choisis le chapitre**, puis décoche les types d'exercices pas encore faits en classe (choix retenu). Choisis la classe, la **date du contrôle** (elle est imprimée sur les copies), la **durée** et colle la liste des prénoms. Coche la **version aménagée** pour les élèves qui en ont besoin. L'outil retient ce choix pour la classe.
    - **🪑 Plan de classe** (une fois par classe) :
      - indique les tables de chaque rangée, de gauche à droite (`2 4 2`, `2 2 2`, `3 3`…), et le nombre de rangées ;
-     - choisis le prénom de chaque place, ou utilise « Placer les élèves non placés » ;
+     - onglet **Placer les élèves** : clique sur un prénom puis sur sa place (ou fais-le glisser) ; clique sur une place occupée puis sur une autre pour échanger ou déplacer ; « Placer les non placés dans les places vides » ;
+     - onglet **Ordre de distribution** : ordre automatique (ci-dessous) ou « Choisir l'ordre moi-même » (clique les places dans l'ordre où tu passes ; les autres suivent dans l'ordre automatique) ;
      - le petit numéro sur chaque place montre l'ordre de distribution, et **les copies sortent de l'imprimante dans cet ordre** ;
      - en `2 4 2` : la table de 2 de gauche, puis les 2 places les plus proches dans la table de 4, rangée par rangée ; ensuite l'autre allée (table de 2 de droite, puis les 2 places les plus proches) ;
      - options : faire la 2e allée du fond vers le tableau, ou imprimer en ordre inverse (si ton imprimante empile les pages à l'envers) ;

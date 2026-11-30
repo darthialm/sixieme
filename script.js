@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-18.1';
+const SITE_VERSION = '2026-11-30.1';
 
 /* =========================================================
    Outils
@@ -3482,7 +3482,7 @@ function renderProfLock() {
    et, pour chaque contrôle, le fichier pour la correction assistée (sans aucun nom).
    Rien à régler ici : si le classeur est synchronisé sur cet appareil, l'Espace professeur l'est aussi. */
 const PSYNC_FILE = 'prof.json', PSYNC_STATE = 'revisions6e-prof-sync';
-const PSYNC_FIXED = ['revisions6e-classes', 'revisions6e-classe-choisie', 'revisions6e-plans-classe', 'revisions6e-amenages', 'revisions6e-controles',
+const PSYNC_FIXED = ['revisions6e-classes', 'revisions6e-classe-choisie', 'revisions6e-plans-classe', 'revisions6e-amenages', 'revisions6e-controles', 'revisions6e-ctl-sans', 'revisions6e-ctl-suppr',
   'revisions6e-ctl-classe', 'revisions6e-donnes', 'revisions6e-form', 'revisions6e-grist', 'revisions6e-grist-doc', 'revisions6e-grist-key',
   'revisions6e-bilan-link', 'revisions6e-projo-t'];
 const psSynced = (k) => PSYNC_FIXED.includes(k) || k.startsWith('revisions6e-liste-');
@@ -3540,6 +3540,50 @@ async function accesOuvrir(code) {
   } catch (e) { return false; }
 }
 function psStatus(t) { const el = document.getElementById('prof-sync'); if (el) el.textContent = t; }
+/** Fusion de deux versions de l'Espace professeur, sans jamais rien perdre.
+    - une donnée présente d'un seul côté est gardée ;
+    - plans de classe, aménagements : classe par classe (celui qui n'est pas vide, sauf « Vider le plan » fait après ; sinon le plus récent) ;
+    - contrôles : réunis par code (les contrôles supprimés sont notés dans « revisions6e-ctl-suppr ») ;
+    - listes d'élèves : celle qui n'est pas vide ;
+    - le reste : la version de cet appareil s'il a été modifié depuis la dernière synchronisation (mine), sinon celle en ligne. */
+function psMerge(local, remote, mine) {
+  const J = (v, d) => { try { return JSON.parse(v); } catch (e) { return d; } };
+  const out = {};
+  new Set([...Object.keys(local), ...Object.keys(remote)]).forEach((k) => {
+    if (!psSynced(k)) return;
+    const a = local[k], b = remote[k];
+    if (a === undefined || b === undefined || a === b) { out[k] = a ?? b; return; }
+    const pref = mine ? a : b, other = mine ? b : a;
+    if (k === 'revisions6e-plans-classe' || k === 'revisions6e-amenages') {
+      const A = J(a, {}), B = J(b, {}), m = { ...B };
+      const full = (x) => (Array.isArray(x) ? x.length > 0 : !!x && Object.keys(x.seats || {}).length > 0);
+      Object.entries(A).forEach(([cl, x]) => {
+        const y = B[cl];
+        const tx = x?.t || 0, ty = y?.t || 0;
+        if (y === undefined) m[cl] = x;
+        else if (full(x) !== full(y)) { const [f, e] = full(x) ? [x, y] : [y, x]; m[cl] = e?.cleared && (e.t || 0) > (f.t || 0) ? e : f; } // un plan vide ne gagne que s'il a été vidé exprès, après
+        else if (tx !== ty) m[cl] = tx > ty ? x : y;
+        else m[cl] = mine ? x : y;
+      });
+      out[k] = JSON.stringify(m);
+    } else if (k === 'revisions6e-controles') {
+      const A = J(a, []), B = J(b, []), seen = new Set(), m = [];
+      const at = (c) => c?.r?.at || 0;
+      [...A, ...B].forEach((c) => {
+        if (!c || seen.has(c.id)) return; seen.add(c.id);
+        const x = A.find((z) => z.id === c.id), y = B.find((z) => z.id === c.id);
+        m.push(!x ? y : !y ? x : at(x) !== at(y) ? (at(x) > at(y) ? x : y) : (mine ? x : y));
+      });
+      const gone = new Set([...J(local['revisions6e-ctl-suppr'] || '[]', []), ...J(remote['revisions6e-ctl-suppr'] || '[]', [])]);
+      out[k] = JSON.stringify(m.filter((c) => !gone.has(c.id)).sort((x, y) => (y.d || 0) - (x.d || 0)).slice(0, 40));
+    } else if (k === 'revisions6e-ctl-suppr') {
+      out[k] = JSON.stringify([...new Set([...J(a, []), ...J(b, [])])]);
+    } else if (k.startsWith('revisions6e-liste-')) {
+      out[k] = String(pref).trim() ? pref : other;
+    } else out[k] = pref;
+  });
+  return out;
+}
 /** Synchronise l'Espace professeur ; renvoie true si des données en ligne ont été appliquées (il faut recharger). */
 async function profSync() {
   const cfg = psCfg();
@@ -3550,31 +3594,31 @@ async function profSync() {
     const st = psState(), local = psSnapshot(), hLocal = await psHash(local);
     const remote = await psGet(cfg);
     const localChanged = hLocal !== st.hash, remoteChanged = !!remote && remote.sha !== st.sha;
-    let takeRemote = false;
+    // Version en ligne plus récente : on la FUSIONNE avec celle de cet appareil (on ne remplace jamais tout :
+    // le 20/11/2026, un appareil presque vide avait ainsi effacé les plans de classe, les listes et les contrôles).
+    let keys = local, applied = false;
     if (remoteChanged) {
-      if (!localChanged || (!st.sha && !Object.keys(local).length)) takeRemote = true;
-      else takeRemote = !confirm('L\'Espace professeur a été modifié sur un autre appareil ET sur celui-ci.\n\nOK : garder la version de CET appareil (elle remplacera celle en ligne).\nAnnuler : prendre la version en ligne.');
-    }
-    if (takeRemote) {
-      // appliquer la version en ligne
       const u = psU8(remote.file.data);
       const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12))));
-      Object.keys(local).forEach((k) => { if (!(k in d.keys)) localStorage.removeItem(k); });
-      Object.entries(d.keys).forEach(([k, v]) => { if (psSynced(k)) localStorage.setItem(k, v); });
-      psSetState({ sha: remote.sha, hash: await psHash(psSnapshot()), last: Date.now() });
-      psStatus('Sauvegarde en ligne : version la plus récente récupérée (' + new Date(remote.file.date).toLocaleString('fr-FR') + ').');
-      return true;
+      keys = psMerge(local, d.keys || {}, localChanged && !!st.sha);
+      Object.entries(keys).forEach(([k, v]) => { if (psSynced(k) && localStorage.getItem(k) !== v) { localStorage.setItem(k, v); applied = true; } });
+      if (await psHash(keys) === await psHash(Object.fromEntries(Object.entries(d.keys || {}).filter(([k]) => psSynced(k))))) {
+        psSetState({ sha: remote.sha, hash: await psHash(psSnapshot()), last: Date.now() });
+        psStatus('Sauvegarde en ligne : version la plus récente récupérée (' + new Date(remote.file.date).toLocaleString('fr-FR') + ').');
+        return applied;
+      }
     }
-    if (localChanged || !remote) {
+    if (localChanged || remoteChanged || !remote) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ keys: local, ai: psAiFiles() }))));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ keys, ai: psAiFiles() }))));
       const u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12);
       const file = { type: 'prof-6e-sync', v: 1, salt: cfg.salt, date: new Date().toISOString(), data: psB64(u) };
       const body = { message: 'Espace professeur : enregistrement du ' + new Date().toLocaleString('fr-FR'), content: btoa(unescape(encodeURIComponent(JSON.stringify(file)))) };
       if (remote) body.sha = remote.sha;
       const r = await psFetch(cfg, '/contents/' + PSYNC_FILE, { method: 'PUT', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
       if (!r.ok) throw new Error(r.status === 409 || r.status === 422 ? 'conflit, nouvel essai bientôt' : 'GitHub ' + r.status);
-      psSetState({ sha: (await r.json()).content.sha, hash: hLocal, last: Date.now() });
+      psSetState({ sha: (await r.json()).content.sha, hash: await psHash(psSnapshot()), last: Date.now() });
+      if (applied) { psStatus('Sauvegarde en ligne : modifications des autres appareils ajoutées.'); return true; }
     }
     psStatus('Sauvegardé en ligne (dépôt privé, chiffré) · ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
     return false;
@@ -4755,7 +4799,7 @@ function sheetHTML(c, i) {
     </div>
     <div class="ctl-qs ctl-cols"><div class="ctl-col">${qs.map((x, j) => {
       const first = j === 0 || qs[j - 1].ci !== x.ci;
-      return `${ctlWide(x) && (j === 0 || !ctlWide(qs[j - 1])) ? '</div><div class="ctl-col"></div></div><div class="ctl-wide">' : ''}<section class="pq ctl-q">${first ? `<h3 class="ctl-ch">C${x.ci + 1} · ${esc(ctlLabel(c.k[x.ci]))}</h3>` : ''}<div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span>${x.hard ? '<span class="ctl-star" title="Question un peu plus difficile">★</span>' : ''}</span><div class="ctl-qt">${questionPaper(x.o)}</div></div></section>`;
+      return `${ctlWide(x) && (j === 0 || !ctlWide(qs[j - 1])) ? '</div><div class="ctl-col"></div></div><div class="ctl-wide">' : ''}<section class="pq ctl-q" data-k="${x.k}">${first ? `<h3 class="ctl-ch">C${x.ci + 1} · ${esc(ctlLabel(c.k[x.ci]))}</h3>` : ''}<div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span>${x.hard ? '<span class="ctl-star" title="Question un peu plus difficile">★</span>' : ''}</span><div class="ctl-qt">${questionPaper(x.o)}</div></div></section>`;
     }).join('')}${qs.some(ctlWide) ? '' : '</div><div class="ctl-col"></div>'}</div>
   </div></div>`;
 }
@@ -4815,8 +4859,9 @@ function ctlAutoPlan(c, target = 30) {
     const bad = [];
     for (const i of overIdx(list)) {
       let ok = false;
+      const before = salts[i + 1]; // tirage qui faisait tenir cette copie avant l'essai : on le remet si rien ne marche
       for (let sl = 1; sl <= tries && !ok; sl++) { salts[i + 1] = sl; ok = !overIdx([i]).length; }
-      if (!ok) { delete salts[i + 1]; bad.push(i); }
+      if (!ok) { if (before === undefined) delete salts[i + 1]; else salts[i + 1] = before; bad.push(i); }
     }
     return bad;
   };
@@ -4830,8 +4875,8 @@ function ctlAutoPlan(c, target = 30) {
     const r = (i) => p.n[i] / ctlMinN(K[i]); // compétences les moins fournies, par type d'exercice
     const i = cand.reduce((a, b) => (r(b) < r(a) || (r(b) === r(a) && tNext(b) < tNext(a)) ? b : a));
     if (T() + tNext(i) > target + 2 && T() >= target - 3) break; // déjà assez près : on ne dépasse pas trop
-    p.n[i]++;
-    if (!fits(idx)) { p.n[i]--; full.add(i); }
+    const sv = { ...salts }; p.n[i]++;
+    if (!fits(idx)) { p.n[i]--; salts = sv; full.add(i); }
   }
   // 2. page pleine avant la durée visée : des questions deviennent ★ (même place, plus de temps)
   const upgrade = (list) => {
@@ -4839,8 +4884,8 @@ function ctlAutoPlan(c, target = 30) {
       const cand = K.map((_, i) => i).filter((i) => p.h[i] < hardMax(i) && !hfull.has(i));
       if (!cand.length) break;
       const i = cand.reduce((a, b) => (p.h[b] / p.n[b] < p.h[a] / p.n[a] ? b : a));
-      p.h[i]++;
-      if (!fits(list)) { p.h[i]--; hfull.add(i); }
+      const sv = { ...salts }; p.h[i]++;
+      if (!fits(list)) { p.h[i]--; salts = sv; hfull.add(i); }
     }
   };
   if (startOk) upgrade(idx);
@@ -4884,10 +4929,17 @@ function ctlAutoPlan(c, target = 30) {
 const SEAT_STORE = 'revisions6e-plans-classe';
 const seatAll = () => { try { return JSON.parse(localStorage.getItem(SEAT_STORE) || '{}'); } catch (e) { return {}; } };
 const seatGet = (classe) => ({ lay: '2 4 2', rows: 5, loop: false, rev: false, seats: {}, ...(seatAll()[normName(classe || 'sans')] || {}) });
-function seatSet(classe, p) { const all = seatAll(); all[normName(classe || 'sans')] = p; try { localStorage.setItem(SEAT_STORE, JSON.stringify(all)); } catch (e) { /* rien */ } }
+function seatSet(classe, p) { const all = seatAll(); p.t = Date.now(); if (Object.keys(p.seats || {}).length) delete p.cleared; all[normName(classe || 'sans')] = p; try { localStorage.setItem(SEAT_STORE, JSON.stringify(all)); } catch (e) { /* rien */ } }
 const layBlocks = (lay) => { const b = String(lay || '').split(/[^0-9]+/).map(Number).filter((x) => x > 0 && x <= 8).slice(0, 6); return b.length ? b : [2, 4, 2]; };
 /** Places (« rangée-table-place ») dans l'ordre de distribution */
 function seatOrder(p) {
+  const auto = seatAutoOrder(p);
+  if (!Array.isArray(p.order) || !p.order.length) return auto;
+  // ordre choisi à la main (places cliquées dans l'ordre de passage), puis les autres places dans l'ordre automatique
+  const ok = new Set(auto), mine = [...new Set(p.order.filter((id) => ok.has(id)))], set = new Set(mine);
+  return [...mine, ...auto.filter((id) => !set.has(id))];
+}
+function seatAutoOrder(p) {
   const B = layBlocks(p.lay), R = Math.max(1, Math.min(12, Number(p.rows) || 1)), nb = B.length;
   const x0 = B.map((_, b) => B.slice(0, b).reduce((a, v) => a + v, 0)), tot = B.reduce((a, v) => a + v, 0), mid = (tot - 1) / 2;
   const out = [];
@@ -4927,6 +4979,7 @@ function fitSheets(doc) {
     if (h <= target) return;
     const z = Math.max(0.85, Math.floor((target / h) * 1000) / 1000);
     inn.style.zoom = String(z); sh.dataset.fit = String(Math.round(z * 100));
+    inn.querySelectorAll('svg.fig-real').forEach((f) => { f.style.zoom = String(1 / z); }); // angle à mesurer : toujours en vraie grandeur
     if (inn.getBoundingClientRect().height > room - 0.5) bad.push(sh.dataset.code);
   });
   return bad;
@@ -5171,7 +5224,7 @@ function retourURL(c, n, levels, bits, dest) {
   const plan = ctlPlan(c), pv = ctlVer(plan, c.k, ver);
   const allBits = c.k.map((k, i) => { const b = bits[i] || ''; const want = pv.n[i]; return b.length === want ? b : '-'.repeat(want); }).join('');
   const cl = encodeURIComponent(c.c || '').replace(/\./g, '%2E');
-  return siteURL() + `#/r/${c.g >= 4 ? 5 : c.g >= 3 ? 4 : c.g ? 3 : 2}.${c.id}.${n}.${ver}${ctlSalt(c, n) || ''}.${planStr(plan)}.${c.k.join('+')}.${levels.map((l) => LV1[l] || '-').join('')}.${/[01]/.test(allBits) ? allBits : '-'}.${cl}${dest ? dest.seg : ''}`;
+  return siteURL() + `#/r/${c.g >= 5 ? 6 : c.g >= 4 ? 5 : c.g >= 3 ? 4 : c.g ? 3 : 2}.${c.id}.${n}.${ver}${ctlSalt(c, n) || ''}.${planStr(plan)}.${c.k.join('+')}.${levels.map((l) => LV1[l] || '-').join('')}.${/[01]/.test(allBits) ? allBits : '-'}.${cl}${dest ? dest.seg : ''}`;
 }
 /* ---------- Résultats en ligne sous le code anonyme ----------
    resultats/ID.json (dépôt PUBLIC du site, sans aucun prénom) : { v: 1, r: { n: « lien Mon contrôle sans #/r/ » } }.
@@ -5276,6 +5329,7 @@ function setupControles() {
     <p class="small"><b>Choisis le chapitre</b> : le contrôle reprend tout ce qu'il faut savoir, regroupé en 3 ou 4 compétences, avec au moins une question de chaque type d'exercice. <span class="muted">(Sans chapitre choisi, il reprend les types cochés dans la liste ci-dessus.)</span> Chaque élève reçoit son propre sujet (mêmes exercices que sur le site, nombres différents), avec son prénom sur une bande à détacher et un <b>code anonyme</b>.</p>
     <div class="ctl-chs"><b>Chapitre :</b> ${CHAPTERS.map((c) => `<label><input type="checkbox" class="ctl-ch-box" value="${c.id}"> ${c.num} · ${esc(c.title)}</label>`).join(' ')}</div>
     <p id="ctl-sel" class="small"></p>
+    <div id="ctl-types" class="ctl-chs small"></div>
     <div class="prof-opts">
       <span><label for="ctl-title"><b>Titre :</b></label> <input type="text" id="ctl-title" maxlength="60" placeholder="Contrôle — décimaux"></span>
       <span><label for="ctl-classe"><b>Classe :</b></label> <select id="ctl-classe" class="cl-select"></select></span>
@@ -5345,50 +5399,116 @@ function setupControles() {
   $('ctl-students').addEventListener('change', () => amenSet($('ctl-classe').value, [...$('ctl-students').querySelectorAll('input:checked')].map((i) => normName(i.dataset.n))));
   // compétences du contrôle : tout le(s) chapitre(s) choisi(s) ; sinon les types cochés dans la liste
   const chosen = () => [...card.querySelectorAll('.ctl-ch-box:checked')].map((i) => i.value);
-  const ctlKeys = () => ctlGroup(ctlMerge(chosen().length ? chosen().flatMap(ctlChapterKeys) : sel()));
+  // types d'exercices pas encore faits en classe : décochés une fois, retenus (la bissectrice au départ)
+  const SANS_KEY = 'revisions6e-ctl-sans';
+  const sansGet = () => { try { const v = localStorage.getItem(SANS_KEY); return new Set(v === null ? ['a-biss'] : JSON.parse(v)); } catch (e) { return new Set(); } };
+  const sansSet = (s) => { try { localStorage.setItem(SANS_KEY, JSON.stringify([...s])); } catch (e) { /* rien */ } };
+  const ctlKeys = () => { const sans = sansGet(); return ctlGroup(ctlMerge(chosen().length ? chosen().flatMap(ctlChapterKeys).filter((k) => !sans.has(k)) : sel())); };
+  const drawTypes = () => {
+    const sans = sansGet(), ks = chosen().flatMap(ctlChapterKeys);
+    $('ctl-types').innerHTML = ks.length ? `<b>Exercices :</b> <span class="muted">décoche ce qui n'a pas été fait en classe</span><br>${ks.map((k) => `<label><input type="checkbox" class="ctl-type" value="${k}"${sans.has(k) ? '' : ' checked'}> ${esc(GENS[k].label)}</label>`).join(' ')}` : '';
+  };
+  $('ctl-types').addEventListener('change', (e) => {
+    const b = e.target.closest('.ctl-type'); if (!b) return;
+    const sans = sansGet(); if (b.checked) sans.delete(b.value); else sans.add(b.value); sansSet(sans); showSel(); invalidate();
+  });
   const showSel = () => { const ks = ctlKeys(); $('ctl-sel').innerHTML = ks.length ? `Compétences : ${ks.map((k, i) => `<b>C${i + 1}</b> ${esc(ctlLabel(k))}${ctlSubs(k).length > 1 ? ` <span class="muted">(${ctlSubs(k).length} types)</span>` : ''}`).join(' · ')}` : '<span class="warn-t">Choisis un chapitre.</span>'; };
   document.getElementById('prof-list').addEventListener('change', showSel);
-  card.querySelectorAll('.ctl-ch-box').forEach((b) => b.addEventListener('change', showSel)); showSel();
+  card.querySelectorAll('.ctl-ch-box').forEach((b) => b.addEventListener('change', () => { drawTypes(); showSel(); })); drawTypes(); showSel();
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const dateOf = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : Date.now(); };
   const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   $('ctl-date').value = today();
   // ---- plan de classe ----
+  // Placer : clic sur un prénom puis sur une place (ou glisser-déposer) ; clic sur une place occupée puis sur une autre : échange.
+  // Ordre : on clique les places dans l'ordre où on distribue les copies.
+  const sui = { mode: 'place', pick: null }; // pick : { n: prénom } ou { id: place }
   function drawSeats() {
     const cl = $('ctl-classe').value, p = seatGet(cl), ns = names(), B = layBlocks(p.lay), R = Math.max(1, Math.min(12, Number(p.rows) || 1));
-    const ord = seatOrder(p), num = new Map(ord.map((id, i) => [id, i + 1]));
-    const placed = new Set(Object.values(p.seats).filter((n) => ns.includes(n)));
-    const out = ns.filter((n) => !placed.has(n));
-    const seat = (r, b, s) => { const id = `${r}-${b}-${s}`, v = p.seats[id] || ''; return `<label class="seat${v && ns.includes(v) ? ' on' : ''}"><span class="seat-n">${num.get(id) || ''}</span><select data-id="${id}" aria-label="Rangée ${r + 1}, place ${s + 1} de la table ${b + 1}"><option value=""></option>${ns.map((n) => `<option${n === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; };
+    const ord = seatOrder(p), num = new Map(ord.filter((id) => ns.includes(p.seats[id])).map((id, i) => [id, i + 1]));
+    const custom = Array.isArray(p.order) ? p.order : null, inCustom = new Set(custom || []);
+    const placed = new Set(Object.values(p.seats).filter((n) => ns.includes(n))), out = ns.filter((n) => !placed.has(n));
+    const who = (id) => (ns.includes(p.seats[id]) ? p.seats[id] : '');
+    const seat = (r, b, s2) => {
+      const id = `${r}-${b}-${s2}`, v = who(id);
+      const cls = ['seat', v ? 'on' : '', sui.pick && sui.pick.id === id ? 'pick' : '', sui.mode === 'order' && custom && v && !inCustom.has(id) ? 'later' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-id="${id}"${sui.mode === 'place' && v ? ' draggable="true"' : ''} aria-label="Rangée ${r + 1}, table ${b + 1}, place ${s2 + 1} : ${v ? esc(v) : 'vide'}"><span class="seat-n">${num.get(id) || ''}</span><span class="seat-name">${v ? esc(v) : '<span class="muted">—</span>'}</span></button>`;
+    };
+    const room = `<div class="seat-wrap"><div class="seat-room"><div class="seat-board">Tableau</div>
+        ${[...Array(R).keys()].map((r) => `<div class="seat-row">${B.map((m, b) => `<div class="seat-table">${[...Array(m).keys()].map((s2) => seat(r, b, s2)).join('')}</div>`).join('<div class="seat-aisle"></div>')}</div>`).join('')}
+      </div></div>`;
+    const tab = (m, t) => `<button type="button" role="tab" class="mini${sui.mode === m ? ' on' : ''}" data-mode="${m}" aria-selected="${sui.mode === m}">${t}</button>`;
+    const nCustom = [...inCustom].filter((id) => who(id)).length;
+    const placeUI = `<p class="small">Clique sur un prénom, puis sur sa place (ou fais-le glisser). Clique sur une place occupée, puis sur une autre place : les deux élèves <b>échangent</b> (ou l'élève se <b>déplace</b> si la place est vide).</p>
+      <div class="seat-pool" data-pool="1">${out.length ? out.map((n) => `<button type="button" class="seat-chip${sui.pick && sui.pick.n === n ? ' pick' : ''}" data-n="${esc(n)}" draggable="true">${esc(n)}</button>`).join('') : `<span class="small muted">${ns.length ? 'Tout le monde est placé.' : 'Colle d\'abord la liste des élèves.'}</span>`}${sui.pick && sui.pick.id ? ' <button type="button" class="mini" id="seat-unplace">↩ Retirer de sa place</button>' : ''}</div>
+      ${room}
+      <p><button type="button" class="mini" id="seat-fill">Placer les non placés dans les places vides</button> <button type="button" class="mini" id="seat-clear">Vider le plan</button></p>`;
+    const orderUI = `<p class="small">${custom ? `<b>Ordre choisi à la main.</b> Clique les places dans l'ordre où tu passes avec les copies (${nCustom ? `${nCustom} place${nCustom > 1 ? 's' : ''} choisie${nCustom > 1 ? 's' : ''} ; les places grisées suivront dans l'ordre automatique` : 'commence par la première copie'}). Clique sur une place déjà choisie pour l'enlever.` : '<b>Ordre automatique</b> : allée par allée, de gauche à droite, rangée par rangée. Tu peux aussi le choisir toi-même.'}</p>
+      ${custom ? '' : `<p class="small"><label><input type="checkbox" id="seat-loop"${p.loop ? ' checked' : ''}> allée suivante faite du fond vers le tableau</label></p>`}
+      ${room}
+      <p>${custom ? '<button type="button" class="mini" id="seat-ord-restart">Recommencer l\'ordre</button> <button type="button" class="mini" id="seat-ord-auto">Revenir à l\'ordre automatique</button>' : '<button type="button" class="mini" id="seat-ord-hand">✋ Choisir l\'ordre moi-même</button>'}
+        <label class="small"><input type="checkbox" id="seat-rev"${p.rev ? ' checked' : ''}> imprimer en ordre inverse (si ton imprimante empile les pages à l'envers)</label></p>`;
     $('seat-ui').innerHTML = `<div class="prof-opts small">
         <span><label for="seat-lay"><b>Tables par rangée</b> (places, de gauche à droite) :</label> <input id="seat-lay" size="9" value="${esc(p.lay)}" placeholder="2 4 2"></span>
-        <span><label for="seat-rows"><b>Rangées :</b></label> <input id="seat-rows" type="number" min="1" max="12" value="${R}" style="width:4em"></span>
-        <label><input type="checkbox" id="seat-loop"${p.loop ? ' checked' : ''}> allée suivante faite du fond vers le tableau</label>
-        <label><input type="checkbox" id="seat-rev"${p.rev ? ' checked' : ''}> imprimer en ordre inverse</label></div>
-      <div class="seat-wrap"><div class="seat-room"><div class="seat-board">Tableau</div>
-        ${[...Array(R).keys()].map((r) => `<div class="seat-row">${B.map((m, b) => `<div class="seat-table">${[...Array(m).keys()].map((s2) => seat(r, b, s2)).join('')}</div>`).join('<div class="seat-aisle"></div>')}</div>`).join('')}
-      </div></div>
-      <p class="small">Le petit numéro = ordre de distribution des copies. ${ns.length ? `<b>${placed.size}</b> élève${placed.size > 1 ? 's' : ''} placé${placed.size > 1 ? 's' : ''}${out.length ? ` · pas encore placé${out.length > 1 ? 's' : ''} (imprimé${out.length > 1 ? 's' : ''} à la fin) : ${out.map(esc).join(', ')}` : ''}` : 'Colle d\'abord la liste des élèves.'}</p>
-      <p><button type="button" class="mini" id="seat-fill">Placer les élèves non placés dans les places vides</button> <button type="button" class="mini" id="seat-clear">Vider le plan</button>
-      <span class="small muted">Plan mémorisé pour ${cl ? esc(cl) : 'cette classe'}, sur cet appareil.</span></p>`;
+        <span><label for="seat-rows"><b>Rangées :</b></label> <input id="seat-rows" type="number" min="1" max="12" value="${R}" style="width:4em"></span></div>
+      <div class="seat-tabs" role="tablist">${tab('place', '👥 Placer les élèves')}${tab('order', '🔢 Ordre de distribution')}</div>
+      ${sui.mode === 'place' ? placeUI : orderUI}
+      <p class="small">Le petit numéro = ordre de distribution des copies. ${ns.length ? `<b>${placed.size}</b> élève${placed.size > 1 ? 's' : ''} placé${placed.size > 1 ? 's' : ''}${out.length ? ` · pas encore placé${out.length > 1 ? 's' : ''} (imprimé${out.length > 1 ? 's' : ''} à la fin) : ${out.map(esc).join(', ')}` : ''}.` : ''} <span class="muted">Plan gardé pour ${cl ? esc(cl) : 'cette classe'}, et sauvegardé en ligne si la synchronisation est active.</span></p>`;
     const save = () => { seatSet(cl, p); drawSeats(); };
+    const ui = $('seat-ui');
     $('seat-lay').addEventListener('change', (e) => { p.lay = layBlocks(e.target.value).join(' '); save(); });
     $('seat-rows').addEventListener('change', (e) => { p.rows = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)); save(); });
-    $('seat-loop').addEventListener('change', (e) => { p.loop = e.target.checked; save(); });
-    $('seat-rev').addEventListener('change', (e) => { p.rev = e.target.checked; save(); });
-    $('seat-ui').querySelectorAll('select[data-id]').forEach((se) => se.addEventListener('change', () => {
-      const v = se.value; Object.keys(p.seats).forEach((k) => { if (p.seats[k] === v) delete p.seats[k]; });
-      if (v) p.seats[se.dataset.id] = v; else delete p.seats[se.dataset.id];
-      save();
-    }));
-    $('seat-fill').addEventListener('click', () => {
+    $('seat-loop')?.addEventListener('change', (e) => { p.loop = e.target.checked; save(); });
+    $('seat-rev')?.addEventListener('change', (e) => { p.rev = e.target.checked; save(); });
+    ui.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { sui.mode = b.dataset.mode; sui.pick = null; drawSeats(); }));
+    // assoit l'élève n sur la place id : l'élève déjà assis là prend l'ancienne place de n (échange), ou retourne dans la liste
+    const putOn = (n, id) => {
+      const from = Object.keys(p.seats).find((k) => p.seats[k] === n), there = who(id);
+      if (from === id) return;
+      if (from) { if (there) p.seats[from] = there; else delete p.seats[from]; }
+      p.seats[id] = n;
+    };
+    const click = (id) => {
+      if (sui.mode === 'order') {
+        if (!who(id)) return;
+        if (!Array.isArray(p.order)) p.order = [];
+        p.order = p.order.includes(id) ? p.order.filter((x) => x !== id) : [...p.order, id];
+        save(); return;
+      }
+      const pk = sui.pick; sui.pick = null;
+      if (pk && pk.n) { putOn(pk.n, id); save(); return; }
+      if (pk && pk.id) { if (pk.id !== id && who(pk.id)) putOn(who(pk.id), id); save(); return; }
+      if (who(id)) { sui.pick = { id }; drawSeats(); return; }
+      if (out.length) { putOn(out[0], id); save(); } // place vide, rien de choisi : le premier élève pas encore placé
+    };
+    const dropData = (e) => { try { return JSON.parse(e.dataTransfer.getData('text/plain')); } catch (err) { return null; } };
+    ui.querySelectorAll('.seat[data-id]').forEach((b) => {
+      b.addEventListener('click', () => click(b.dataset.id));
+      if (sui.mode !== 'place') return;
+      b.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', JSON.stringify({ id: b.dataset.id })));
+      b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('drop'); });
+      b.addEventListener('dragleave', () => b.classList.remove('drop'));
+      b.addEventListener('drop', (e) => { e.preventDefault(); const d = dropData(e), n = d && (d.n || who(d.id)); if (n) { sui.pick = null; putOn(n, b.dataset.id); save(); } });
+    });
+    ui.querySelectorAll('.seat-chip').forEach((c) => {
+      c.addEventListener('click', () => { sui.pick = sui.pick && sui.pick.n === c.dataset.n ? null : { n: c.dataset.n }; drawSeats(); });
+      c.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', JSON.stringify({ n: c.dataset.n })));
+    });
+    const pool = ui.querySelector('[data-pool]');
+    pool?.addEventListener('dragover', (e) => e.preventDefault());
+    pool?.addEventListener('drop', (e) => { e.preventDefault(); const d = dropData(e); if (d && d.id) { delete p.seats[d.id]; sui.pick = null; save(); } });
+    $('seat-unplace')?.addEventListener('click', () => { delete p.seats[sui.pick.id]; sui.pick = null; save(); });
+    $('seat-fill')?.addEventListener('click', () => {
       // places vides dans l'ordre des rangées (devant d'abord), de gauche à droite
       const free = [];
-      for (let r = 0; r < R; r++) B.forEach((m, b) => { for (let s2 = 0; s2 < m; s2++) { const id = `${r}-${b}-${s2}`; if (!p.seats[id] || !ns.includes(p.seats[id])) free.push(id); } });
+      for (let r = 0; r < R; r++) B.forEach((m, b) => { for (let s2 = 0; s2 < m; s2++) { const id = `${r}-${b}-${s2}`; if (!who(id)) free.push(id); } });
       out.forEach((n, i) => { if (free[i]) p.seats[free[i]] = n; });
       save();
     });
-    $('seat-clear').addEventListener('click', () => { if (confirm('Vider le plan de classe ?')) { p.seats = {}; save(); } });
+    $('seat-clear')?.addEventListener('click', () => { if (confirm('Vider le plan de classe ?')) { p.seats = {}; p.cleared = 1; delete p.order; sui.pick = null; save(); } });
+    $('seat-ord-hand')?.addEventListener('click', () => { p.order = []; save(); });
+    $('seat-ord-restart')?.addEventListener('click', () => { p.order = []; save(); });
+    $('seat-ord-auto')?.addEventListener('click', () => { delete p.order; save(); });
   }
   $('ctl-names').addEventListener('change', drawSeats);
   $('ctl-classe').addEventListener('change', () => setTimeout(drawSeats, 0));
@@ -5414,7 +5534,10 @@ function setupControles() {
     else if (b.dataset.act === 'ai') download(`controle-${c.id}-correction.txt`, aiText(c));
     else if (b.dataset.act === 'del') {
       if (!confirm(`Supprimer le contrôle « ${c.t} » (${c.id}, ${c.s.length} copies) ?\nTu ne pourras plus imprimer ses corrigés ni ses étiquettes depuis cet appareil.`)) return;
-      try { localStorage.setItem(CTL_STORE, JSON.stringify(ctlAll().filter((x) => x.id !== c.id))); } catch (err) { /* rien */ }
+      try {
+        localStorage.setItem(CTL_STORE, JSON.stringify(ctlAll().filter((x) => x.id !== c.id)));
+        const gone = JSON.parse(localStorage.getItem('revisions6e-ctl-suppr') || '[]'); gone.push(c.id); localStorage.setItem('revisions6e-ctl-suppr', JSON.stringify([...new Set(gone)]));
+      } catch (err) { /* rien */ }
       if (last?.id === c.id) last = null;
       fillPick(ctlAll()[0]?.id);
       status('ok-t', `🗑 Contrôle ${c.id} supprimé de cet appareil.${profDest()?.send ? ` Sa ligne CTRL-${c.id} reste dans Grist : supprime-la là-bas si tu veux.` : ''}`);
@@ -5470,7 +5593,9 @@ function setupControles() {
       const over = ctlOverflow(cc);
       if (!over.length) { create(cc); return; }
       // jamais de copie coupée en bas de page : on n'imprime pas tant qu'une copie dépasse
-      drawPlan(`<span class="warn-t">⚠ ${over.length} copie${over.length > 1 ? 's' : ''} sur ${cc.s.length} dépasse${over.length > 1 ? 'nt' : ''} une page (${over.slice(0, 6).join(', ')}${over.length > 6 ? '…' : ''}) : enlève une question (−), puis imprime.</span>`);
+      // (mesure faite dans cette page : à l'impression, les copies un peu trop longues sont resserrées, jusqu'à 85 %)
+      drawPlan(`<span class="warn-t">⚠ ${over.length} copie${over.length > 1 ? 's' : ''} sur ${cc.s.length} dépasse${over.length > 1 ? 'nt' : ''} un peu une page (${over.slice(0, 6).join(', ')}${over.length > 6 ? '…' : ''}).</span> Enlève une question (−), ou <button type="button" class="mini" id="ctl-print-force">🖨️ Imprimer quand même</button> <span class="small muted">(ces copies seront un peu resserrées pour tenir sur la page ; l'angle à mesurer reste en vraie grandeur)</span>`);
+      $('ctl-print-force')?.addEventListener('click', () => create(cc));
     });
   }
   $('ctl-make').addEventListener('click', () => {
@@ -5478,7 +5603,7 @@ function setupControles() {
     if (!ks.length) { status('ko-t', 'Choisis un chapitre.'); return; }
     if (!ns.length) { status('ko-t', 'Colle la liste des élèves.'); $('ctl-names').focus(); return; }
     const am = new Set(amenGet($('ctl-classe').value));
-    const c = { id: newCtlId(), g: 4, t: $('ctl-title').value.trim() || 'Contrôle', c: $('ctl-classe').value, d: dateOf($('ctl-date').value), k: ks, s: ns.map((n) => [n, am.has(normName(n)) ? 'a' : 's']) };
+    const c = { id: newCtlId(), g: 5, t: $('ctl-title').value.trim() || 'Contrôle', c: $('ctl-classe').value, d: dateOf($('ctl-date').value), k: ks, s: ns.map((n) => [n, am.has(normName(n)) ? 'a' : 's']) };
     const mode = $('ctl-q').value;
     status('', '🧮 Calcul du contrôle (mise en page de chaque copie)…'); planBox.innerHTML = '';
     setTimeout(() => {
@@ -5586,7 +5711,7 @@ function routeRetour(spec) {
   const ver = (verS || 's')[0], salt = parseInt((verS || '').slice(1), 10) || 0;
   const keys = (ksS || '').split('+'), n = parseInt(nS, 10);
   // lien v1 : q questions par compétence ; lien v2 : plan détaillé (ex. 3-4h1-1) ; lien v3 : pareil, contrôle créé avec PROG_RULES
-  const plan = v === '1' ? ctlPlan({ k: keys, q: parseInt(qS, 10) }) : v === '2' || v === '3' || v === '4' || v === '5' ? planParse(qS) : null;
+  const plan = v === '1' ? ctlPlan({ k: keys, q: parseInt(qS, 10) }) : v === '2' || v === '3' || v === '4' || v === '5' || v === '6' ? planParse(qS) : null;
   if (!plan || plan.n.length !== keys.length || !/^[0-9A-Z]{3}$/.test(id || '') || !n || !keys.length) {
     host.innerHTML = '<h1>Lien illisible</h1><p class="lead">Ce QR code n\'a pas pu être lu en entier. Réessaie de le scanner, bien à plat et bien éclairé.</p><p><a class="btn" href="#/">Accueil du site</a></p>';
     return '';
@@ -5594,7 +5719,7 @@ function routeRetour(spec) {
   let classe = ''; try { classe = decodeURIComponent(clS || ''); } catch (e) { classe = ''; }
   const extra = (classe ? '/c=' + encodeURIComponent(classe) : '') + segs.filter((s) => /^[fg]=/.test(s)).map((s) => '/' + s).join('');
   const levels = keys.map((_, i) => LV1R[(lvS || '')[i]] || '');
-  const qs = ctlQuestions(id, n, ver === 'a' ? 'a' : 's', keys, plan, salt, v === '5' ? 4 : v === '4' ? 3 : v === '3' ? 2 : 0);
+  const qs = ctlQuestions(id, n, ver === 'a' ? 'a' : 's', keys, plan, salt, v === '6' ? 5 : v === '5' ? 4 : v === '4' ? 3 : v === '3' ? 2 : 0);
   // réponses : une suite de 0/1 rangée par compétence (dans l'ordre des compétences)
   const counts = ctlVer(plan, keys, ver === 'a' ? 'a' : 's').n, starts = counts.map((_, i) => counts.slice(0, i).reduce((a, b) => a + b, 0));
   const bitOf = (x) => ((bitsS || '').length === qs.length ? bitsS[starts[x.ci] + x.m] || '-' : '-');
