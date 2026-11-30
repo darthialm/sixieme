@@ -1,3 +1,13 @@
+MISE À JOUR 2026-11-30.5 : arc en pointillés visible
+
+À DÉPOSER : index.html, script.js, chapitres-p2.css
+
+- L'arc « en pointillés » s'imprimait en trait plein (tirets trop petits) : il est maintenant bien en pointillés.
+- « Les angles rouge et bleu sont… » devient « Les deux angles marqués d'un arc sont… » sur les copies.
+- Le « ? » d'une question ne passe plus seul à la ligne.
+
+=========================================================
+
 MISE À JOUR 2026-11-30.4 : copies mieux remplies
 
 À DÉPOSER : index.html, script.js

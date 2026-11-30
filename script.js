@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-30.4';
+const SITE_VERSION = '2026-11-30.5';
 
 /* =========================================================
    Outils
@@ -4588,8 +4588,10 @@ const ctlWide = (x) => !!GENS[x.k].slow && !x.o?.inCol; // les demi-droites grad
 function paperColors(o, g) {
   if (!(g >= 5) || !o?.q) return o;
   let q = o.q;
+  q = q.replace(/Les angles rouge et bleu sont/g, "Les deux angles marqués d'un arc sont"); // angles adjacents, opposés… : les deux arcs suffisent
   if (/f-arc-blue/.test(q) && /marqué en (<b>)?bleu/.test(q)) q = q.replace(/f-arc-blue/g, 'f-arc-blue f-arc-dash').replace(/marqué en (<b>)?bleu(<\/b>)?/g, "marqué par l'arc <b>en pointillés</b>");
   if (!/f-arc-blue/.test(q)) q = q.replace(/marqué en rouge/g, 'marqué par un arc');
+  q = q.replace(/ \?<\/p>/g, '&nbsp;?</p>'); // le « ? » ne passe jamais seul à la ligne
   o.q = q; return o;
 }
 /* Ordre des questions d'une copie (contrôles depuis la génération 7) : pour mieux remplir les deux colonnes, les
