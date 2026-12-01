@@ -9,7 +9,9 @@
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
-  const E = window.AventEnigmes, C = window.AventCouleurs;
+  const NIV = document.body.dataset.niveau === '5' ? '5' : '6';
+  /* en 5e, les cases 2 à 24 viennent de enigmes5.js (plus dures) ; la case 1 est commune */
+  const E = Object.assign({}, window.AventEnigmes, NIV === '5' ? window.AventEnigmes5 || {} : {}), C = window.AventCouleurs;
   const ETOILES = (j) => (j <= 6 ? 1 : j <= 15 ? 2 : 3);
   const DUREE = { 1: 180, 2: 210, 3: 240 };
   const PTS = { 1: 3, 2: 4, 3: 5 };
@@ -134,6 +136,7 @@
     en.draw(F);
     return F;
   }
+  window.AventApercu = (j, host) => figure(j, host);   // aperçu d'une figure (vérifications)
   function optionHtml(j, o) {
     if (o.frac) return `<span class="av-frac"><span>${o.frac[0]}</span><span>${o.frac[1]}</span></span>`;
     return o.label ? `<span>${esc(o.label)}</span>` : '';
@@ -297,7 +300,7 @@
       let r;
       try {
         if (opt.mode === 'concours') r = await Suivi.appel('avent_repondre', { jour: j, rep });
-        else r = await Suivi.appel('avent_verifier', { jour: j, rep, ptoken: ptoken() || undefined });
+        else r = await Suivi.appel('avent_verifier', { jour: j, rep, niveau: NIV, ptoken: ptoken() || undefined });
       } catch (err) {
         $('.av-attente', zone).innerHTML = `<span class="av-ko">⚠ ${esc(err.message)}</span> <button type="button" class="av-btn av-sec av-retry">Réessayer</button>`;
         $('.av-retry', zone).onclick = () => { fini = false; $('.av-attente', zone).remove(); envoyer(rep, auto); };
@@ -364,7 +367,7 @@
     let chg = false;
     for (const j of Object.keys(a).map(Number)) {
       if (a[j].ok !== undefined || (st.duJour && j === st.duJour)) continue;   // case du jour : correction demain
-      try { const r = await Suivi.appel('avent_verifier', { jour: j, rep: a[j].rep }); if (!r.attendre) { a[j].ok = !!r.juste; chg = true; } } catch (e) { break; }
+      try { const r = await Suivi.appel('avent_verifier', { jour: j, rep: a[j].rep, niveau: NIV }); if (!r.attendre) { a[j].ok = !!r.juste; chg = true; } } catch (e) { break; }
     }
     if (chg) { setJ(LOCAL, all); dessinerCalendrier(); }
   }
