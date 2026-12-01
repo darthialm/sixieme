@@ -55,7 +55,10 @@ h1 small { display: block; font-size: clamp(1.1rem, 3vw, 1.5rem); color: var(--n
 .av-verrou { filter: grayscale(.75) brightness(.6); cursor: not-allowed; }
 .av-verrou:hover { transform: none; }
 .av-jour, .av-jourAnon { border-color: var(--or); animation: av-brille 2s ease-in-out infinite; }
-@keyframes av-brille { 50% { box-shadow: 0 0 0 4px rgba(233,196,106,.35), 0 0 26px rgba(233,196,106,.6); } }
+/* mêmes ombres, dans le même ordre, à chaque étape : sinon le navigateur saute d'une ombre à l'autre et la case semble bouger */
+@keyframes av-brille {
+  0%, 100% { box-shadow: inset 0 0 0 4px rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.3), 0 0 0 0 rgba(233,196,106,0), 0 0 0 rgba(233,196,106,0); }
+  50% { box-shadow: inset 0 0 0 4px rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.3), 0 0 0 4px rgba(233,196,106,.35), 0 0 26px rgba(233,196,106,.6); } }
 @media (prefers-reduced-motion: reduce) { .av-jour, .av-jourAnon { animation: none; box-shadow: 0 0 0 4px rgba(233,196,106,.5); } }
 .av-fait { opacity: .9; }
 .av-fait::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.08); }
