@@ -363,12 +363,21 @@ table.voc td:first-child { white-space: nowrap; font-weight: 700; }
 .choices.col .choice, .choice.text { font-size: 1.02rem; align-items: flex-start; }
 .choice input[type="radio"] { flex: none; margin-top: .2em; }
 .statement { font-size: 1.12rem; }
+.statement-lg { font-size: 1.4rem; font-weight: 600; line-height: 1.45; }
 
 /* =========================================================
    Planche de construction (triangles)
    ========================================================= */
 .geo { display: flex; flex-direction: column; gap: 8px; }
 .geo-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.geo-tools[hidden], .geo-tools .tool[hidden], .geo-pick[hidden] { display: none; }
+.geo-pick { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+.geo-pick-q { margin: 0; width: 100%; font-size: 1rem; }
+.geo-pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { font: inherit; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 92px; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: inherit; cursor: pointer; }
+.pick-ic { font-size: 1.6rem; line-height: 1.1; }
+.pick.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
+.geo-pick-w { color: var(--warn); font-weight: 700; }
 .geo-tools .sep { flex: 1; }
 .tool {
   display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .9rem; font-weight: 700;
@@ -441,6 +450,12 @@ table.voc td:first-child { white-space: nowrap; font-weight: 700; }
 .geo-svg .pv-dash { stroke: #e0590f; stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; }
 .geo-svg .pv-txt { font-size: .45px; font-weight: 700; fill: #e0590f; text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; paint-order: stroke; stroke: #fffefb; stroke-width: 4px; }
 .geo-svg .pv-ring { fill: none; stroke: #e0590f; stroke-width: 2; }
+.geo-svg .cp-leg { stroke: #5b6170; stroke-width: 3.4; stroke-linecap: round; opacity: .85; }
+.geo-svg .cp-pen { stroke: #8a4b1c; }
+.geo-svg .cp-hinge { fill: #5b6170; }
+.geo-svg .cp-txt { font-size: .62px; }
+.geo-adj .geo-full { width: auto; padding: 0 10px; font-size: .95rem; }
+.geo-adj .geo-full[hidden] { display: none; }
 .geo-svg .snap { fill: #e0590f; }
 .geo-svg .prot { fill: rgba(52, 81, 209, .07); stroke: #3451d1; stroke-width: 1; }
 .geo-svg .prot-tk { stroke: #3451d1; stroke-width: 1; }

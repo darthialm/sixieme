@@ -1149,7 +1149,7 @@ function genTri3() {
   const { A, B } = base, C2 = otherSide(A, B, C);
   const at = (p) => G.dist(p, C) <= 0.15 || G.dist(p, C2) <= 0.15;
   return {
-    hints: [`Relis la méthode « Construire un triangle connaissant ses trois côtés » dans ${ficheLink('triangles')}.`, `Outil : le point ${nC} est à ${cm(b)} de ${nA}, et à ${cm(a)} de ${nB}. Quel instrument trace tous les points situés à une distance donnée d'un point ?`, 'Clique sur « 🎬 Voir un exemple ».'],
+    hints: ['Carte des constructions (dans ton cahier) : quelle ligne correspond à l\'énoncé ? Prends les instruments de cette ligne.', `Relis la méthode « Construire un triangle connaissant ses trois côtés » dans ${ficheLink('triangles')}.`, `Outil : le point ${nC} est à ${cm(b)} de ${nA}, et à ${cm(a)} de ${nB}. Quel instrument trace tous les points situés à une distance donnée d'un point ?`, 'Clique sur « 🎬 Voir un exemple ».'],
     anim: () => sceneTri3(ns, A, B, C, b, a),
     example: () => { const A0 = { x: 0, y: 0 }, B0 = { x: 6, y: 0 }; return sceneTri3(['E', 'F', 'G'], A0, B0, apex(A0, B0, 4, 5), 4, 5); },
     remediate(r) {
@@ -1158,8 +1158,8 @@ function genTri3() {
       return `${nA}${nC} = ${cm(dA)} et ${nB}${nC} = ${cm(dB)}, au lieu de ${cm(b)} et ${cm(a)}. Trace deux arcs : centre ${nA} rayon ${cm(b)}, centre ${nB} rayon ${cm(a)}.`;
     },
     _t: { A, B, C },
-    q: `<p class="statement">Construis le triangle ${ns.join('')} tel que ${nA}${nB} = ${cm(L)}, ${nA}${nC} = ${cm(b)} et ${nB}${nC} = ${cm(a)}. Le côté [${nA}${nB}] est déjà tracé.</p><div class="board"></div>`,
-    mount(r) { r._board = createBoard(r.querySelector('.board'), { tool: 'circle', names: [nC], given: { points: [{ name: nA, ...A }, { name: nB, ...B }], segs: [[nA, nB]] } }); },
+    q: `<p class="statement statement-lg">Construis le triangle ${ns.join('')} tel que ${nA}${nB} = ${cm(L)}, ${nA}${nC} = ${cm(b)} et ${nB}${nC} = ${cm(a)}. Le côté [${nA}${nB}] est déjà tracé.</p><div class="board"></div>`,
+    mount(r) { r._board = createBoard(r.querySelector('.board'), { tools: ['seg', 'circle', 'perp', 'prot', 'hray', 'point', 'pan'], tool: 'none', choose: true, names: [nC], given: { points: [{ name: nA, ...A }, { name: nB, ...B }], segs: [[nA, nB]] } }); },
     check(r) {
       const bd = r._board, P = bd.byName(nC);
       if (!P) return bd.drawnCount() ? { retry: true, msg: `Place le point ${nC} à l'intersection des deux arcs (choisis « ${nC} » dans « Prochain point »).` } : null;
@@ -1211,7 +1211,7 @@ function genTriAngles() {
     ? `Construis le triangle ${ns.join('')} tel que ${nK}${nL} = ${cm(L)}, ${angN(nL + nK + nM)} = ${al}° et ${nK}${nM} = ${cm(l2)}.`
     : `Construis le triangle ${ns.join('')} tel que ${nK}${nL} = ${cm(L)}, ${angN(nL + nK + nM)} = ${al}° et ${angN(nK + nL + nM)} = ${be}°.`;
   return {
-    hints: [`Relis la méthode « ${twoSides ? 'Deux côtés et l\'angle compris entre eux' : 'Un côté et les deux angles qui lui sont adjacents'} » dans ${ficheLink('triangles')}.`, twoSides ? `Outil : construis l'angle de ${al}° en ${nK} (Rapporteur, puis Demi-droite), puis place ${nM} à ${cm(l2)} de ${nK} sur cette demi-droite (Règle).` : `Outil : Rapporteur en ${nK} (0° sur [${nK}${nL})) pour ${al}°, puis en ${nL} (0° sur [${nL}${nK})) pour ${be}°. ${nM} est à l'intersection des deux demi-droites.`, 'Clique sur « 🎬 Voir un exemple ».'],
+    hints: ['Carte des constructions (dans ton cahier) : quelle ligne correspond à l\'énoncé ? Prends les instruments de cette ligne.', `Relis la méthode « ${twoSides ? 'Deux côtés et l\'angle compris entre eux' : 'Un côté et les deux angles qui lui sont adjacents'} » dans ${ficheLink('triangles')}.`, twoSides ? `Outil : construis l'angle de ${al}° en ${nK} (Rapporteur, puis Demi-droite), puis place ${nM} à ${cm(l2)} de ${nK} sur cette demi-droite (Règle).` : `Outil : Rapporteur en ${nK} (0° sur [${nK}${nL})) pour ${al}°, puis en ${nL} (0° sur [${nL}${nK})) pour ${be}°. ${nM} est à l'intersection des deux demi-droites.`, 'Clique sur « 🎬 Voir un exemple ».'],
     anim: () => (twoSides ? { ...sceneAngle(K, base.u, al, nK, nL, nM), endText: `Il reste à placer ${nM} à ${cm(l2)} de ${nK}, puis à tracer [${nL}${nM}].` } : sceneTriAng(ns, K, Lp, M, al, be)),
     example: () => { const K0 = { x: 0, y: 0 }, L0 = { x: 6, y: 0 }, X = interLL({ P: K0, d: polar(40), t0: 0, t1: 50 }, { P: L0, d: polar(120), t0: 0, t1: 50 })[0]; return sceneTriAng(['K', 'L', 'M'], K0, L0, X, 40, 60); },
     remediate(r) {
@@ -1221,8 +1221,8 @@ function genTriAngles() {
       if (Math.abs(aK - (180 - al)) <= 2 || Math.abs(aL - (180 - be)) <= 2) return 'Un de tes angles est le supplémentaire de celui demandé : tu as suivi la mauvaise graduation du rapporteur.';
       return `Avec ton point, ${angN(nL + nK + nM)} = ${aK}° et ${angN(nK + nL + nM)} = ${aL}°. Il faut ${al}° et ${be}°.`;
     },
-    q: `<p class="statement">${st} Le côté [${nK}${nL}] est déjà tracé.</p><div class="board"></div>`,
-    mount(r) { r._board = createBoard(r.querySelector('.board'), { prot: true, tool: 'prot', names: [nM], given: { points: [{ name: nK, ...K }, { name: nL, ...Lp }], segs: [[nK, nL]] } }); },
+    q: `<p class="statement statement-lg">${st} Le côté [${nK}${nL}] est déjà tracé.</p><div class="board"></div>`,
+    mount(r) { r._board = createBoard(r.querySelector('.board'), { tools: ['seg', 'circle', 'perp', 'prot', 'hray', 'point', 'pan'], tool: 'none', choose: true, names: [nM], given: { points: [{ name: nK, ...K }, { name: nL, ...Lp }], segs: [[nK, nL]] } }); },
     check(r) {
       const bd = r._board, P = bd.byName(nM);
       if (!P) return bd.drawnCount() ? { retry: true, msg: `Place le point ${nM} (outil Point, en choisissant « ${nM} » dans « Prochain point »).` } : null;
@@ -1247,7 +1247,7 @@ function genTriIso() {
   const at = (p) => G.dist(p, I) <= 0.15 || G.dist(p, I2) <= 0.15;
   const st = equi ? `Construis le triangle ${ns.join('')} <b>équilatéral</b> de côté ${cm(bL)}.` : `Construis le triangle ${ns.join('')} <b>isocèle en ${nI}</b> tel que ${nJ}${nK} = ${cm(bL)} et ${nI}${nJ} = ${cm(l)}.`;
   return {
-    hints: [`Relis la méthode « Construire un triangle ${equi ? 'équilatéral' : 'isocèle'} » dans ${ficheLink('triangles')}.`, equi ? `Outil : les trois côtés mesurent ${cm(bL)}.` : `Outil : isocèle en ${nI}, donc ${nI}${nK} = ${nI}${nJ} = ${cm(l)}. Tu connais alors les trois côtés.`, `Outil : deux arcs de rayon ${cm(l)}, de centres ${nJ} et ${nK}.`],
+    hints: ['Carte des constructions (dans ton cahier) : quelle ligne correspond à l\'énoncé ? Prends les instruments de cette ligne.', `Relis la méthode « Construire un triangle ${equi ? 'équilatéral' : 'isocèle'} » dans ${ficheLink('triangles')}.`, equi ? `Outil : les trois côtés mesurent ${cm(bL)}.` : `Outil : isocèle en ${nI}, donc ${nI}${nK} = ${nI}${nJ} = ${cm(l)}. Tu connais alors les trois côtés.`, `Outil : deux arcs de rayon ${cm(l)}, de centres ${nJ} et ${nK}.`],
     anim: () => ({ ...sceneTri3([nJ, nK, nI], J, K, I, l, l), endText: 'Triangle construit : code les côtés de même longueur.' }),
     example: () => { const A0 = { x: 0, y: 0 }, B0 = { x: 4, y: 0 }; return sceneTri3(['N', 'P', 'M'], A0, B0, apex(A0, B0, 5, 5), 5, 5); },
     remediate(r) {
@@ -1256,8 +1256,8 @@ function genTriIso() {
       if (!equi && (Math.abs(d1 - l) <= 0.15) !== (Math.abs(d2 - l) <= 0.15)) return `${nI}${nJ} = ${cm(d1)} mais ${nI}${nK} = ${cm(d2)}. Le triangle est isocèle en ${nI} : ${nI}${nK} doit aussi mesurer ${cm(l)}.`;
       return `${nI}${nJ} = ${cm(d1)} et ${nI}${nK} = ${cm(d2)} : les deux doivent mesurer ${cm(l)}.`;
     },
-    q: `<p class="statement">${st} Le côté [${nJ}${nK}] est déjà tracé.</p><div class="board"></div>`,
-    mount(r) { r._board = createBoard(r.querySelector('.board'), { tool: 'circle', names: [nI], given: { points: [{ name: nJ, ...J }, { name: nK, ...K }], segs: [[nJ, nK]] } }); },
+    q: `<p class="statement statement-lg">${st} Le côté [${nJ}${nK}] est déjà tracé.</p><div class="board"></div>`,
+    mount(r) { r._board = createBoard(r.querySelector('.board'), { tools: ['seg', 'circle', 'perp', 'prot', 'hray', 'point', 'pan'], tool: 'none', choose: true, names: [nI], given: { points: [{ name: nJ, ...J }, { name: nK, ...K }], segs: [[nJ, nK]] } }); },
     check(r) {
       const bd = r._board, P = bd.byName(nI);
       if (!P) return bd.drawnCount() ? { retry: true, msg: `Place le point ${nI} à l'intersection des deux arcs.` } : null;
@@ -1300,15 +1300,15 @@ function genTriRect() {
   return {
     _forme: hyp ? 'hypotenuse' : 'deux-cotes',
     anim: sceneRect,
-    hints: [`Relis la méthode « Construire un triangle rectangle ${hyp ? 'connaissant l\'hypoténuse' : 'connaissant les côtés de l\'angle droit'} » dans ${ficheLink('triangles')}.`, `Outil : Équerre → clique sur [${nA}${nB}], puis sur ${nA} : tu obtiens la perpendiculaire en ${nA}.`, hyp ? `Outil : ${nC} est sur la perpendiculaire, à ${cm(h)} de ${nB} : arc de centre ${nB}, de rayon ${cm(h)}.` : `Outil : ${nC} est sur la perpendiculaire, à ${cm(q)} de ${nA} (Règle).`],
+    hints: ['Carte des constructions (dans ton cahier) : quelle ligne correspond à l\'énoncé ? Prends les instruments de cette ligne.', `Relis la méthode « Construire un triangle rectangle ${hyp ? 'connaissant l\'hypoténuse' : 'connaissant les côtés de l\'angle droit'} » dans ${ficheLink('triangles')}.`, `Outil : Équerre → clique sur [${nA}${nB}], puis sur ${nA} : tu obtiens la perpendiculaire en ${nA}.`, hyp ? `Outil : ${nC} est sur la perpendiculaire, à ${cm(h)} de ${nB} : arc de centre ${nB}, de rayon ${cm(h)}.` : `Outil : ${nC} est sur la perpendiculaire, à ${cm(q)} de ${nA} (Règle).`],
     remediate(r) {
       const P = r._board.byName(nC); if (!P || at(P)) return null;
       const a = Math.round(angDeg(G.sub(B, A), G.sub(P, A)));
       if (Math.abs(a - 90) > 1.5) return `L'angle en ${nA} mesure ${a}° : il doit être droit. Utilise l'Équerre en ${nA}.`;
       return hyp ? `${nB}${nC} = ${cm(round1(G.dist(B, P)))} au lieu de ${cm(h)}.` : `${nA}${nC} = ${cm(round1(G.dist(A, P)))} au lieu de ${cm(q)}.`;
     },
-    q: `<p class="statement">${st} Le côté [${nA}${nB}] est déjà tracé.</p><div class="board"></div>`,
-    mount(r) { r._board = createBoard(r.querySelector('.board'), { tool: 'perp', names: [nC], given: { points: [{ name: nA, ...A }, { name: nB, ...B }], segs: [[nA, nB]] } }); },
+    q: `<p class="statement statement-lg">${st} Le côté [${nA}${nB}] est déjà tracé.</p><div class="board"></div>`,
+    mount(r) { r._board = createBoard(r.querySelector('.board'), { tools: ['seg', 'circle', 'perp', 'prot', 'hray', 'point', 'pan'], tool: 'none', choose: true, names: [nC], given: { points: [{ name: nA, ...A }, { name: nB, ...B }], segs: [[nA, nB]] } }); },
     check(r) {
       const bd = r._board, P = bd.byName(nC);
       if (!P) return bd.drawnCount() ? { retry: true, msg: `Place le point ${nC} (choisis « ${nC} » dans « Prochain point »).` } : null;

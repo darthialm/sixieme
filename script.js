@@ -312,7 +312,7 @@ const HELP = {
   seg: { t: '📏 Règle', s: ['Clique sur le point de départ.', 'Bouge la souris (ou ton doigt) : la longueur s\'affiche. Clique pour finir le segment.'], tip: 'Pas la bonne longueur ? Corrige avec les boutons − et + (au millimètre).' },
   hray: { t: '↗ Demi-droite', s: ['Clique sur son origine (le point de départ).', 'Clique sur un point par lequel elle passe (par exemple ta marque).'] },
   line: { t: '⟷ Droite', s: ['Clique sur un premier point.', 'Clique sur un deuxième point de la droite.'] },
-  circle: { t: '◯ Compas', s: ['Clique sur le centre : la pointe du compas.', 'Écarte le compas : le rayon s\'affiche. Clique pour tracer le cercle.'], tip: 'Pas le bon rayon ? Corrige avec − et +.' },
+  circle: { t: '◯ Compas', s: ['Clique sur le centre : la pointe sèche du compas.', 'Écarte le compas : l\'écartement s\'affiche sur la feuille. Clique pour le garder.', 'Tourne le compas pour tracer l\'arc, puis clique pour le finir.'], tip: 'Écartement pas juste ? Corrige avec − et + (au millimètre). ⭘ Tour complet trace le cercle entier.' },
   point: { t: '× Point', s: ['Choisis la lettre dans « Prochain point », puis clique à l\'endroit voulu. Le point s\'accroche aux croisements et aux tracés.'] },
   pan: { t: '✋ Déplacer', s: ['Fais glisser la feuille pour déplacer toute la figure (si elle sort du cadre).'] },
   perp: { t: '⊥ Équerre', s: ['Clique sur la droite (ou le segment) de départ.', 'Clique sur le point par lequel doit passer la perpendiculaire.'] },
@@ -407,22 +407,29 @@ function svgPt(svg, e) {
   const r = q.matrixTransform(m.inverse()); return { x: r.x, y: r.y };
 }
 
+const TAU = 2 * Math.PI;
+/** instruments de la carte des constructions, à choisir avant de construire (opts.choose) */
+const PICK = [['seg', '📏', 'Règle'], ['circle', '◯', 'Compas'], ['perp', '⊥', 'Équerre'], ['prot', '◠', 'Rapporteur']];
 function createBoard(host, opts = {}) {
   const W = 16, H = 11;
   const st = { points: [], objs: [], hist: [], tool: 'seg', step: 0, tmp: {}, cur: null, next: null, adj: null, uid: 1, P: null };
   const taskNames = opts.names || [];
-  const tools = TOOLS.filter((t) => (opts.tools ? opts.tools.includes(t.id) : !t.extra || opts.prot));
+  const tools = opts.tools ? opts.tools.map((id) => TOOLS.find((t) => t.id === id)).filter(Boolean) : TOOLS.filter((t) => !t.extra || opts.prot);
 
   host.innerHTML = `<div class="geo">
-    <div class="geo-tools" role="toolbar" aria-label="Instruments">
+    ${opts.choose ? `<div class="geo-pick"><p class="geo-pick-q">🧰 <b>Mes instruments :</b> de quoi as-tu besoin pour cette construction ? Touche-les, comme sur ta carte des constructions.</p>
+      <div class="geo-pick-row">${PICK.map(([id, ic, lb]) => `<button type="button" class="pick" data-p="${id}" aria-pressed="false"><span class="pick-ic">${ic}</span>${lb}</button>`).join('')}</div>
+      <button type="button" class="btn primary small geo-go">C'est parti →</button><span class="geo-pick-w"></span></div>` : ''}
+    <div class="geo-tools" role="toolbar" aria-label="Instruments"${opts.choose ? ' hidden' : ''}>
       ${tools.map((t) => `<button type="button" class="tool" data-t="${t.id}">${t.icon}<span>${t.label}</span></button>`).join('')}
+      ${opts.choose ? '<button type="button" class="tool" data-a="pick">🧰<span>Mes instruments</span></button>' : ''}
       <span class="sep"></span>
       <button type="button" class="tool" data-a="undo">↶<span>Annuler</span></button>
       <button type="button" class="tool" data-a="clear">✕<span>Effacer</span></button>
     </div>
     <div class="geo-names"></div>
     <div class="geo-help"><b class="geo-ht"></b><ol class="geo-steps"></ol></div>
-    <div class="geo-status"><span class="geo-msg"></span><span class="geo-read"></span><span class="geo-adj" hidden><button type="button" data-d="-1" aria-label="Diminuer">−</button><button type="button" data-d="1" aria-label="Augmenter">+</button></span></div>
+    <div class="geo-status"><span class="geo-msg"></span><span class="geo-read"></span><span class="geo-adj" hidden><button type="button" data-d="-1" aria-label="Diminuer">−</button><button type="button" data-d="1" aria-label="Augmenter">+</button><button type="button" class="geo-full" data-full="1" hidden>⭘ Tour complet</button></span></div>
     <div class="geo-wrap"><svg class="geo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Feuille de construction">
       <g class="g-grid"></g><g class="g-objs"></g><g class="g-prev"></g><g class="g-pts"></g><g class="g-prot no-print"></g></svg></div>
   </div>`;
@@ -430,6 +437,7 @@ function createBoard(host, opts = {}) {
   const gProt = svg.querySelector('.g-prot'), elSteps = host.querySelector('.geo-steps'), elHt = host.querySelector('.geo-ht');
   const gObjs = svg.querySelector('.g-objs'), gPts = svg.querySelector('.g-pts'), gPrev = svg.querySelector('.g-prev');
   const elMsg = host.querySelector('.geo-msg'), elRead = host.querySelector('.geo-read'), elAdj = host.querySelector('.geo-adj');
+  const elFull = host.querySelector('.geo-full');
   const elNames = host.querySelector('.geo-names');
 
   let grid = '';
@@ -478,7 +486,12 @@ function createBoard(host, opts = {}) {
   }
   const circ = (o) => ({ c: pt(o.c), r: o.r });
   function project(o, p) {
-    if (o.kind === 'circle') { const c = circ(o); return G.add(c.c, G.mul(G.norm(G.sub(p, c.c)), c.r)); }
+    if (o.kind === 'circle') {
+      const c = circ(o), q = G.add(c.c, G.mul(G.norm(G.sub(p, c.c)), c.r));
+      if (onArc(o, q)) return q;
+      const [e0, e1] = [arcPt(c.c, c.r, o.a0), arcPt(c.c, c.r, o.a0 + o.sw)];
+      return G.dist(p, e0) < G.dist(p, e1) ? e0 : e1;
+    }
     const L = lin(o); const dd = G.dot(L.d, L.d); if (dd < 1e-12) return null;
     const t = clamp(G.dot(G.sub(p, L.P), L.d) / dd, L.t0, L.t1);
     return G.add(L.P, G.mul(L.d, t));
@@ -488,9 +501,9 @@ function createBoard(host, opts = {}) {
     for (let i = 0; i < st.objs.length; i++) for (let j = i + 1; j < st.objs.length; j++) {
       const a = st.objs[i], b = st.objs[j];
       const ca = a.kind === 'circle', cb = b.kind === 'circle';
-      if (ca && cb) out.push(...interCC(circ(a), circ(b)));
-      else if (ca) out.push(...interLC(lin(b), circ(a)));
-      else if (cb) out.push(...interLC(lin(a), circ(b)));
+      if (ca && cb) out.push(...interCC(circ(a), circ(b)).filter((q) => onArc(a, q) && onArc(b, q)));
+      else if (ca) out.push(...interLC(lin(b), circ(a)).filter((q) => onArc(a, q)));
+      else if (cb) out.push(...interLC(lin(a), circ(b)).filter((q) => onArc(b, q)));
       else out.push(...interLL(lin(a), lin(b)));
     }
     return out.filter((p) => p.x > -0.01 && p.y > -0.01 && p.x < W + 0.01 && p.y < H + 0.01);
@@ -532,11 +545,53 @@ function createBoard(host, opts = {}) {
     if (s.type === 'point' || s.type === 'inter') return G.dist(C, s);
     return Math.max(0.1, round1(G.dist(C, p)));
   }
+  /* compas : un tracé est un arc (centre c, rayon r, angle de départ a0, balayage sw en radians ; |sw| = 2π : cercle) */
+  const angOf = (C, p) => Math.atan2(p.y - C.y, p.x - C.x);
+  const isFull = (o) => o.sw == null || Math.abs(o.sw) >= TAU - 1e-6;
+  const arcPt = (C, r, a) => ({ x: C.x + r * Math.cos(a), y: C.y + r * Math.sin(a) });
+  function onArc(o, p) {
+    if (isFull(o)) return true;
+    let d = (angOf(pt(o.c), p) - o.a0) * Math.sign(o.sw);
+    d = ((d % TAU) + TAU) % TAU;
+    return d <= Math.abs(o.sw) + 0.03 || d >= TAU - 0.03;
+  }
+  function arcSVG(C, r, a0, sw, cls) {
+    if (Math.abs(sw) >= TAU - 1e-6) return `<circle cx="${C.x}" cy="${C.y}" r="${r}" class="${cls}"/>`;
+    const p0 = arcPt(C, r, a0), p1 = arcPt(C, r, a0 + sw);
+    return `<path d="M${p0.x.toFixed(3)} ${p0.y.toFixed(3)} A ${r} ${r} 0 ${Math.abs(sw) > Math.PI ? 1 : 0} ${sw > 0 ? 1 : 0} ${p1.x.toFixed(3)} ${p1.y.toFixed(3)}" class="${cls}"/>`;
+  }
+  /** le compas dessiné sur la feuille : pointe sèche en C, mine à l'angle a, écartement écrit sous la branche */
+  function compassSVG(C, r, a) {
+    const E = arcPt(C, r, a), u = { x: Math.cos(a), y: Math.sin(a) };
+    let n = G.perp(u); if (n.y > 0) n = G.mul(n, -1);
+    const M = G.mid(C, E), Hc = G.add(M, G.mul(n, clamp(r * 0.5, 0.9, 2.6))), T = G.add(Hc, G.mul(n, 0.5));
+    const lp = G.add(M, G.mul(n, -0.5));
+    return L2(C, E, 'pv-dash') + L2(C, Hc, 'cp-leg') + L2(Hc, E, 'cp-leg cp-pen') + L2(Hc, T, 'cp-leg')
+      + `<circle cx="${Hc.x}" cy="${Hc.y}" r="0.14" class="cp-hinge"/><circle cx="${E.x}" cy="${E.y}" r="0.09" class="snap"/>`
+      + `<text x="${lp.x}" y="${lp.y}" class="pv-txt cp-txt">${cm(r)}</text>`;
+  }
+  /** pendant le tracé de l'arc : le compas tourne avec la souris (ou le doigt) */
+  function trackArc() {
+    if (st.tool !== 'circle' || st.step !== 2 || !st.cur) return;
+    const C = pt(st.tmp.c); if (G.dist(C, st.cur) < 0.1) return;
+    const a = angOf(C, st.cur);
+    let d = a - st.tmp.last; d -= TAU * Math.round(d / TAU);
+    st.tmp.last = a; st.tmp.sw = clamp(st.tmp.sw + d, -TAU, TAU);
+  }
+  function finishArc(full = false) {
+    let { a0, sw } = st.tmp;
+    if (full || Math.abs(sw) >= TAU - 0.05) { sw = TAU; }
+    else if (Math.abs(sw) < 0.12) { a0 -= 0.35; sw = 0.7; }
+    const o = { id: st.uid++, kind: 'circle', c: st.tmp.c, r: st.tmp.r, a0, sw };
+    st.objs.push(o); st.tmp.created.push(o.id); commit(st.tmp.created);
+    st.adj = { kind: 'rad', o }; st.step = 0; st.tmp = {}; help(); render();
+  }
 
   /* ----- actions ----- */
   function msg(t, warn = false) { elMsg.textContent = t; elMsg.classList.toggle('warn', warn); }
   function help() {
     msg('');
+    if (st.tool !== 'prot' && !HELP[st.tool]) { elHt.textContent = ''; elSteps.innerHTML = '<li class="now">Lis l\'énoncé, puis choisis ton instrument dans la barre.</li>'; return; }
     const prot = st.tool === 'prot', h = prot ? { t: '◠ Rapporteur', s: PROT_STEPS } : HELP[st.tool], now = prot ? protNow() : st.step;
     // seulement la consigne de l'étape en cours (toute la liste était illisible, surtout sur téléphone)
     elHt.textContent = '';
@@ -640,6 +695,7 @@ function createBoard(host, opts = {}) {
 
   function handle(p) {
     const t = st.tool;
+    if (!HELP[t]) { msg('Choisis d\'abord ton instrument dans la barre.', true); return; }
     if (t === 'point') {
       const s = snap(p);
       if (s.type === 'point') {
@@ -662,10 +718,13 @@ function createBoard(host, opts = {}) {
     }
     if (t === 'circle') {
       if (st.step === 0) { st.tmp = { created: [] }; st.tmp.c = startPoint(snap(p)); st.step = 1; help(); render(); return; }
-      const r = compassR(p);
-      const o = { id: st.uid++, kind: 'circle', c: st.tmp.c, r };
-      st.objs.push(o); st.tmp.created.push(o.id); commit(st.tmp.created);
-      st.adj = { kind: 'rad', o }; st.step = 0; st.tmp = {}; help(); render(); return;
+      if (st.step === 1) {
+        const C = pt(st.tmp.c);
+        if (G.dist(C, p) < 0.15) { msg('Écarte le compas : éloigne-toi du centre.', true); return; }
+        const a = angOf(C, p);
+        Object.assign(st.tmp, { r: compassR(p), a0: a, last: a, sw: 0 }); st.step = 2; help(); render(); return;
+      }
+      finishArc(); return;
     }
     if (t === 'perp' || t === 'par') {
       if (st.step === 0) {
@@ -696,6 +755,7 @@ function createBoard(host, opts = {}) {
     st.hist = []; st.adj = null; render();
   }
   function adjust(d) {
+    if (st.tool === 'circle' && st.step === 2) { st.tmp.r = Math.max(0.1, round1(st.tmp.r + d * 0.1)); render(); return; }
     const a = st.adj; if (!a) return;
     if (a.kind === 'len') {
       const A = pt(a.o.a), B = pt(a.o.b);
@@ -714,7 +774,7 @@ function createBoard(host, opts = {}) {
   const L2 = (a, b, cls) => `<line x1="${a.x.toFixed(3)}" y1="${a.y.toFixed(3)}" x2="${b.x.toFixed(3)}" y2="${b.y.toFixed(3)}" class="${cls}"/>`;
   const far = (P, d, k) => G.add(P, G.mul(G.norm(d), k));
   function objSVG(o, cls) {
-    if (o.kind === 'circle') { const c = circ(o); return `<circle cx="${c.c.x}" cy="${c.c.y}" r="${c.r}" class="${cls || 'g-circ'}"/>`; }
+    if (o.kind === 'circle') { const c = circ(o); return arcSVG(c.c, c.r, isFull(o) ? 0 : o.a0, isFull(o) ? TAU : o.sw, cls || 'g-circ'); }
     const L = lin(o);
     let s;
     if (o.kind === 'seg') s = L2(L.P, G.add(L.P, L.d), cls || (o.locked ? 'g-given' : 'g-seg'));
@@ -727,17 +787,25 @@ function createBoard(host, opts = {}) {
     return s;
   }
   function readout() {
-    const a = st.adj;
+    const a = st.adj, arcing = st.tool === 'circle' && st.step === 2;
+    elFull.hidden = !arcing;
+    if (arcing) { elAdj.hidden = false; elRead.textContent = `Écartement : ${cm(st.tmp.r)}`; return; }
     if (a && st.step === 0) {
       elAdj.hidden = false;
       if (a.kind === 'len') elRead.textContent = `Longueur : ${cm(G.dist(pt(a.o.a), pt(a.o.b)))}`;
-      if (a.kind === 'rad') elRead.textContent = `Rayon : ${cm(a.o.r)}`;
+      if (a.kind === 'rad') elRead.textContent = `Écartement : ${cm(a.o.r)}`;
       if (a.kind === 'ang') elRead.textContent = `Marque à ${prRead(a.P, a.k)}°`;
     } else if (st.step === 0) { elAdj.hidden = true; elRead.textContent = ''; }
     else elAdj.hidden = true;
   }
   function render() {
-    gObjs.innerHTML = st.objs.map((o) => objSVG(o)).join('');
+    let lab = '';
+    if (st.adj && st.adj.kind === 'rad' && st.step === 0 && st.objs.includes(st.adj.o)) {
+      const o = st.adj.o, C = pt(o.c), a = isFull(o) ? -Math.PI / 4 : o.a0 + o.sw / 2;
+      const E = arcPt(C, o.r, a), lp = G.add(G.mid(C, E), G.mul(G.norm(G.perp(G.sub(E, C))), -0.4));
+      lab = L2(C, E, 'pv-dash') + `<text x="${lp.x}" y="${lp.y}" class="pv-txt cp-txt">${cm(o.r)}</text>`;
+    }
+    gObjs.innerHTML = st.objs.map((o) => objSVG(o)).join('') + lab;
     const all = st.points.filter((p) => !p.hidden);
     const named = all.filter((p) => !p.tick);
     const c = named.length ? centroid(...named) : { x: 8, y: 5 };
@@ -756,7 +824,7 @@ function createBoard(host, opts = {}) {
       const A = pt(st.tmp.a || st.tmp.c);
       if (A) s += `<circle cx="${A.x}" cy="${A.y}" r="0.22" class="pv-ring"/>`;
     }
-    if (!p) { gPrev.innerHTML = s; return; }
+    if (!p && !(st.tool === 'circle' && st.step === 2)) { gPrev.innerHTML = s; return; }
     const t = st.tool;
     if ((t === 'seg' || t === 'line' || t === 'hray') && st.step === 1) {
       const A = pt(st.tmp.a);
@@ -773,10 +841,13 @@ function createBoard(host, opts = {}) {
         elRead.textContent = '';
       }
     } else if (t === 'circle' && st.step === 1) {
-      const C = pt(st.tmp.c), r = compassR(p);
-      const e = G.add(C, G.mul(G.norm(G.sub(p, C)), r));
-      s += `<circle cx="${C.x}" cy="${C.y}" r="${r}" class="pv"/>` + L2(C, e, 'pv-dash');
-      elRead.textContent = `Rayon : ${cm(r)}`;
+      const C = pt(st.tmp.c);
+      if (G.dist(C, p) > 0.1) { const r = compassR(p); s += compassSVG(C, r, angOf(C, p)); elRead.textContent = `Écartement : ${cm(r)}`; }
+    } else if (t === 'circle' && st.step === 2) {
+      const C = pt(st.tmp.c), { r, a0, sw } = st.tmp;
+      if (Math.abs(sw) > 0.01) s += arcSVG(C, r, a0, sw, 'pv');
+      s += compassSVG(C, r, a0 + sw);
+      elRead.textContent = `Écartement : ${cm(r)}`;
     } else if ((t === 'perp' || t === 'par') && st.step === 0) {
       const o = nearestLinear(p); if (o) s += objSVG(o, 'hl');
     } else if ((t === 'perp' || t === 'par') && st.step === 1) {
@@ -786,7 +857,7 @@ function createBoard(host, opts = {}) {
       const u = G.norm(lin(ref).d), d = t === 'perp' ? G.perp(u) : u;
       s += L2(far(sp, d, -40), far(sp, d, 40), 'pv-dash');
     }
-    if (st.step === 0 && t !== 'perp' && t !== 'par' && t !== 'prot') {
+    if (p && st.step === 0 && t !== 'perp' && t !== 'par' && t !== 'prot') {
       const sp = snap(p);
       if (sp.type === 'point' || sp.type === 'inter') s += `<circle cx="${sp.x}" cy="${sp.y}" r="0.12" class="snap"/>`;
     }
@@ -815,6 +886,11 @@ function createBoard(host, opts = {}) {
       }
       down = { p, prot: true, g: prGrab(P, p) }; if (down.g) svg.classList.add('grabbing'); return;
     }
+    if (st.tool === 'circle' && st.step === 2) {
+      // reprise au doigt : le compas repart d'où l'on pose le doigt (sans sauter)
+      const a = angOf(pt(st.tmp.c), p); st.tmp.last = a;
+      if (Math.abs(st.tmp.sw) < 1e-9) st.tmp.a0 = a;
+    }
     down = { p, started: st.step === 0 };
     if (st.step === 0) handle(p);
   });
@@ -826,6 +902,7 @@ function createBoard(host, opts = {}) {
       st.objs.forEach((o) => { if (o.lblAt) o.lblAt = G.add(o.lblAt, { x: dx, y: dy }); });
       down.p = st.cur; render(); return;
     }
+    trackArc();
     if (down && down.aim) { renderProt(); return; }
     if (down && down.prot) {
       if (!down.g) return;
@@ -856,8 +933,34 @@ function createBoard(host, opts = {}) {
     if (b.dataset.t) setTool(b.dataset.t);
     else if (b.dataset.a === 'undo') undo();
     else if (b.dataset.a === 'clear') clearAll();
+    else if (b.dataset.a === 'pick') openPick();
   });
-  elAdj.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) adjust(Number(b.dataset.d)); });
+  /* ----- « Mes instruments » : l'élève choisit ses instruments avant de construire ----- */
+  const elPick = host.querySelector('.geo-pick'), elTools = host.querySelector('.geo-tools');
+  function openPick() {
+    if (!elPick) return;
+    setTool('none'); elPick.hidden = false; elTools.hidden = true;
+    msg('Choisis tes instruments, puis clique sur « C' + "'" + 'est parti ».');
+  }
+  if (elPick) {
+    elPick.addEventListener('click', (e) => {
+      const b = e.target.closest('.pick');
+      if (b) { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); elPick.querySelector('.geo-pick-w').textContent = ''; return; }
+      if (!e.target.closest('.geo-go')) return;
+      const chosen = [...elPick.querySelectorAll('.pick.on')].map((x) => x.dataset.p);
+      if (!chosen.length) { elPick.querySelector('.geo-pick-w').textContent = 'Choisis au moins un instrument.'; return; }
+      const keep = new Set([...chosen, 'point', 'pan', ...(chosen.includes('seg') ? ['hray'] : [])]);
+      st.picked = chosen;
+      elTools.querySelectorAll('.tool[data-t]').forEach((x) => { x.hidden = !keep.has(x.dataset.t); });
+      elPick.hidden = true; elTools.hidden = false; setTool('none');
+    });
+    msg('Choisis tes instruments, puis clique sur « C' + "'" + 'est parti ».');
+  }
+  elAdj.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.full) { if (st.tool === 'circle' && st.step === 2) finishArc(true); return; }
+    adjust(Number(b.dataset.d));
+  });
 
   /* ----- éléments imposés par l'énoncé ----- */
   if (opts.given) {
@@ -869,6 +972,7 @@ function createBoard(host, opts = {}) {
     });
   }
   setTool(opts.tool || 'seg');
+  if (elPick) openPick();
 
   /* ----- API pour la correction ----- */
   return {
@@ -880,9 +984,10 @@ function createBoard(host, opts = {}) {
     linears(includeLocked = false) {
       return st.objs.filter((o) => o.kind !== 'circle' && (includeLocked || !o.locked)).map((o) => ({ kind: o.kind, ...lin(o) }));
     },
-    circles() { return st.objs.filter((o) => o.kind === 'circle').map((o) => ({ c: { x: pt(o.c).x, y: pt(o.c).y }, r: o.r })); },
+    circles() { return st.objs.filter((o) => o.kind === 'circle').map((o) => ({ c: { x: pt(o.c).x, y: pt(o.c).y }, r: o.r, full: isFull(o) })); },
     lockedLine(i = 0) { const o = st.objs.filter((x) => x.locked && x.kind === 'line')[i]; return o ? lin(o) : null; },
     drawnCount: () => st.hist.length,
+    picked: () => st.picked || null,
   };
 }
 
