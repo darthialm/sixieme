@@ -52,8 +52,8 @@ h1 small { display: block; font-size: clamp(1.1rem, 3vw, 1.5rem); color: var(--n
 .av-num { font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 700; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
 .av-et { color: var(--or); font-size: .8rem; letter-spacing: .1em; }
 .av-sous { font-size: .72rem; font-family: "Atkinson Hyperlegible", sans-serif; opacity: .95; text-align: center; line-height: 1.15; }
-.av-verrou { filter: grayscale(.75) brightness(.6); cursor: not-allowed; }
-.av-verrou:hover { transform: none; }
+.av-verrou, .av-invite { filter: grayscale(.75) brightness(.6); cursor: not-allowed; }
+.av-verrou:hover, .av-invite:hover { transform: none; }
 .av-jour, .av-jourAnon { border-color: var(--or); animation: av-brille 2s ease-in-out infinite; }
 /* mêmes ombres, dans le même ordre, à chaque étape : sinon le navigateur saute d'une ombre à l'autre et la case semble bouger */
 @keyframes av-brille {

@@ -150,6 +150,8 @@
     if (l && l.fini) return { cle: 'fait', l };
     if (l && !l.fini) return { cle: 'encours', l };
     if (Suivi.connecte() && ETAT && !st.clos) return { cle: j === st.duJour ? 'jour' : 'ratt' };
+    /* pendant le concours, pas d'énigme sans compte (ni sans réseau) : sinon on la découvre en invité, puis on se connecte pour les points */
+    if (!st.clos) return { cle: 'invite' };
     return { cle: j === st.duJour ? 'jourAnon' : 'entr', loc };
   }
   function dessinerCalendrier() {
@@ -161,6 +163,7 @@
       b.className = `av-porte av-${inf.cle} av-t${i % 5}`;
       let sous = '';
       if (inf.cle === 'verrou') sous = `🔒 le ${j} déc.`;
+      else if (inf.cle === 'invite') sous = Suivi.connecte() ? '⚠ hors ligne' : '👤 connecte-toi';
       else if (inf.cle === 'jour' || inf.cle === 'jourAnon') sous = '✨ Aujourd\'hui';
       else if (inf.cle === 'encours') sous = '⏱ en cours';
       else if (inf.cle === 'fait') sous = inf.l.ok ? `✔ ${fmtPts(inf.l.pts)} pt${inf.l.pts > 1 ? 's' : ''}` : '✘ 0 pt';
@@ -187,6 +190,7 @@
       const m = ETAT.moi, ok = m.jours.filter((r) => r.ok).length;
       html = `🎄 <b>${fmtPts(m.total)} point${m.total > 1 ? 's' : ''}</b> · ${ok} case${ok > 1 ? 's' : ''} réussie${ok > 1 ? 's' : ''} sur ${m.jours.length} jouée${m.jours.length > 1 ? 's' : ''}.`;
     } else if (Suivi.connecte() && horsLigne) html = '⚠ Pas de connexion au serveur : les cases restent visibles, mais on ne peut pas jouer pour les points. Réessaie plus tard.';
+    else if (!st.clos) html = `👤 Pour ouvrir les cases, <b>connecte-toi avec ta carte</b>. <button type="button" class="av-lien" id="av-co">Me connecter</button>`;
     else html = `👤 Tu n'es pas connecté : tu peux t'entraîner, mais pas gagner de points. <button type="button" class="av-lien" id="av-co">Me connecter</button>`;
     bd.innerHTML = html;
     const co = $('#av-co'); if (co) co.onclick = () => Suivi.ouvrir();
@@ -197,6 +201,11 @@
   function ouvrir(j) {
     const inf = infos(j);
     if (inf.cle === 'verrou') { toast(`Patience : la case ${j} s'ouvre le ${j} décembre.`); return; }
+    if (inf.cle === 'invite') {
+      if (Suivi.connecte()) toast('Pas de connexion au serveur : réessaie plus tard.');
+      else { toast('Connecte-toi avec ta carte pour ouvrir les cases.'); Suivi.ouvrir(); }
+      return;
+    }
     const e = ETOILES(j), concours = ['jour', 'ratt', 'encours'].includes(inf.cle);
     const ov = calque();
     let texte;
