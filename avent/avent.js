@@ -32,7 +32,8 @@
     const annee = m === 11 ? d.getFullYear() : d.getFullYear() - 1;
     let ouvertes = 0, duJour = 0;
     if (m === 11) { ouvertes = Math.min(24, j); duJour = j <= 24 ? j : 0; } else if (m === 0 && j <= 3) ouvertes = 24;
-    return { annee, ouvertes, duJour, clos: !(m === 11 || (m === 0 && j <= 3)) };
+    const fermees = m === 11 ? Math.max(0, Math.min(24, j - 2)) : 24;   // comme le serveur : la case J ferme le jour J + 2
+    return { annee, ouvertes, duJour, fermees, clos: !(m === 11 || (m === 0 && j <= 3)) };
   }
   const etat = () => ETAT || dateLocale();
   const local = () => { const all = getJ(LOCAL, {}); const a = etat().annee; all[a] = all[a] || {}; return { all, a: all[a] }; };
@@ -149,6 +150,8 @@
     if (j > st.ouvertes) return { cle: 'verrou' };
     if (l && l.fini) return { cle: 'fait', l };
     if (l && !l.fini) return { cle: 'encours', l };
+    /* à partir du jour J + 2, la réponse a pu être montrée en classe : plus de points, entraînement pour tous */
+    if (j <= (st.fermees || 0)) return { cle: 'ferme', loc };
     if (Suivi.connecte() && ETAT && !st.clos) return { cle: j === st.duJour ? 'jour' : 'ratt' };
     /* pendant le concours, pas d'énigme sans compte (ni sans réseau) : sinon on la découvre en invité, puis on se connecte pour les points */
     if (!st.clos) return { cle: 'invite' };
@@ -165,12 +168,13 @@
       if (inf.cle === 'verrou') sous = `🔒 le ${j} déc.`;
       else if (inf.cle === 'invite') sous = Suivi.connecte() ? '⚠ hors ligne' : '👤 connecte-toi';
       else if (inf.cle === 'jour' || inf.cle === 'jourAnon') sous = '✨ Aujourd\'hui';
-      else if (inf.cle === 'encours') sous = '⏱ en cours';
+      else if (inf.cle === 'encours') sous = inf.l.rouverte ? '🔓 rouverte' : '⏱ en cours';
       else if (inf.cle === 'fait') sous = inf.l.ok ? `✔ ${fmtPts(inf.l.pts)} pt${inf.l.pts > 1 ? 's' : ''}` : '✘ 0 pt';
-      else if (inf.cle === 'ratt') sous = 'rattrapage';
+      else if (inf.cle === 'ratt') sous = 'rattrapage · dernier jour';
       else if (inf.cle === 'prof') sous = 'essai prof';
       else if (inf.loc && inf.loc.ok !== undefined) sous = inf.loc.ok ? '✔ entraînement' : '✘ entraînement';
       else if (inf.loc) sous = 'correction demain';
+      else if (inf.cle === 'ferme') sous = '📖 corrigée';
       else sous = 'entraînement';
       b.innerHTML = `<span class="av-num">${j}</span><span class="av-et">${'★'.repeat(ETOILES(j))}</span><span class="av-sous">${sous}</span>`;
       b.setAttribute('aria-label', `Case ${j} : ${sous}`);
@@ -190,7 +194,7 @@
       const m = ETAT.moi, ok = m.jours.filter((r) => r.ok).length;
       html = `🎄 <b>${fmtPts(m.total)} point${m.total > 1 ? 's' : ''}</b> · ${ok} case${ok > 1 ? 's' : ''} réussie${ok > 1 ? 's' : ''} sur ${m.jours.length} jouée${m.jours.length > 1 ? 's' : ''}.`;
     } else if (Suivi.connecte() && horsLigne) html = '⚠ Pas de connexion au serveur : les cases restent visibles, mais on ne peut pas jouer pour les points. Réessaie plus tard.';
-    else if (!st.clos) html = `👤 Pour ouvrir les cases, <b>connecte-toi avec ta carte</b>. <button type="button" class="av-lien" id="av-co">Me connecter</button>`;
+    else if (!st.clos) html = `👤 Pour jouer les cases, <b>connecte-toi avec ta carte</b>${st.fermees ? ' (sans carte : seulement les cases déjà corrigées, en entraînement)' : ''}. <button type="button" class="av-lien" id="av-co">Me connecter</button>`;
     else html = `👤 Tu n'es pas connecté : tu peux t'entraîner, mais pas gagner de points. <button type="button" class="av-lien" id="av-co">Me connecter</button>`;
     bd.innerHTML = html;
     const co = $('#av-co'); if (co) co.onclick = () => Suivi.ouvrir();
@@ -209,15 +213,17 @@
     const e = ETOILES(j), concours = ['jour', 'ratt', 'encours'].includes(inf.cle);
     const ov = calque();
     let texte;
-    if (inf.cle === 'encours') texte = 'Tu as déjà ouvert cette case : le chrono a continué. Reprends vite !';
+    if (inf.cle === 'encours' && inf.l.rouverte) texte = "Le prof a rouvert cette case pour toi. <b>Le chrono démarre dès que tu l'ouvres.</b> Une seule réponse compte (moitié des points si ce n'est pas le jour même).";
+    else if (inf.cle === 'encours') texte = 'Tu as déjà ouvert cette case : le chrono a continué. Reprends vite !';
     else if (concours) texte = `<b>Le chrono démarre dès que tu ouvres la case</b> et ne s'arrête pas si tu fermes la page. Une seule réponse compte pour les points${inf.cle === 'ratt' ? ' (rattrapage : moitié des points)' : ''}.`;
     else if (inf.cle === 'jourAnon') texte = 'Tu n\'es pas connecté : pas de points, et la correction de la case du jour s\'affichera <b>demain</b>.';
+    else if (inf.cle === 'ferme') texte = 'Cette case est fermée : sa réponse a été donnée en classe. Entraînement : pas de points.';
     else texte = 'Entraînement : pas de points, juste pour le plaisir de chercher.';
     ov.box.innerHTML = `<div class="av-intro">
       <div class="av-intro-num">${j}</div>
       <p class="av-intro-et">${'★'.repeat(e)} · ${Math.floor(DUREE[e] / 60)} min${DUREE[e] % 60 ? ' ' + (DUREE[e] % 60) + ' s' : ''}${concours ? ` · ${PTS[e]} points (+1 si tu es rapide)` : ''}</p>
       <p>${texte}</p>
-      <div class="av-row"><button type="button" class="av-btn av-sec" data-x>Plus tard</button><button type="button" class="av-btn" data-go>${inf.cle === 'encours' ? 'Reprendre' : 'Ouvrir la case'}</button></div></div>`;
+      <div class="av-row"><button type="button" class="av-btn av-sec" data-x>Plus tard</button><button type="button" class="av-btn" data-go>${inf.cle === 'encours' && !inf.l.rouverte ? 'Reprendre' : 'Ouvrir la case'}</button></div></div>`;
     ov.box.querySelector('[data-x]').onclick = ov.fermer;
     ov.box.querySelector('[data-go]').onclick = async (ev) => {
       ev.target.disabled = true;
