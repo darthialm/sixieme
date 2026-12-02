@@ -386,7 +386,7 @@
   }
   function modeProf() {
     const ov = calque();
-    ov.box.innerHTML = `<div class="av-intro"><h2>🔑 Mode prof</h2><p>Pour essayer toutes les cases avant leur date (rien n'est compté). Code prof du suivi (le même que pour Aura Rush) :</p>
+    ov.box.innerHTML = `<div class="av-intro"><h2>🔑 Mode prof</h2><p>Pour essayer toutes les cases avant leur date (rien n'est compté). Ton code prof du suivi :</p>
       <input type="password" class="av-pcode" autocomplete="current-password"><p class="av-ko av-perr"></p>
       <div class="av-row"><button type="button" class="av-btn av-sec" data-x>Annuler</button><button type="button" class="av-btn" data-go>Entrer</button></div>
       <p class="av-mut">Classement et résultats : <a href="https://aurarush.alwaysdata.net/suivi/" target="_blank" rel="noopener">espace prof du suivi</a> → 🎄 Calendrier de l'Avent.</p></div>`;

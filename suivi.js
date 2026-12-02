@@ -264,7 +264,7 @@
     const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const say = (html, cls) => { host.className = 'small ' + (cls || ''); host.innerHTML = html; };
     const askCode = (msg) => {
-      say(`${msg ? `<span class="ko-t">${esc2(msg)}</span><br>` : ''}<b>Code prof du suivi</b> (le même que pour Aura Rush) :
+      say(`${msg ? `<span class="ko-t">${esc2(msg)}</span><br>` : ''}<b>Code prof du suivi</b> :
         <input type="password" class="sv-pcode" autocomplete="current-password" style="width:10em"> <button type="button" class="mini sv-pgo">Envoyer</button>`);
       const i = host.querySelector('.sv-pcode'), go = async () => {
         try { const j = await call('prof_login', { code: i.value }); try { sessionStorage.setItem('suivi-ptoken', j.ptoken); } catch (e) { /* rien */ } send(); }
