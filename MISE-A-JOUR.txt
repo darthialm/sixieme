@@ -1,3 +1,17 @@
+MISE À JOUR 2026-12-03.2 : Triangles, les constructions C1 à C7 en 3 séances (au lieu de 4)
+
+À DÉPOSER : classeur.html, documents.bin (cours Triangles élève et prof refaits ; les pages élèves ne changent pas)
+
+- Séance 1 (S13) : C1, inchangée.
+- Séance 2 (S14) : C2 et C3, les 3 informations, puis le tri des familles, les définitions isocèle et équilatéral,
+  la vignette, C4 et C5 ; billet de sortie n°5 à la fin.
+- Séance 3 (S15) : la corde à 12 nœuds, le triangle rectangle, C6 et C7 (la carte est complète), puis les groupes
+  du billet n°5 (45 min).
+- L'ancienne séance « Le triangle rectangle » (S16) disparaît : le chapitre compte 6 séances + l'évaluation, les
+  dates suivantes avancent d'un créneau. La règle des 180° devient la séance 4, etc.
+
+=========================================================
+
 MISE À JOUR 2026-12-03.1 : Triangles, droites remarquables, sommet caché, corde à 13 nœuds
 
 À DÉPOSER : classeur.html
