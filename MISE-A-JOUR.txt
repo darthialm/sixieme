@@ -1,3 +1,24 @@
+MISE À JOUR 2026-12-03.1 : Triangles, droites remarquables, sommet caché, corde à 13 nœuds
+
+À DÉPOSER : classeur.html
+À FAIRE AVANT : remettre dans documents.bin pour-le-cloud/Cours_Triangles/Triangles_eleve.pdf et
+  Triangles_enseignant.pdf (refaits, PDF prof 271104 o), puis déposer documents.bin. Sans ça, le classeur ouvre l'ancien cours
+  (7 pages) et le bouton de la page 8 (droites remarquables) ne mène à rien.
+
+- S19 : nouvelle vignette « Les droites remarquables du triangle » (médiatrices, hauteurs, médianes : définition,
+  figure, point de concours ; trous = vocabulaire). Page 8 du PDF élève, 2 par feuille. Collée après la propriété
+  des médiatrices.
+- S17 : diapo à projeter « Le sommet caché » (figure, Â = 62°, B̂ = 71°, C hors de l'écran : combien mesure Ĉ ?),
+  dans l'étape du débat, qui passe de 10 à 20 min.
+- S16 : sur la diapo de la corde à 12 nœuds, lien vers la vidéo « la corde à 13 nœuds ».
+- Tout le chapitre suit le même cycle pour chaque notion : Recherche (diapo courte) → Bilan (une phrase à faire
+  dire) → Cours. Dans le classeur, la trace écrite montre « Recherche », « Bilan », puis « Cours : Définition +
+  exemple (PDF prof) » sans recopier le texte (survol = texte complet). Chaque définition / propriété du PDF prof
+  a maintenant son exemple. Diapos raccourcies (une question, peu de texte).
+- Source : Claude outputs/Cours_Triangles/gen.js (puis node gen.js, rendre.ps1, maj_classeur.py).
+
+=========================================================
+
 MISE À JOUR 2026-12-02.6 : PDF « Cahier Angles » lisibles sur tablette
 
 À DÉPOSER : documents.bin (déjà refait : il contient ces 8 PDF ET les billets de la mise à jour 2026-12-02.5)
