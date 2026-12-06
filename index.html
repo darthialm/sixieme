@@ -1218,7 +1218,7 @@
     <div class="hero">
       <p class="kicker">Chapitre 7</p>
       <h1>Les triangles</h1>
-      <p class="lead">Construire un triangle, les triangles particuliers, la règle des 180° et le cercle circonscrit.</p>
+      <p class="lead">Construire un triangle, les triangles particuliers, la règle des 180°, le cercle circonscrit, les hauteurs et les médianes.</p>
       <div class="hero-actions"><a class="btn primary" href="#/triangles/fiche">Lire la fiche</a><a class="btn" href="#/triangles/controle">Faire le contrôle blanc</a></div>
     </div>
     <h2 class="section-title">Ta progression</h2>
@@ -1303,6 +1303,25 @@
       </div>
       <a class="btn small-btn" href="#/triangles/cercle">S'entraîner →</a>
     </article>
+
+    <article class="card">
+      <h2><span class="badge">5</span> Les droites remarquables</h2>
+      <div class="fig-row" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end">
+        <div><p class="example"><b>Hauteur</b> issue de A</p><div class="fig-box" data-fig="t-dr-h"></div></div>
+        <div><p class="example"><b>Médiane</b> issue de A</p><div class="fig-box" data-fig="t-dr-m"></div></div>
+        <div><p class="example"><b>Médiatrice</b> de [BC]</p><div class="fig-box" data-fig="t-dr-mt"></div></div>
+      </div>
+      <h3>Pour ne pas les confondre</h3>
+      <table class="voc pos"><tr><th></th><th>un sommet</th><th>un milieu</th><th>un angle droit</th></tr>
+        <tr><th>hauteur</th><td>✓</td><td>✗</td><td>✓</td></tr>
+        <tr><th>médiane</th><td>✓</td><td>✓</td><td>✗</td></tr>
+        <tr><th>médiatrice</th><td>✗</td><td>✓</td><td>✓</td></tr></table>
+      <ul class="checklist">
+        <li><b>Tracer une hauteur :</b> l'équerre sur le côté, je glisse jusqu'au sommet.</li>
+        <li><b>Tracer une médiane :</b> je place le milieu du côté, je le relie au sommet.</li>
+      </ul>
+      <a class="btn small-btn" href="#/triangles/droites">S'entraîner →</a>
+    </article>
   </section>
 
   <section class="page" data-ch="triangles" data-p="vocabulaire" data-title="Vocabulaire">
@@ -1342,7 +1361,7 @@
 
   <section class="page" data-ch="triangles" data-p="angles" data-title="Règle des 180°">
     <h1>Les angles d'un triangle</h1>
-    <p class="lead">La somme des trois angles vaut 180°. Calcule un angle, puis trouve la nature du triangle. Compétence 5 de l'évaluation.</p>
+    <p class="lead">La somme des trois angles vaut 180°. Calcule un angle, puis trouve la nature du triangle. Compétence 6 de l'évaluation.</p>
     <h2 class="ex-title">Calculer un angle</h2>
     <div class="exercise" data-gen="t-180"></div>
     <h2 class="ex-title">Trouver la nature</h2>
@@ -1351,8 +1370,19 @@
 
   <section class="page" data-ch="triangles" data-p="cercle" data-title="Cercle circonscrit">
     <h1>Le cercle circonscrit</h1>
-    <p class="lead">Deux médiatrices suffisent pour trouver le centre. Compétence 6 de l'évaluation.</p>
+    <p class="lead">Deux médiatrices suffisent pour trouver le centre. Compétence 5 de l'évaluation.</p>
     <div class="exercise" data-gen="t-cercle"></div>
+  </section>
+
+  <section class="page" data-ch="triangles" data-p="droites" data-title="Hauteur, médiane, médiatrice">
+    <h1>Hauteur, médiane, médiatrice</h1>
+    <p class="lead">Un sommet ? un milieu ? un angle droit ? Compétence 7 de l'évaluation.</p>
+    <h2 class="ex-title">Quelle droite ?</h2>
+    <div class="exercise" data-gen="t-droites"></div>
+    <h2 class="ex-title">Tracer une hauteur</h2>
+    <div class="exercise" data-gen="t-hauteur"></div>
+    <h2 class="ex-title">Tracer une médiane</h2>
+    <div class="exercise" data-gen="t-mediane"></div>
   </section>
 
   <section class="page" data-ch="triangles" data-p="jeux" data-title="🎮 Trigone" data-game="1" data-game-name="Trigone" data-game-img="jeux-img/trigone.svg" data-game-desc="L'atelier des triangles : le triangle mystère (pose les bonnes questions, barre les plans) et la charpente (trois angles qui font un angle plat).">

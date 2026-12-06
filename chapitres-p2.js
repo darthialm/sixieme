@@ -1459,6 +1459,95 @@ function genTriCercle() {
   };
 }
 
+/* ---------- 10. Les droites remarquables : hauteur, médiane, médiatrice ---------- */
+// triangle de base [BC] horizontale, sommet A au-dessus (y < 0 à l'écran), pied de la hauteur dans [BC] et loin du milieu :
+// la hauteur, la médiane et la médiatrice issues de A / de [BC] sont bien distinctes (figures vraies, jamais « à l'œil »)
+function triDR(k = 1) {
+  for (;;) {
+    const w = rand(45, 62) / 10, h = rand(28, 42) / 10, x = rand(6, 56) / 10;
+    if (Math.abs(x - w / 2) < 0.9 || x > w - 0.6) continue;
+    return { B: { x: 0, y: 0 }, C: { x: w * k, y: 0 }, A: { x: x * k, y: -h * k } };
+  }
+}
+const allonge = (P, Q, a, b) => [G.add(P, G.mul(G.sub(Q, P), -a)), G.add(Q, G.mul(G.sub(Q, P), b))];
+const DR_NOM = (k, nA, nB, nC) => [`la hauteur issue de ${nA}`, `la médiane issue de ${nA}`, `la médiatrice de [${nB}${nC}]`][k];
+/** figure codée d'une droite remarquable (k : 0 hauteur, 1 médiane, 2 médiatrice), tournée de rot degrés */
+function figDR(k, names, rot = 0, cls = 'f-red') {
+  let { A, B, C } = triDR();
+  let items;
+  const R = (pt) => G.rot(pt, rot);
+  ({ A, B, C } = { A: R(A), B: R(B), C: R(C) });
+  const I2 = G.mid(B, C), u = G.norm(G.sub(C, B)), H2 = G.add(B, G.mul(u, G.dot(G.sub(A, B), u)));
+  if (k === 0) { const [p, q] = allonge(A, H2, 0.15, 0.25); items = [F2.seg(p, q, cls), F2.right(H2, G.sub(C, H2), G.sub(A, H2), 0.3)]; }
+  if (k === 1) { const [p, q] = allonge(A, I2, 0.15, 0.25); items = [F2.seg(p, q, cls), tick(B, I2), tick(I2, C)]; }
+  if (k === 2) { const n = G.perp(u), s = G.dot(G.sub(A, I2), n) > 0 ? 1 : -1, T = G.add(I2, G.mul(n, s * 3.6)), q = G.add(I2, G.mul(n, -s * 0.8)); items = [F2.seg(T, q, cls), F2.right(I2, G.sub(C, I2), G.sub(T, I2), 0.3), tick(B, I2), tick(I2, C)]; }
+  return triFig({ [names[0]]: A, [names[1]]: B, [names[2]]: C }, items);
+}
+function genTriDroites() {
+  const ns = pickNames3(), [nA, nB, nC] = ns;
+  const k = rand(0, 2), good = DR_NOM(k, nA, nB, nC);
+  if (Math.random() < 0.3) {
+    const v = rand(0, 2);
+    const q = ['La droite qui passe par un sommet et qui est perpendiculaire au côté opposé, c\'est…', 'La droite qui passe par un sommet et par le milieu du côté opposé, c\'est…', 'La droite perpendiculaire à un côté en son milieu, c\'est…'][v];
+    const o = mcq(`<p class="statement">${q}</p>`, ['une hauteur', 'une médiane', 'une médiatrice', 'un côté'], v, ['Sommet + angle droit : <b>hauteur</b>.', 'Sommet + milieu : <b>médiane</b>.', 'Milieu + angle droit : <b>médiatrice</b>.'][v]);
+    return withHints(o, [`Relis la partie 5 « Les droites remarquables » dans ${ficheLink('triangles')}.`, 'Outil : un sommet ? un milieu ? un angle droit ?']);
+  }
+  const opts = [good, ...shuffle([0, 1, 2].filter((x) => x !== k).map((x) => DR_NOM(x, nA, nB, nC)).concat([`la hauteur issue de ${nB}`])).slice(0, 3)];
+  const expl = ['un sommet et un angle droit', 'un sommet et un milieu', 'un milieu et un angle droit'][k];
+  const o = mcq(`<p class="statement">Que représente la droite rouge pour le triangle ${ns.join('')} ? Lis le codage.</p>${figDR(k, ns, rand(-25, 25))}`, opts, 0, `Le codage montre ${expl} : c'est <b>${good}</b>.`);
+  return withHints(o, [`Relis le tableau « Pour ne pas les confondre » dans ${ficheLink('triangles')}.`, 'Outil : un sommet ? un milieu ? un angle droit ?']);
+}
+/** triangle posé sur la feuille de construction (16 × 11) */
+function triPlanche() {
+  const { A, B, C } = triDR(1.25), rot = rand(-20, 20), c = { x: 8, y: 7.2 };
+  const m = G.mid(B, C), P = [A, B, C].map((p) => G.add(c, G.rot(G.sub(p, m), rot)));
+  return { A: P[0], B: P[1], C: P[2] };
+}
+function genTriHauteur() {
+  const ns = pickNames3(), [nA, nB, nC] = ns, { A, B, C } = triPlanche(), u = G.norm(G.sub(C, B)), I = G.mid(B, C);
+  const L0 = (Lx) => distToLine(Lx, A) <= 0.12, good = (Lx) => L0(Lx) && isPerp(Lx.d, u);
+  return {
+    hints: [`Relis « Tracer une hauteur » dans ${ficheLink('triangles')}.`, `Outil : Équerre → clique sur [${nB}${nC}], puis sur ${nA}.`],
+    remediate(r) {
+      const l = r._board.linears(); if (!l.length || l.some(good)) return null;
+      if (l.some((Lx) => L0(Lx) && distToLine(Lx, I) <= 0.15)) return `Ta droite passe par le milieu de [${nB}${nC}] : c'est la <b>médiane</b>. La hauteur fait un <b>angle droit</b> avec [${nB}${nC}].`;
+      if (l.some(L0)) return `Elle passe bien par ${nA}, mais elle ne fait pas un angle droit avec [${nB}${nC}]. Prends l'équerre.`;
+      if (l.some((Lx) => isPerp(Lx.d, u))) return `Angle droit : oui. Mais elle doit passer par le sommet ${nA}.`;
+      return null;
+    },
+    q: `<p class="statement">Trace la <b>hauteur issue de ${nA}</b> du triangle ${ns.join('')}.</p><div class="board"></div>`,
+    mount(r) { r._board = createBoard(r.querySelector('.board'), { tool: 'perp', names: [], given: { points: [{ name: nA, ...A }, { name: nB, ...B }, { name: nC, ...C }], segs: [[nA, nB], [nB, nC], [nC, nA]] } }); },
+    check(r) {
+      const l = r._board.linears();
+      if (!l.length) return r._board.drawnCount() ? { retry: true, msg: 'Trace une droite (Équerre ou Droite).' } : null;
+      const ok = l.some(good);
+      return { ok, msg: ok ? `Ta droite passe par ${nA} et fait un angle droit avec [${nB}${nC}] : c'est la hauteur issue de ${nA}.` : `La hauteur issue de ${nA} passe par ${nA} et fait un angle droit avec [${nB}${nC}]. Équerre : clique sur [${nB}${nC}], puis sur ${nA}.` };
+    },
+  };
+}
+function genTriMediane() {
+  const ns = pickNames3(), [nA, nB, nC] = ns, { A, B, C } = triPlanche(), u = G.norm(G.sub(C, B)), I = G.mid(B, C);
+  const nI = ['I', 'J', 'K', 'M'].find((x) => !ns.includes(x));
+  const L0 = (Lx) => distToLine(Lx, A) <= 0.12, good = (Lx) => L0(Lx) && distToLine(Lx, I) <= 0.15;
+  return {
+    hints: [`Relis « Tracer une médiane » dans ${ficheLink('triangles')}.`, `Outil : Règle pour mesurer [${nB}${nC}], Point pour placer son milieu ${nI}, puis Droite par ${nA} et ${nI}.`],
+    remediate(r) {
+      const l = r._board.linears(); if (!l.length || l.some(good)) return null;
+      if (l.some((Lx) => L0(Lx) && isPerp(Lx.d, u))) return `Ta droite fait un angle droit avec [${nB}${nC}] : c'est la <b>hauteur</b>. La médiane passe par le <b>milieu</b> de [${nB}${nC}].`;
+      if (l.some(L0)) return `Elle passe bien par ${nA}. Passe-t-elle par le milieu de [${nB}${nC}] ? Mesure [${nB}${nC}] et place son milieu.`;
+      return null;
+    },
+    q: `<p class="statement">Trace la <b>médiane issue de ${nA}</b> du triangle ${ns.join('')}.</p><div class="board"></div>`,
+    mount(r) { r._board = createBoard(r.querySelector('.board'), { tool: 'seg', names: [nI], given: { points: [{ name: nA, ...A }, { name: nB, ...B }, { name: nC, ...C }], segs: [[nA, nB], [nB, nC], [nC, nA]] } }); },
+    check(r) {
+      const l = r._board.linears();
+      if (!l.length) return r._board.drawnCount() ? { retry: true, msg: `Il manque la droite : trace la droite (${nA}${nI}) (outil Droite).` } : null;
+      const ok = l.some(good);
+      return { ok, msg: ok ? `Ta droite passe par ${nA} et par le milieu de [${nB}${nC}] : c'est la médiane issue de ${nA}.` : `La médiane issue de ${nA} passe par ${nA} et par le milieu de [${nB}${nC}] (${cm(G.dist(B, C) / 2)} de ${nB}).` };
+    },
+  };
+}
+
 /* =========================================================
    Registre et chapitres
    ========================================================= */
@@ -1490,11 +1579,14 @@ Object.assign(GENS, {
   't-180': { ch: 'triangles', f: genTri180, label: 'La règle des 180°' },
   't-natang': { ch: 'triangles', f: genTriNatAng, label: 'Nature d\'un triangle par ses angles' },
   't-cercle': { ch: 'triangles', f: genTriCercle, label: 'Le cercle circonscrit', slow: true },
+  't-droites': { ch: 'triangles', f: genTriDroites, label: 'Reconnaître hauteur, médiane, médiatrice' },
+  't-hauteur': { ch: 'triangles', f: genTriHauteur, label: 'Tracer une hauteur', slow: true },
+  't-mediane': { ch: 'triangles', f: genTriMediane, label: 'Tracer une médiane', slow: true },
 });
 CHAPTERS.push(
   { id: 'operations', num: 5, title: 'Additionner, soustraire, multiplier', symbol: '×', desc: 'Vocabulaire, règles de calcul avec parenthèses, opérations posées avec des décimaux, problèmes.' },
   { id: 'angles', num: 6, title: 'Les angles', symbol: '∠', desc: 'Nommer, mesurer et construire un angle, relations entre angles, bissectrice.' },
-  { id: 'triangles', num: 7, title: 'Les triangles', symbol: '△', desc: 'Construire un triangle, triangles particuliers, règle des 180°, cercle circonscrit.' },
+  { id: 'triangles', num: 7, title: 'Les triangles', symbol: '△', desc: 'Construire un triangle, triangles particuliers, règle des 180°, cercle circonscrit, hauteurs, médianes, médiatrices.' },
 );
 
 /* =========================================================
@@ -1552,6 +1644,7 @@ function renderP2Fiches() {
   { const E = { x: 0, y: 0 }, F = { x: 4.5, y: 0 }, Gp = apex(E, F, 4.5, 4.5); set('t-equi', triFig({ E, F, G: Gp }, [tick(E, F), tick(F, Gp), tick(Gp, E)])); }
   { const A = { x: 0, y: 0 }, B = { x: 5, y: 0 }, C = { x: 0, y: -3 }; set('t-rect', triFig({ A, B, C }, [F2.right(A, G.sub(B, A), G.sub(C, A), 0.35), F2.text(G.add(G.mid(B, C), { x: 0.9, y: -0.45 }), 'hypoténuse', 'f-len')])); }
   { const A = { x: 0, y: 0 }, B = { x: 6, y: 0 }, C = interLL({ P: A, d: polar(55), t0: 0, t1: 50 }, { P: B, d: polar(110), t0: 0, t1: 50 })[0]; set('t-180', triFig({ A, B, C }, [arcMark(A, G.sub(B, A), G.sub(C, A), 0.7, 'f-arcm f-arc-red'), arcMark(B, G.sub(A, B), G.sub(C, B), 0.7, 'f-arcm f-arc-blue'), arcMark(C, G.sub(A, C), G.sub(B, C), 0.6, 'f-arcm f-arc-green'), arcLabel(A, G.sub(B, A), G.sub(C, A), '55°', 1.2), arcLabel(B, G.sub(A, B), G.sub(C, B), '70°', 1.2), arcLabel(C, G.sub(A, C), G.sub(B, C), '?', 1.0)])); }
+  set('t-dr-h', figDR(0, ['A', 'B', 'C'], 0)); set('t-dr-m', figDR(1, ['A', 'B', 'C'], 0)); set('t-dr-mt', figDR(2, ['A', 'B', 'C'], 0));
   if (box('t-anim-cercle')) makePlayer(box('t-anim-cercle'), sceneCirc(['A', 'B', 'C'], polar(205, 3), polar(330, 3), polar(85, 3)), { atEnd: true });
 }
 document.addEventListener('DOMContentLoaded', () => {

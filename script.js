@@ -4584,7 +4584,7 @@ const CTL_T = {
   'e-lire': 2, 'e-placer': 2, 'e-comparer': 1.5, 'e-ranger': 3, 'e-intercaler': 2, 'e-encadrer': 2, 'e-arrondir': 2,
   'o-voc': 1.5, 'o-gauche': 1.5, 'o-par': 1.5, 'o-par2': 2, 'o-add': 3, 'o-mul': 4, 'o-pb': 4, 'o-pa': 3, 'o-ps': 3, 'o-pm': 4,
   'a-nom': 1.5, 'a-nature': 1, 'a-mesure': 2, 'a-construire': 4, 'a-calcul': 2.5, 'a-reco': 1.5, 'a-biss': 5,
-  't-voc': 1.5, 't-nature': 1.5, 't-3cotes': 6, 't-angles': 6, 't-iso': 6, 't-rect': 6, 't-180': 2, 't-natang': 2, 't-cercle': 7,
+  't-voc': 1.5, 't-nature': 1.5, 't-3cotes': 6, 't-angles': 6, 't-iso': 6, 't-rect': 6, 't-180': 2, 't-natang': 2, 't-cercle': 7, 't-droites': 1.5, 't-hauteur': 4, 't-mediane': 5,
 };
 const ctlT = (k) => GENS[k]?.t ?? CTL_T[k] ?? (GENS[k]?.slow ? 6 : 2);
 const HARD_X = 1.5;
@@ -4616,6 +4616,7 @@ const CTL_COMPS = [
   ['Vocabulaire et triangles particuliers', ['t-voc', 't-nature']],
   ['Les angles d\'un triangle', ['t-180', 't-natang']],
   ['Construire un triangle', ['t-3cotes', 't-angles', 't-iso', 't-rect', 't-cercle']],
+  ['Hauteur, médiane, médiatrice', ['t-droites', 't-hauteur', 't-mediane']],
 ];
 const CTL_MAXN = 9; // questions par compétence (un seul chiffre dans le lien du QR code)
 const ctlSubs = (k) => String(k || '').split('~').filter((s) => GENS[s]);

@@ -1,3 +1,29 @@
+MISE À JOUR 2026-12-06.5 : Triangles, objectifs de séance, billets pour chaque compétence, droites remarquables
+
+À DÉPOSER : classeur.html, documents.bin, index.html, script.js, chapitres-p2.js
+
+- Classeur : chaque séance a son objectif (🎯 sur la carte de la séance et du cours, et « Objectif : … » dans le
+  contenu École Directe).
+- Billets de sortie : chaque compétence de l'évaluation Triangles est vérifiée au moins une fois avant l'évaluation.
+  n°8 (fin de S13) construire avec les 3 côtés ; n°5 (S14) refait : un côté et deux angles ; n°9 (fin de S15)
+  nature, hypoténuse, triangle isocèle ; n°6 (S17) inchangé ; n°10 (fin de S19) cercle circonscrit et droites
+  remarquables. 4 versions chacun, corrigé en rouge en vraie grandeur, récapitulatif en dernière page du corrigé.
+  Les billets 8, 9 et 10 n'ont pas de parcours (onglet Groupes : « sans parcours ») : les groupes servent aux
+  questions flash et à la remédiation. Dans le chapitre, les billets sont numérotés 1 à 5 dans l'ordre des séances.
+- S19 n'a plus de séance dehors : cercle circonscrit (les trois villages sur la vignette), puis hauteurs et médianes :
+  recherche « deux droites depuis C », vignettes « Les droites remarquables », « Tracer les droites remarquables »
+  (méthodes en quelques mots + tableau ✓/✗ « Pour ne pas les confondre ») et « À toi : quelle droite ? » (page 9 du
+  PDF élève), billet n°10.
+- Évaluation Triangles : compétence 7 « Je reconnais et je trace une hauteur, une médiane, une médiatrice »
+  (exercice 7 en bas de la page 2 : nommer trois droites codées, tracer hauteur et médiane issues de R).
+- Site élève : fiche Triangles partie 5 « Les droites remarquables », nouvelle page « Hauteur, médiane, médiatrice »
+  (quelle droite ?, tracer une hauteur à l'équerre, tracer une médiane), nouvelle compétence pour les contrôles
+  papier. Numéros de compétence corrigés sur les pages « Règle des 180° » (6) et « Cercle circonscrit » (5).
+- Sources : Claude outputs/Cours_Triangles (gen.js → rendre.ps1 ; billets.js et eval7.js → rendre_billets.ps1, puis
+  assembler.py) ; PDF dans pour-le-cloud/Triangles.
+
+=========================================================
+
 MISE À JOUR 2026-12-06.4 : retravail et rattrapage par classe
 
 À FAIRE AVANT : envoyer le serveur du suivi (dossier suivi) :
