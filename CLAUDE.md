@@ -70,6 +70,14 @@ qui gardent leurs numéros (une copie peut n'avoir que C2 et C4). La ligne à co
 `3WA-02 C3=MS(1)`. Le reste de la correction est identique. Voir `../suivi/GUIDE.md` (« Compétences, retravail et
 rattrapage »).
 
+## Mettre en ligne
+
+Les deux dossiers `site 6eme` et `site 5eme` sont reliés à leur dépôt GitHub (`darthialm/sixieme`, `darthialm/cinquieme`,
+publiés par GitHub Pages). Mettre en ligne = `git pull` (le bouton « Mettre les résultats en ligne » écrit directement
+dans le dépôt), puis `git add` des seuls fichiers du travail fait, `git commit`, `git push`. Regarder `git status` avant :
+ne pas envoyer les fichiers d'un autre travail en cours. Ajouter une entrée en tête de `MISE-A-JOUR.txt`. Vérifier
+ensuite sur darthialm.github.io (1 à 2 minutes).
+
 ## Jeux (solo + duel sur tablette)
 
 - `jeux-commun/moteur.js` et `moteur.css` (questions, pavés, écran coupé gauche/droite, `Moteur.match` pour les duels au
