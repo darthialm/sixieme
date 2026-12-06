@@ -8,10 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
-  <meta name="site-version" content="2026-11-30.7">
+  <meta name="site-version" content="2026-12-06.3">
   <link rel="stylesheet" href="style.css?v=2026-12-01.3">
   <link rel="stylesheet" href="noel.css?v=2026-11-29.4">
   <link rel="stylesheet" href="chapitres-p2.css?v=2026-11-30.5">
+  <link rel="stylesheet" href="competences.css?v=2026-12-06.2">
 </head>
 <body>
 
@@ -36,6 +37,7 @@
       <h1>Quel chapitre veux-tu réviser ?</h1>
     </div>
     <div id="auto-card"></div>
+    <div id="comp-card"></div>
     <div class="chapters" id="chapters"></div>
     <p class="small muted">Ta progression est enregistrée uniquement sur cet appareil.
       <button type="button" id="reset" class="linkbtn">Tout remettre à zéro</button></p>
@@ -199,6 +201,12 @@
   <!-- ===================================================== -->
   <!-- AUTOMATISMES DU JOUR                                   -->
   <!-- ===================================================== -->
+  <section class="page" data-ch="_" data-p="competences">
+    <div class="hero"><p class="kicker">Mon espace</p><h1>Mes compétences</h1>
+      <p class="lead">Ce que tu as réussi à tes contrôles, ce qu'il te reste à retravailler, et ton bilan du trimestre.</p></div>
+    <div class="cp-host"></div>
+  </section>
+
   <section class="page" data-ch="_" data-p="retour">
     <div class="retour"></div>
   </section>
@@ -1381,11 +1389,12 @@
 
 <script src="qrcode.js?v=2026-11-16.3"></script>
 <!-- Suivi des élèves (compte avec code personnel) : avant script.js, qui lit la progression -->
-<script src="suivi.js?v=2026-11-29.2"></script>
+<script src="suivi.js?v=2026-12-06.3"></script>
 <script>Suivi.init({ niveau: '6', prof: '#/prof', keys: ['revisions6e-v1'], merge: { 'revisions6e-v1': Suivi.fusionRevisions } }); Suivi.bouton(document.getElementById('suivi-btn'));</script>
-<script src="script.js?v=2026-12-01.3"></script>
+<script src="script.js?v=2026-12-06.3"></script>
+<script src="competences.js?v=2026-12-06.3"></script>
 <script>document.write('<script src="ouverture.js?t=' + Date.now() + '"><\/script>');</script>
-<script src="chapitres-p2.js?v=2026-12-01.3"></script>
+<script src="chapitres-p2.js?v=2026-12-06.2"></script>
 <script src="questions-difficiles.js?v=2026-11-30.3"></script>
 <script src="poser.js?v=2026-11-16.3"></script>
 <script src="jeux.js?v=2026-11-25.2"></script>

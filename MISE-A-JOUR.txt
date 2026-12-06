@@ -1,3 +1,37 @@
+MISE À JOUR 2026-12-06.2 : contrôles papier, plus deux fois le même exercice sur une copie
+
+À DÉPOSER : index.html, script.js, chapitres-p2.js
+
+- Nouveaux contrôles (et nouvelles feuilles de rattrapage) : deux questions du même type sur une copie n'ont plus le
+  même énoncé ni la même bonne réponse. Angles : complémentaires / supplémentaires / opposés par le sommet / angle plat
+  pour « Calculer », un angle aigu et un angle obtus pour « Mesurer », des figures différentes pour « Nommer ».
+  Essai sur 300 copies d'Angles (3 ou 4 questions par compétence) : avant, la moitié des copies avait un doublon ; maintenant aucune.
+- Une 3e question « Mesurer un angle » dans la même compétence ressemblera forcément aux deux autres : en mettre 2 au plus.
+- Les contrôles déjà créés ne changent pas (mêmes sujets, mêmes QR, mêmes corrigés).
+
+=========================================================
+
+MISE À JOUR 2026-12-06.1 : Mes compétences, retravail validé et feuilles de rattrapage
+
+À FAIRE AVANT : envoyer le serveur du suivi (dossier suivi : powershell -ExecutionPolicy Bypass -File .\envoyer.ps1).
+À DÉPOSER : index.html, script.js, suivi.js, competences.js, competences.css (nouveaux : competences.js et .css).
+  Le site de 5e a aussi un suivi.js mis à jour (même fichier) : à déposer quand tu veux, rien ne change pour les élèves.
+APRÈS : 1) évaluations d'École Directe depuis la rentrée → suivi : dans le projet API,
+  node --env-file=.env scripts/competences-ed-suivi.ts --envoyer   (code prof du suivi demandé).
+  2) contrôles du site : Espace professeur → Résultats → « 📊 Envoyer au suivi » pour BMG, CT5, JE0 (Opérations) et CS0
+  (Angles), puis les autres Angles une fois corrigés. 3) « 🔁 Retravail et rattrapage » : régler les fins de trimestre.
+
+- Élève connecté : lien « 📊 Mes compétences » en haut, et rappel sur l'accueil. La page montre ce qu'il doit
+  retravailler (bouton vers les bons exercices, 5 pastilles de progression), ce qui est prêt pour le rattrapage, un
+  graphique araignée par trimestre (une branche par chapitre, détail des compétences en touchant le chapitre) et tous ses contrôles.
+- Retravail validé : 4 justes du premier coup, sans indice, sur 5 questions à la suite, après le contrôle.
+- « Mon contrôle » (QR de la copie) demande maintenant de se connecter, pour que le retravail soit compté.
+- Espace professeur → Résultats → « 🔁 Retravail et rattrapage » : tableau par élève (✓ ◐ ✗ ↻, 🟡 = le savait avant
+  le contrôle) et « 🖨️ Créer la feuille de rattrapage » : seulement les élèves au retravail validé, chacun avec ses
+  compétences. Elle se corrige comme un contrôle ; niveau du rattrapage plafonné à MS, le meilleur des deux est gardé.
+
+=========================================================
+
 MISE À JOUR 2026-12-03.2 : Triangles, les constructions C1 à C7 en 3 séances (au lieu de 4)
 
 À DÉPOSER : classeur.html, documents.bin (cours Triangles élève et prof refaits ; les pages élèves ne changent pas)

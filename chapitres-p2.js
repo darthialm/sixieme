@@ -564,9 +564,9 @@ function genAngNom() {
     const fig = figure({ [ns[0]]: P[0], [ns[1]]: P[1], [ns[2]]: P[2] }, items, { marks: { [ns[0]]: 'none', [ns[1]]: 'none', [ns[2]]: 'none' } });
     const good1 = ns[j] + ns[i] + ns[k], good2 = ns[k] + ns[i] + ns[j];
     const items2 = shuffle([{ html: angN(good1), ok: true }, { html: angN(good2), ok: true }, { html: angN(ns[i] + ns[j] + ns[k]), ok: false, kind: 'debut' }, { html: angN(ns[j] + ns[k] + ns[i]), ok: false, kind: 'fin' }]);
-    return withHints(multiQ(`<p>Coche <b>tous</b> les noms possibles de l'angle marqué en rouge.</p>${fig}`, items2,
+    return Object.assign(withHints(multiQ(`<p>Coche <b>tous</b> les noms possibles de l'angle marqué en rouge.</p>${fig}`, items2,
       `Le sommet de l'angle rouge est ${ns[i]} : il s'écrit au milieu. L'angle se nomme ${angN(good1)} ou ${angN(good2)}.`,
-      () => `Le sommet de l'angle rouge est <b>${ns[i]}</b> : sa lettre doit être <b>au milieu</b> du nom.`), hints);
+      () => `Le sommet de l'angle rouge est <b>${ns[i]}</b> : sa lettre doit être <b>au milieu</b> du nom.`), hints), { _forme: 'triangle' });
   }
   const V = { x: 0, y: 0 }, a1 = rand(-15, 15);
   const mk = (pts, items, marks, dirs) => figure(pts, items, { marks, extra: dirs.map((d) => G.mul(d, 4)).concat([{ x: -1, y: 1 }]), pad: 0.7, center: G.mul(G.norm(dirs.reduce((p, d) => G.add(p, d), { x: 0, y: 0 })), 2) });
@@ -577,9 +577,9 @@ function genAngNom() {
     const fig = mk({ [nV]: V, [P1]: G.mul(u, 1.8), [P2]: G.mul(u, 3.3), [Q]: G.mul(w, 2.8) }, [F2.seg(V, G.mul(u, 4)), F2.seg(V, G.mul(w, 4)), arcMark(V, u, w, 0.75, 'f-arcm f-arc-red')],
       { [nV]: 'none', [P1]: { dash: u }, [P2]: { dash: u }, [Q]: { dash: w } }, [u, w]);
     const items2 = shuffle([{ html: angN(P1 + nV + Q), ok: true }, { html: angN(Q + nV + P2), ok: true }, { html: angN(nV + P1 + Q), ok: false, why: 'le sommet doit être au milieu du nom.' }, { html: angN(P1 + Q + nV), ok: false, why: `le sommet de l'angle rouge est ${nV}.` }]);
-    return withHints(multiQ(`<p>Coche <b>tous</b> les noms possibles de l'angle marqué en rouge.</p>${fig}`, items2,
+    return Object.assign(withHints(multiQ(`<p>Coche <b>tous</b> les noms possibles de l'angle marqué en rouge.</p>${fig}`, items2,
       `Le sommet est ${nV}. ${P1} et ${P2} sont sur le même côté : ${angN(P1 + nV + Q)} et ${angN(P2 + nV + Q)} ont la même mesure, ce sont deux noms de l'angle rouge.`,
-      (_k, it) => `${it.html} : ${it.why}`), hints);
+      (_k, it) => `${it.html} : ${it.why}`), hints), { _forme: 'meme-cote' });
   }
   // trois angles de même sommet : lequel est le bleu ?
   const [nO, A, B, C] = [ns[1], ns[0], pick(['D', 'E', 'G', 'H'].filter((x) => !ns.includes(x))), ns[2]];
@@ -775,6 +775,7 @@ function mesurePapier(m, L = 4.5) {
   return {
     q: `<p>Mesure l'angle ${nm} avec ton rapporteur.</p>${fig}<p class="big">${nm} = ${inp('num', 'Mesure')} °</p>`,
     hints: [`Relis les 4 étapes « Utiliser le rapporteur » dans ${ficheLink('angles')}.`],
+    _forme: NATS[natOf(m)], // deux angles à mesurer sur une copie : un aigu et un obtus
     check(r) { const x = val(r); if (!x) return null; const ok = Math.abs(x.value - m) <= 2; markInput(r, 0, ok); return { ok, msg: `L'angle ${nm} mesure <b>${deg(m)}</b> (on accepte à 2° près). Il est ${NATS[natOf(m)]}.` }; },
   };
 }
@@ -887,6 +888,9 @@ function crossFig(names, a0, x, askI) {
 }
 function genAngCalcul() {
   const v = rand(0, 3);
+  return Object.assign(angCalculV(v), { _forme: ['comp', 'supp', 'opp', 'plat'][v] }); // ce qui distingue deux questions (contrôle papier)
+}
+function angCalculV(v) {
   if (v <= 1) {
     const comp = v === 0, tot = comp ? 90 : 180, x = comp ? rand(12, 78) : rand(25, 155);
     return {

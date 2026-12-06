@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-11-30.7';
+const SITE_VERSION = '2026-12-06.3';
 
 /* =========================================================
    Outils
@@ -4294,6 +4294,9 @@ function route() {
   if (h === 'jeux') { renderGamesHub(); special('salle-jeux', '', 'Jeux'); return; }
   const hors = h.startsWith('jeux/') && document.querySelector(`.page[data-ch="_"][data-game][data-p="${CSS.escape(h.slice(5))}"]`);
   if (hors) { special(hors.dataset.p, '', hors.dataset.gameName); return; }
+  if (h === 'competences') { window.Competences?.page(); special('competences', '', 'Mes compétences'); return; }
+  // « Mon contrôle » : l'élève doit être connecté au suivi (sinon son retravail ne compte pas)
+  if ((h.startsWith('r/') || h === 'm' || h.startsWith('m/')) && window.Competences?.bloqueMonControle()) { retourSpec = null; special('retour', '', 'Mon contrôle'); return; }
   if (h.startsWith('r/')) { const ch = routeRetour(h.slice(2)); special('retour', ch, 'Mon contrôle'); return; }
   if (h === 'm' || h.startsWith('m/')) { routeMonCtl(decodeURIComponent(h.slice(2))); special('retour', '', 'Mon contrôle'); return; }
   if (h === 'accueil') h = '';
@@ -4318,7 +4321,7 @@ function route() {
     setChrome('', page);
     document.title = 'Révisions 6e — Mathématiques';
   }
-  if (!ch) { renderChapters(); renderAutoCard(); }
+  if (!ch) { renderChapters(); renderAutoCard(); window.Competences?.carteAccueil(); }
   else if (p === 'accueil') renderChapterHome(ch);
   else if (page.dataset.gameList) renderChapterGames(ch, page);
   else if (p === 'erreurs') WEAK_CTL[ch]?.renew();
@@ -4402,6 +4405,13 @@ const TRAIN_RULES = {
 };
 const TRAIN_NAMES = /^(?:[A-Z]{1,3}|Léa|Tom|Inès|Noah|Jade|Yanis|Emma|Lucas|Noa|Sacha|Camille|Alix)$/;
 const trainNorm = (s) => s.replace(/\d+(?:[,. ]\d+)*/g, '#').replace(/\p{L}+/gu, (w) => (TRAIN_NAMES.test(w) ? 'X' : w)).toLowerCase();
+/** Ce qui distingue deux questions d'un même type : [forme de l'énoncé, bonne réponse d'un QCM ('' sinon)] */
+function qSig(k, o) {
+  const R = TRAIN_RULES[k] || {}, text = plain(o.q), stem = plain(o.q.replace(/<div class="choices[\s\S]*$/, ''));
+  return [`s:${R.key ? R.key(text) : trainNorm(stem)}|${o._forme || ''}`, o._opts && o._correct !== undefined ? `a:${trainNorm(plain(o._opts[o._correct]))}` : ''];
+}
+/** Note d'une question face à celles déjà vues : bonne réponse nouvelle +2, forme nouvelle +1 (et le maximum possible) */
+const qSigScore = (sig, seen) => [(sig[1] && !seen.has(sig[1]) ? 2 : 0) + (seen.has(sig[0]) ? 0 : 1), sig[1] ? 3 : 1];
 const trainLen = (k) => (GENS[k].slow ? TRAIN_SLOW : TRAIN_EASY + (GENS[k].hard ? TRAIN_HARD : 0));
 /** Tire les questions d'une série : à chaque fois, celle qui apporte une bonne réponse ou une forme de question pas encore vue */
 function trainDraw(k) {
@@ -4415,10 +4425,7 @@ function trainDraw(k) {
       if (R.out?.test(text)) continue;
       // série de tracés : l'élève doit surtout tracer ; une seule question à choix, sauf règle contraire
       if (G0.slow && !o.q.includes('class="board"') && !o.inCol && qcm >= (R.qcm ?? 1)) continue;
-      const stem = plain(o.q.replace(/<div class="choices[\s\S]*$/, ''));
-      const shape = `s:${R.key ? R.key(text) : trainNorm(stem)}|${o._forme || ''}`;
-      const answer = o._opts && o._correct !== undefined ? `a:${trainNorm(plain(o._opts[o._correct]))}` : '';
-      const score = (answer && !seen.has(answer) ? 2 : 0) + (seen.has(shape) ? 0 : 1);
+      const [shape, answer] = qSig(k, o), [score] = qSigScore([shape, answer], seen);
       if (score > bestScore) { best = o; bestScore = score; bestKeys = [shape, answer]; }
       if (!seen.size) break; // première question : pas de choix à faire (le site en prépare une par exercice à l'ouverture)
     }
@@ -4672,7 +4679,7 @@ function ctlPlan(c) {
 function ctlVer(plan, keys, ver) {
   return {
     // la version aménagée garde au moins une question de chaque type
-    n: plan.n.map((x, i) => (ver !== 'a' || ctlSlowK(keys[i]) ? x : Math.max(ctlMinN(keys[i]), plan.a ? plan.a[i] : x - 1))),
+    n: plan.n.map((x, i) => (!x || ver !== 'a' || ctlSlowK(keys[i]) ? x : Math.max(ctlMinN(keys[i]), plan.a ? plan.a[i] : x - 1))),
     h: plan.h.map((x, i) => (ver === 'a' || !ctlSubs(keys[i]).some((s) => GENS[s].hard) ? 0 : Math.min(x, plan.n[i]))),
   };
 }
@@ -4681,6 +4688,16 @@ const ctlMinutes = (keys, p) => keys.reduce((s, k, i) => {
   for (let m = 0; m < p.n[i]; m++) s += ctlT(ctlSubAt(k, m)) * (hs.has(m) ? HARD_X : 1);
   return s;
 }, 0);
+/** Plan d'une copie. Feuille de rattrapage (c.rt) : chaque élève n'a que ses compétences (c.rt.m[n] = leurs numéros),
+    les autres ont 0 question ; les numéros C1, C2… restent ceux du contrôle. */
+function ctlPlanFor(c, n) {
+  const p = ctlPlan(c), on = c.rt?.m?.[n];
+  if (!on) return p;
+  const z = (arr) => arr.map((x, i) => (on.includes(i) ? x : 0));
+  return { ...p, n: z(p.n), h: z(p.h), a: p.a ? z(p.a) : null };
+}
+/** La compétence ci est-elle sur la copie n ? */
+const ctlHas = (c, n, ci) => !c.rt?.m?.[n] || c.rt.m[n].includes(ci);
 const planStr = (p) => p.n.map((x, i) => x + (p.h[i] ? 'h' + p.h[i] : '') + (p.a ? 'a' + p.a[i] : '')).join('-');
 const planParse = (str) => {
   const parts = String(str || '').split('-').map((t) => t.match(/^(\d)(?:h(\d))?(?:a(\d))?$/));
@@ -4688,6 +4705,7 @@ const planParse = (str) => {
   return { n: parts.map((m) => Number(m[1])), h: parts.map((m) => Number(m[2] || 0)), a: parts.every((m) => m[3]) ? parts.map((m) => Number(m[3])) : null };
 };
 
+const CTL_TRIES = 40; // génération 8 : essais pour qu'une question ne ressemble pas à une autre du même type
 const ctlWide = (x) => !!GENS[x.k].slow && !x.o?.inCol; // les demi-droites graduées restent dans les colonnes (place)
 /** Les questions d'une copie : toujours les mêmes pour le même contrôle et le même numéro d'élève.
     Dans chaque compétence, les questions ★ sont les dernières. salt : autre tirage pour une copie qui ne tenait pas sur la page. */
@@ -4732,13 +4750,26 @@ function ctlQuestions(id, n, ver, keys, plan, salt = 0, g = 0) {
   // une graine par question : ajouter une question ou en rendre une ★ ne change pas les autres
   // x.k : le type d'exercice de la question ; x.ci : sa compétence
   CTL_GEN = g || 0; CTL_PAPER = g >= 3; // contrôles récents : questions faites pour le papier (pas de QCM « bien posée », pas de case de retenue)
+  // génération 8 : deux questions du même type sur une copie ne se ressemblent pas (autre forme d'énoncé, autre bonne réponse) ;
+  // la question est retirée avec des graines dérivées (#v1, #v2…), donc toujours la même pour la même copie
+  const seen = {};
   let all;
   try { all = keys.flatMap((kc, ci) => {
     if (!ctlSubs(kc).length) return [];
     const hs = ctlHardIdx(kc, p.n[ci], p.h[ci], ctlSubs(kc).length > 1 ? (x) => !!GENS[x].hard : () => true);
     return Array.from({ length: p.n[ci] }, (_, m) => {
       const k = ctlSubAt(kc, m), hard = hs.has(m) && (!g || ctlHard(k, g));
-      return { k, ci, m, hard, o: paperColors(withSeed(hash32(`${id}#${n}#${ci}#${m}${salt ? '#' + salt : ''}`), () => wrapGen(k, false, hard, !!g)), g) };
+      const draw = (v) => paperColors(withSeed(hash32(`${id}#${n}#${ci}#${m}${salt ? '#' + salt : ''}${v ? '#v' + v : ''}`), () => wrapGen(k, false, hard, !!g)), g);
+      let o = draw(0);
+      if (g >= 8) {
+        const sn = seen[k] || (seen[k] = new Set());
+        if (sn.size) {
+          let [best, top] = qSigScore(qSig(k, o), sn);
+          for (let v = 1; v <= CTL_TRIES && best < top; v++) { const o2 = draw(v), [sc] = qSigScore(qSig(k, o2), sn); if (sc > best) { o = o2; best = sc; } }
+        }
+        qSig(k, o).filter(Boolean).forEach((x) => sn.add(x));
+      }
+      return { k, ci, m, hard, o };
     });
   }); } finally { CTL_PAPER = false; CTL_GEN = -1; }
   // en pleine largeur à la fin de la feuille : placer un point sur une demi-droite graduée, puis les tracés (grande figure) ; le reste sur deux colonnes au-dessus
@@ -4768,7 +4799,7 @@ function ctlBalanceAll(c) {
 function ctlBestPerm(c, i, box) {
   const n = i + 1, base = ctlSalt(c, n) % 100, cc = { ...c, r: { ...(c.r || {}), [n]: base } };
   box.innerHTML = sheetHTML(cc, i);
-  const qs = ctlQuestions(c.id, n, c.s[i][1], c.k, ctlPlan(c), base, c.g), secs = [...box.querySelectorAll('.ctl-q')];
+  const qs = ctlQuestions(c.id, n, c.s[i][1], c.k, ctlPlanFor(c, n), base, c.g), secs = [...box.querySelectorAll('.ctl-q')];
   if (secs.length !== qs.length) return 0;
   const hd = (sec) => { const h = sec.querySelector('.ctl-ch'); if (!h) return 0; const cs = getComputedStyle(h); return h.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); };
   const H = Math.max(0, ...secs.map(hd)), body = secs.map((sec) => sec.getBoundingClientRect().height - hd(sec));
@@ -4969,7 +5000,7 @@ function printWindow(title, bodyHTML, extraCSS = '', after, backHash = '#/prof')
 /* ---------- Sujets ---------- */
 function sheetHTML(c, i) {
   const [name, ver] = c.s[i], n = i + 1, code = ctlCode(c.id, n);
-  const qs = ctlQuestions(c.id, n, ver, c.k, ctlPlan(c), ctlSalt(c, n), c.g);
+  const qs = ctlQuestions(c.id, n, ver, c.k, ctlPlanFor(c, n), ctlSalt(c, n), c.g);
   const date =new Date(c.d).toLocaleDateString('fr-FR');
   return `<div class="ctl-sheet${ver === 'a' ? ' ver-a' + (c.as ? ' ver-a-std' : '') : ''}" data-code="${code}"><div class="ctl-in">
     <div class="ctl-band"><span>Prénom : <b>${esc(name)}</b></span><span>${[c.c, c.t, date].filter(Boolean).map(esc).join(' · ')}</span></div>
@@ -4978,7 +5009,7 @@ function sheetHTML(c, i) {
       <div class="ctl-code">${window.qrSVG ? qrSVG(siteURL() + '#/m/' + code, 'L') : ''}<b>${code}</b></div>
       <div class="ctl-title"><b>${esc(c.t)}</b></div>
       <table class="ctl-grid"><tr><th>Compétence</th><th>TB</th><th>MS</th><th>MF</th><th>MI</th></tr>
-        ${c.k.map((k, ci) => `<tr><td>C${ci + 1} · ${esc(ctlLabel(k))}</td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>
+        ${c.k.map((k, ci) => (ctlHas(c, n, ci) ? `<tr><td>C${ci + 1} · ${esc(ctlLabel(k))}</td><td></td><td></td><td></td><td></td></tr>` : '')).join('')}</table>
     </div>
     <div class="ctl-qs ctl-cols"><div class="ctl-col">${qs.map((x, j) => {
       const first = j === 0 || qs[j - 1].ci !== x.ci;
@@ -5353,7 +5384,7 @@ function paperDoc({ qs, title, sub, slow, file, win, back }) {
 /* ---------- Corrigé du professeur, et fichier pour la correction assistée ---------- */
 function printCorrige(c) {
   const parts = c.s.map(([name, ver], i) => {
-    const n = i + 1, qs = ctlQuestions(c.id, n, ver, c.k, ctlPlan(c), ctlSalt(c, n), c.g);
+    const n = i + 1, qs = ctlQuestions(c.id, n, ver, c.k, ctlPlanFor(c, n), ctlSalt(c, n), c.g);
     return `<section class="ctl-corr"><h3>${ctlCode(c.id, n)} — ${esc(name)}${ver === 'a' ? ' <span class="small muted">(aménagé)</span>' : ''}</h3><ol>${qs.map((x) => {
       const a = questionAnswer(x.o);
       let fig = '';
@@ -5381,8 +5412,9 @@ function aiText(c) {
   L.push('RÉPONDRE EN 4 PARTIES, dans cet ordre :');
   L.push('1. À VÉRIFIER : les copies absentes du scan, et le rappel des doutes de lecture que le professeur a tranchés (copie, question, sa réponse). Aucun doute ne doit rester non posé.');
   L.push('2. LIGNES À COLLER : une ligne par copie, dans l\'ordre des codes, sans aucune remarque, exactement sous cette forme :');
-  const ps = ctlVer(ctlPlan(c), c.k, 's');
-  L.push(`   ${ctlCode(c.id, 1)} ${c.k.map((k, i) => `C${i + 1}=TB(${'1'.repeat(ps.n[i])})`).join(' ')}`);
+  const ps = ctlVer(ctlPlanFor(c, 1), c.k, 's');
+  L.push(`   ${ctlCode(c.id, 1)} ${c.k.map((k, i) => (ps.n[i] ? `C${i + 1}=TB(${'1'.repeat(ps.n[i])})` : '')).filter(Boolean).join(' ')}`);
+  if (c.rt) L.push("   RATTRAPAGE : chaque copie n'a que les compétences que l'élève repasse (voir les [C…] de chaque copie plus bas). Ne mettre dans sa ligne que ces compétences, avec leurs numéros (C2, C4…), jamais les autres.");
   L.push('   (un chiffre par question, dans l\'ordre des questions de la compétence ; la version aménagée a une question de moins par compétence, sauf pour les tracés, et garde une question de chaque type : vérifier le nombre de questions de chaque copie plus bas)');
   L.push('3. À ÉCRIRE SUR LES COPIES : UNE FICHE PAR ÉLÈVE, dans l\'ordre des pages du scan (pas des codes). Si tu peux afficher une page interactive, montre une fiche à la fois avec des flèches ← → (boutons et clavier) pour passer à l\'élève suivant ; sinon, fais un TABLEAU, une ligne par copie. Chaque fiche : prénom (s\'il est lisible sur la bande, sinon le code), n° de page, code, niveaux C1 C2…, chaque question (Q1, Q2…) avec ✓ (juste), ½ (en partie juste) ou ✗ (faux ou vide), puis la Remarque.');
   L.push('   Question à plusieurs calculs (ex. priorités D, C, E) : marquer CHAQUE calcul dans l\'ordre de la copie (ex. « D✓ C✗ E✓ »), pour que le professeur valide ou barre chacun. Le problème : marquer CHAQUE étape (ex. « Dépense✗ Reçue✓ Finale✓* », ✓* = calcul juste avec les nombres de l\'élève), puis le niveau. Question à cases : préciser la case fausse (ex. « ½ 3e case »). AU MOINS une remarque par copie (si tout est juste : un mot sur le travail).');
@@ -5390,7 +5422,7 @@ function aiText(c) {
   L.push('4. BILAN POUR LA CLASSE (à dire en rendant les copies, sans nommer personne) : ce qui est réussi par la plupart ; 2 ou 3 erreurs fréquentes, chacune avec la question concernée, combien de copies, et une piste à reprendre ensemble (exemple au tableau, question à se poser) ; un mot d\'encouragement.');
   L.push('');
   c.s.forEach(([, ver], i) => {
-    const n = i + 1, qs = ctlQuestions(c.id, n, ver, c.k, ctlPlan(c), ctlSalt(c, n), c.g);
+    const n = i + 1, qs = ctlQuestions(c.id, n, ver, c.k, ctlPlanFor(c, n), ctlSalt(c, n), c.g);
     L.push(`=== ${ctlCode(c.id, n)} (version ${ver === 'a' ? 'aménagée' : 'standard'}) ===`);
     qs.forEach((x, j) => {
       const a = questionAnswer(x.o);
@@ -5430,10 +5462,10 @@ function parseCtlResults(text, c) {
 /** Lien de la page « Mon contrôle » d'un élève */
 function retourURL(c, n, levels, bits, dest) {
   const ver = c.s[n - 1][1];
-  const plan = ctlPlan(c), pv = ctlVer(plan, c.k, ver);
+  const plan = ctlPlanFor(c, n), pv = ctlVer(plan, c.k, ver);
   const allBits = c.k.map((k, i) => { const b = bits[i] || ''; const want = pv.n[i]; return b.length === want ? b : '-'.repeat(want); }).join('');
   const cl = encodeURIComponent(c.c || '').replace(/\./g, '%2E');
-  return siteURL() + `#/r/${c.g >= 7 ? 8 : c.g >= 6 ? 7 : c.g >= 5 ? 6 : c.g >= 4 ? 5 : c.g >= 3 ? 4 : c.g ? 3 : 2}.${c.id}.${n}.${ver}${ctlSalt(c, n) || ''}.${planStr(plan)}.${c.k.join('+')}.${levels.map((l) => LV1[l] || '-').join('')}.${/[01]/.test(allBits) ? allBits : '-'}.${cl}${dest ? dest.seg : ''}`;
+  return siteURL() + `#/r/${c.g >= 8 ? 9 : c.g >= 7 ? 8 : c.g >= 6 ? 7 : c.g >= 5 ? 6 : c.g >= 4 ? 5 : c.g >= 3 ? 4 : c.g ? 3 : 2}.${c.id}.${n}.${ver}${ctlSalt(c, n) || ''}.${planStr(plan)}.${c.k.join('+')}.${levels.map((l) => LV1[l] || '-').join('')}.${/[01]/.test(allBits) ? allBits : '-'}.${cl}${dest ? dest.seg : ''}`;
 }
 /* ---------- Résultats en ligne sous le code anonyme ----------
    resultats/ID.json (dépôt PUBLIC du site, sans aucun prénom) : { v: 1, r: { n: « lien Mon contrôle sans #/r/ » } }.
@@ -5490,6 +5522,83 @@ function pubFailHTML(c, why) {
   return `<p>⚠ <b>Pas de publication automatique</b> : ${cause}</p>${fix}
     <p class="small">En attendant, le fichier ${file} a été téléchargé : tu peux le déposer toi-même dans le dossier <b>${RES_DIR}</b> du dépôt ${repo} sur GitHub (Add file → Upload files, en tapant « ${RES_DIR}/ » devant le nom). Les élèves verront ensuite leur contrôle avec le QR de la copie, ou en tapant leur code sur <b>${esc(siteURL())}#/m</b>.</p>`;
 }
+/* ---------- Retravail et rattrapage (suivi des élèves) ----------
+   Pour un contrôle envoyé au suivi, le serveur donne pour chaque copie et chaque compétence : le niveau au contrôle,
+   le retravail fait sur le site depuis (VALIDÉ : 4 justes au 1er essai, sans indice, sur 5 questions qui se suivent),
+   « le savait » (réussi sur le site juste avant le contrôle) et le rattrapage déjà passé (niveau final plafonné à MS).
+   La feuille de rattrapage est un contrôle comme les autres (même correction, mêmes lignes à coller) : seulement les
+   élèves dont le retravail est validé, chacun avec seulement ses compétences validées (c.rt.m). */
+const RT_ETAT = {
+  a_faire: ['rt-ko', '✗', 'Pas encore retravaillé'],
+  commence: ['rt-mid', '◐', 'Retravail commencé'],
+  valide: ['rt-ok', '✓', 'Retravail validé : peut passer le rattrapage'],
+  rattrape: ['rt-done', '↻', 'Rattrapage passé'],
+};
+const RT_CACHE = {};
+async function rattrapagePanel(host, c, onCreate, fresh) {
+  let j = !fresh && RT_CACHE[c.id];
+  if (!j) {
+    host.innerHTML = '<p class="small">⏳ Lecture du suivi…</p>';
+    try { j = RT_CACHE[c.id] = await Suivi.prof(host, 'prof_ds', { niveau: '6', id: c.id }); }
+    catch (e) { host.innerHTML = `<p class="small warn">⚠ ${esc(e.message)}</p>`; return; }
+    if (!host.isConnected) host = $('ctl-rt') || host; // le tableau a été redessiné pendant la lecture
+  }
+  if (!j.rows.length) { host.innerHTML = '<p class="small warn">Ce contrôle n\'est pas encore dans le suivi : clique d\'abord sur « 📊 Envoyer au suivi ».</p>'; return; }
+  const byN = new Map(j.rows.map((r) => [r.copie, r])), tone = { TB: 'ok', MS: 'ok2', MF: 'mid', MI: 'ko' };
+  const R = j.regle || { fenetre: 5, reussis: 4 };
+  const comp = (r, ci) => r?.comps.find((x) => x.ci === ci);
+  const prets = c.s.map((_, i) => i + 1).filter((n) => byN.get(n)?.comps.some((x) => x.etat === 'valide'));
+  const pick = new Set(prets);
+  let onlyTodo = false;
+  const cell = (x) => {
+    if (!x) return '<td class="small muted">·</td>';
+    const e = RT_ETAT[x.etat], rt = x.retravail;
+    const prog = x.etat === 'commence' ? ` ${rt.bons}/${R.fenetre}` : x.etat === 'rattrape' ? ` ${x.ratt}` : '';
+    const tip = [LEVEL_TXT[x.lv] || '', e ? e[2] + (rt ? ` (${rt.n} réponse${rt.n > 1 ? 's' : ''} depuis le contrôle)` : '') : '', x.savait ? 'Le savait : réussi sur le site avant le contrôle' : '', x.ratt ? `Niveau final : ${x.final}` : ''].filter(Boolean).join(' · ');
+    return `<td title="${esc(tip)}"><span class="lv lv-${tone[x.lv] || 'none'}">${x.lv || '?'}</span>${e ? ` <span class="rt ${e[0]}">${e[1]}${prog}</span>` : ''}${x.savait ? ' <span class="rt-sav" aria-label="le savait">🟡</span>' : ''}</td>`;
+  };
+  const draw = () => {
+    const todo = (r) => r?.comps.some((x) => x.etat === 'a_faire' || x.etat === 'commence');
+    const list = c.s.map(([name, ver], i) => ({ n: i + 1, name, ver, r: byN.get(i + 1) })).filter((x) => !onlyTodo || todo(x.r));
+    const all = j.rows.flatMap((r) => r.comps).filter((x) => x.etat), cnt = (e) => all.filter((x) => x.etat === e).length;
+    const nComp = [...pick].reduce((a, n) => a + byN.get(n).comps.filter((x) => x.etat === 'valide').length, 0);
+    host.innerHTML = `<div class="rt-box"><h3>🔁 Retravail et rattrapage</h3>
+      <p class="small">${all.length} compétence${all.length > 1 ? 's' : ''} MF / MI à retravailler : <span class="rt rt-ok">✓ ${cnt('valide')} validée${cnt('valide') > 1 ? 's' : ''}</span> · <span class="rt rt-mid">◐ ${cnt('commence')} commencée${cnt('commence') > 1 ? 's' : ''}</span> · <span class="rt rt-ko">✗ ${cnt('a_faire')} pas commencée${cnt('a_faire') > 1 ? 's' : ''}</span>${cnt('rattrape') ? ` · <span class="rt rt-done">↻ ${cnt('rattrape')} rattrapée${cnt('rattrape') > 1 ? 's' : ''}</span>` : ''}</p>
+      <p class="small muted">Validé = ${R.reussis} justes au 1er essai, sans indice, sur ${R.fenetre} questions qui se suivent, sur le site, depuis le contrôle. ◐ 3/5 : justes parmi ses ${R.fenetre} dernières réponses. 🟡 = le savait : réussi sur le site juste avant le contrôle (stress, inattention ?).</p>
+      <label class="small"><input type="checkbox" id="rt-todo"${onlyTodo ? ' checked' : ''}> Seulement les élèves qui n'ont pas fini de retravailler</label>
+      <div class="table-wrap"><table class="voc res-tab rt-tab"><thead><tr><th>Rattrapage</th><th>Élève</th>${c.k.map((k, ci) => `<th title="${esc(ctlLabel(k))}">C${ci + 1}</th>`).join('')}</tr></thead><tbody>${list.map((x) => `<tr>
+        <td>${prets.includes(x.n) ? `<input type="checkbox" data-pick="${x.n}"${pick.has(x.n) ? ' checked' : ''} aria-label="Rattrapage pour ${esc(x.name)}">` : ''}</td>
+        <td><b>${esc(x.name)}</b>${x.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}${x.r ? '' : ' <span class="small muted">— pas dans le suivi</span>'}</td>
+        ${c.k.map((_, ci) => cell(comp(x.r, ci))).join('')}</tr>`).join('')}</tbody></table></div>
+      <p><button type="button" class="btn primary" id="rt-make"${pick.size ? '' : ' disabled'}>🖨️ Créer la feuille de rattrapage (${pick.size} élève${pick.size > 1 ? 's' : ''}, ${nComp} compétence${nComp > 1 ? 's' : ''})</button> <button type="button" class="btn" id="rt-reload">Actualiser</button></p>
+      <p class="small muted">Seuls les élèves qui ont validé leur retravail ont une case à cocher. Chacun ne repasse que ses compétences validées ; le niveau du rattrapage compte au mieux MS, et le meilleur des deux niveaux est gardé.</p>
+      <p class="small">Graphique des élèves (« Mes compétences ») : dernier jour du 1<sup>er</sup> trimestre <input type="date" id="rt-t1" value="${esc(j.trimestres?.[0] || '')}">, du 2<sup>e</sup> <input type="date" id="rt-t2" value="${esc(j.trimestres?.[1] || '')}"> <button type="button" class="mini" id="rt-tsave">Enregistrer</button> <span id="rt-tst"></span></p></div>`;
+    host.querySelector('#rt-todo').addEventListener('change', (e) => { onlyTodo = e.target.checked; draw(); });
+    host.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('change', () => { const n = Number(b.dataset.pick); if (b.checked) pick.add(n); else pick.delete(n); draw(); }));
+    host.querySelector('#rt-reload').addEventListener('click', () => rattrapagePanel(host, c, onCreate, true));
+    host.querySelector('#rt-tsave').addEventListener('click', async () => {
+      const st = host.querySelector('#rt-tst'), t = [host.querySelector('#rt-t1').value, host.querySelector('#rt-t2').value];
+      try { j.trimestres = (await Suivi.prof(st, 'prof_trimestres', { set: t })).trimestres; st.className = 'ok-t'; st.textContent = '✔ Enregistré'; }
+      catch (e) { st.className = 'ko-t'; st.textContent = e.message; }
+    });
+    host.querySelector('#rt-make').addEventListener('click', () => {
+      const s = [], m = {};
+      [...pick].sort((a, b) => a - b).forEach((n) => {
+        s.push([c.s[n - 1][0], c.s[n - 1][1]]);
+        m[s.length] = byN.get(n).comps.filter((x) => x.etat === 'valide').map((x) => x.ci);
+      });
+      let id; do id = newCtlId(); while (ctlFind(id) || id === c.id);
+      const c2 = { ...c, ...(c.g >= 7 ? { g: 8 } : {}), id, t: 'Rattrapage — ' + c.t, d: Date.now(), s, r: {}, rt: { de: c.id, m } };
+      // une copie qui dépasse la page essaie d'autres tirages (d'autres nombres)
+      for (const code of ctlOverflow(c2)) {
+        const n = parseInt(code.split('-')[1], 10);
+        for (let sl = 1; sl <= 8; sl++) { c2.r[n] = sl; if (!ctlOverflow(c2, [n - 1]).length) break; if (sl === 8) delete c2.r[n]; }
+      }
+      onCreate(c2);
+    });
+  };
+  draw();
+}
 /* ---------- « Mon contrôle » par code : #/m (l'élève tape son code) ou #/m/ABC-07 (QR imprimé sur la copie) ---------- */
 function routeMonCtl(code) {
   const host = document.querySelector('.page[data-p="retour"] .retour');
@@ -5524,7 +5633,7 @@ function printLabels(c, rows, skip, dest) {
       const x = LEFT + (i % 3) * (W + GAP), y = TOP + Math.floor(i / 3) * H;
       if (!r) return '';
       const url = retourURL(c, r.n, r.lv, r.bits, dest);
-      return `<div class="lbl" style="left:${x}mm;top:${y}mm;width:${W}mm;height:${H}mm">${qrSVG(url, 'L')}<div class="lbl-txt"><b>${esc(r.name)}</b><span class="lbl-lv">${r.lv.map((l, ci) => `C${ci + 1} ${l}`).join(' · ')}</span><span class="lbl-hint">📱 Scanne-moi : ton corrigé et tes exercices</span></div></div>`;
+      return `<div class="lbl" style="left:${x}mm;top:${y}mm;width:${W}mm;height:${H}mm">${qrSVG(url, 'L')}<div class="lbl-txt"><b>${esc(r.name)}</b><span class="lbl-lv">${r.lv.map((l, ci) => (l === null ? '' : `C${ci + 1} ${l}`)).filter(Boolean).join(' · ')}</span><span class="lbl-hint">📱 Scanne-moi : ton corrigé et tes exercices</span></div></div>`;
     }).join('')}</div>`).join('');
   printWindow(`Étiquettes ${c.id}`, body, `@page { size: A4; margin: 0; } body.print-doc { margin: 0; background: #fff; }`);
 }
@@ -5812,7 +5921,7 @@ function setupControles() {
     if (!ks.length) { status('ko-t', 'Choisis un chapitre.'); return; }
     if (!ns.length) { status('ko-t', 'Colle la liste des élèves.'); $('ctl-names').focus(); return; }
     const am = new Set(amenGet($('ctl-classe').value));
-    const c = { id: newCtlId(), g: 7, t: $('ctl-title').value.trim() || 'Contrôle', c: $('ctl-classe').value, d: dateOf($('ctl-date').value), k: ks, s: ns.map((n) => [n, am.has(normName(n)) ? 'a' : 's']) };
+    const c = { id: newCtlId(), g: 8, t: $('ctl-title').value.trim() || 'Contrôle', c: $('ctl-classe').value, d: dateOf($('ctl-date').value), k: ks, s: ns.map((n) => [n, am.has(normName(n)) ? 'a' : 's']) };
     const mode = $('ctl-q').value;
     status('', '🧮 Calcul du contrôle (mise en page de chaque copie)…'); planBox.innerHTML = '';
     setTimeout(() => {
@@ -5838,7 +5947,7 @@ function setupControles() {
     loadRes(ctlFind($('ctl-pick').value));
     drawTable();
   }
-  let edits = {};
+  let edits = {}, rtOpen = ''; // rtOpen : contrôle dont le panneau « Retravail et rattrapage » est ouvert
   /** Remet les résultats déjà collés et corrigés pour ce contrôle (enregistrés avec lui) */
   function loadRes(c) {
     $('ctl-res').value = c?.r?.txt || '';
@@ -5851,9 +5960,10 @@ function setupControles() {
     const res = parseCtlResults($('ctl-res').value, c);
     const rows = c.s.map(([name, ver], i) => {
       const n = i + 1, r = res[n] || { lv: [], bits: [], doubt: [] }, e = edits[c.id + n] || {};
-      return { n, name, ver, lv: c.k.map((_, ci) => e[ci] || r.lv[ci] || ''), bits: r.bits, doubt: r.doubt, note: r.note };
+      // null : compétence absente de cette copie (feuille de rattrapage)
+      return { n, name, ver, lv: c.k.map((_, ci) => (ctlHas(c, n, ci) ? e[ci] || r.lv[ci] || '' : null)), bits: r.bits, doubt: r.doubt, note: r.note };
     });
-    const done = rows.filter((r) => r.lv.every(Boolean));
+    const done = rows.filter((r) => r.lv.every((l) => l !== ''));
     // Résultats enregistrés avec le contrôle (synchronisés avec l'Espace professeur, lus par l'API pour saisir les notes)
     const ed = {}; Object.keys(edits).filter((k) => k.startsWith(c.id)).forEach((k) => { ed[k.slice(c.id.length)] = edits[k]; });
     const txt = $('ctl-res').value;
@@ -5861,10 +5971,11 @@ function setupControles() {
       c.r = { txt, ed, lv: rows.map((r) => r.lv), notes: rows.map((r) => r.note || ''), at: Date.now() };
       ctlSave(c);
     }
-    host.innerHTML = `<div class="table-wrap"><table class="voc res-tab ctl-res"><thead><tr><th>Élève</th><th>Code</th>${c.k.map((k, i) => `<th title="${esc(ctlLabel(k))}">C${i + 1}</th>`).join('')}<th>Remarque</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}</td><td>${ctlCode(c.id, r.n)}</td>${r.lv.map((l, ci) => `<td class="${r.doubt[ci] ? 'doubt' : ''}"><select data-n="${r.n}" data-ci="${ci}" class="lv-${l}"><option value="">—</option>${LEVELS.map((x) => `<option${x === l ? ' selected' : ''}>${x}</option>`).join('')}</select>${r.bits[ci] ? `<span class="small muted"> ${r.bits[ci]}</span>` : ''}</td>`).join('')}<td class="small">${esc(r.note || '')}</td></tr>`).join('')}</tbody></table></div>
+    host.innerHTML = `<div class="table-wrap"><table class="voc res-tab ctl-res"><thead><tr><th>Élève</th><th>Code</th>${c.k.map((k, i) => `<th title="${esc(ctlLabel(k))}">C${i + 1}</th>`).join('')}<th>Remarque</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}</td><td>${ctlCode(c.id, r.n)}</td>${r.lv.map((l, ci) => l === null ? '<td class="small muted" title="Pas sur cette copie">·</td>' : `<td class="${r.doubt[ci] ? 'doubt' : ''}"><select data-n="${r.n}" data-ci="${ci}" class="lv-${l}"><option value="">—</option>${LEVELS.map((x) => `<option${x === l ? ' selected' : ''}>${x}</option>`).join('')}</select>${r.bits[ci] ? `<span class="small muted"> ${r.bits[ci]}</span>` : ''}</td>`).join('')}<td class="small">${esc(r.note || '')}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted">Cases orangées : Claude a un doute, vérifie la copie. Tu peux changer chaque niveau.</p>
       <p><button type="button" class="btn primary" id="ctl-publish"${done.length ? '' : ' disabled'}>🌐 Mettre ${done.length} résultat${done.length > 1 ? 's' : ''} en ligne</button> <button type="button" class="btn" id="ctl-print-lbl"${done.length ? '' : ' disabled'}>🏷️ Imprimer ${done.length} étiquette${done.length > 1 ? 's' : ''}</button> <button type="button" class="btn" id="ctl-copy">Copier le tableau</button>${window.Suivi ? ` <button type="button" class="btn" id="ctl-suivi"${done.length ? '' : ' disabled'} title="Range les résultats question par question sur le compte de chaque élève (suivi des élèves)">📊 Envoyer au suivi</button>` : ''}</p>
       <p id="ctl-suivi-st"></p>
+      ${window.Suivi && !c.rt ? '<div id="ctl-rt"><p><button type="button" class="btn" id="ctl-rt-go" title="Qui a retravaillé ses compétences sur le site, qui le savait avant, et la feuille de rattrapage">🔁 Retravail et rattrapage</button></p></div>' : ''}
       <p class="small muted" id="ctl-publish-st">En ligne : l'élève scanne le QR de sa copie, ou tape son code sur <b>${esc(siteURL())}#/m</b> (sans prénom : seulement le code, les niveaux et le détail ✓/✗). Plus besoin d'étiquettes. Seuls les élèves dont toutes les compétences ont un niveau sont publiés.</p>`;
     $('ctl-publish')?.addEventListener('click', async (ev) => {
       const b = ev.currentTarget, st = $('ctl-publish-st'); b.disabled = true; st.className = 'small'; st.textContent = '⏳ Publication…';
@@ -5876,9 +5987,13 @@ function setupControles() {
     });
     host.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { const k = c.id + s.dataset.n; edits[k] = edits[k] || {}; edits[k][s.dataset.ci] = s.value; drawTable(); }));
     $('ctl-print-lbl')?.addEventListener('click', () => printLabels(c, done, Number($('ctl-skip').value), profDest()));
+    const rtDone = (c2) => { rtOpen = ''; create(c2); status('ok-t', `✔ Feuille de rattrapage <b>${c2.id}</b> créée (${c2.s.length} élève${c2.s.length > 1 ? 's' : ''}). Corrige-la comme un contrôle : choisis-la dans « Résultats », colle les lignes, puis « 📊 Envoyer au suivi ».`); };
+    if (rtOpen === c.id && $('ctl-rt')) rattrapagePanel($('ctl-rt'), c, rtDone); // le panneau reste ouvert quand le tableau se redessine
+    $('ctl-rt-go')?.addEventListener('click', () => { rtOpen = c.id; rattrapagePanel($('ctl-rt'), c, rtDone, true); });
     // suivi des élèves : chaque question, juste ou fausse, sur le compte de l'élève (les prénoms restent sur le serveur du suivi)
     $('ctl-suivi')?.addEventListener('click', () => Suivi.envoyerControle($('ctl-suivi-st'), {
       niveau: '6', id: c.id, titre: c.t, date: c.d, classe: c.c || '', keys: c.k, chs: c.k.map((k) => (GENS[k] && GENS[k].ch) || null),
+      labels: c.k.map((k) => ctlLabel(k)), de: c.rt?.de || '',
       copies: done.map((r) => ({ n: r.n, name: r.name, lv: r.lv, bits: r.bits, lien: retourURL(c, r.n, r.lv, r.bits, profDest()) })),
     }));
     $('ctl-copy').addEventListener('click', async (ev) => {
@@ -5920,7 +6035,7 @@ function routeRetour(spec) {
   const ver = (verS || 's')[0], salt = parseInt((verS || '').slice(1), 10) || 0;
   const keys = (ksS || '').split('+'), n = parseInt(nS, 10);
   // lien v1 : q questions par compétence ; lien v2 : plan détaillé (ex. 3-4h1-1) ; lien v3 : pareil, contrôle créé avec PROG_RULES
-  const plan = v === '1' ? ctlPlan({ k: keys, q: parseInt(qS, 10) }) : v === '2' || v === '3' || v === '4' || v === '5' || v === '6' || v === '7' || v === '8' ? planParse(qS) : null;
+  const plan = v === '1' ? ctlPlan({ k: keys, q: parseInt(qS, 10) }) : v === '2' || v === '3' || v === '4' || v === '5' || v === '6' || v === '7' || v === '8' || v === '9' ? planParse(qS) : null;
   if (!plan || plan.n.length !== keys.length || !/^[0-9A-Z]{3}$/.test(id || '') || !n || !keys.length) {
     host.innerHTML = '<h1>Lien illisible</h1><p class="lead">Ce QR code n\'a pas pu être lu en entier. Réessaie de le scanner, bien à plat et bien éclairé.</p><p><a class="btn" href="#/">Accueil du site</a></p>';
     return '';
@@ -5928,7 +6043,7 @@ function routeRetour(spec) {
   let classe = ''; try { classe = decodeURIComponent(clS || ''); } catch (e) { classe = ''; }
   const extra = (classe ? '/c=' + encodeURIComponent(classe) : '') + segs.filter((s) => /^[fg]=/.test(s)).map((s) => '/' + s).join('');
   const levels = keys.map((_, i) => LV1R[(lvS || '')[i]] || '');
-  const qs = ctlQuestions(id, n, ver === 'a' ? 'a' : 's', keys, plan, salt, v === '8' ? 7 : v === '7' ? 6 : v === '6' ? 5 : v === '5' ? 4 : v === '4' ? 3 : v === '3' ? 2 : 0);
+  const qs = ctlQuestions(id, n, ver === 'a' ? 'a' : 's', keys, plan, salt, v === '9' ? 8 : v === '8' ? 7 : v === '7' ? 6 : v === '6' ? 5 : v === '5' ? 4 : v === '4' ? 3 : v === '3' ? 2 : 0);
   // réponses : une suite de 0/1 rangée par compétence (dans l'ordre des compétences)
   const counts = ctlVer(plan, keys, ver === 'a' ? 'a' : 's').n, starts = counts.map((_, i) => counts.slice(0, i).reduce((a, b) => a + b, 0));
   const bitOf = (x) => ((bitsS || '').length === qs.length ? bitsS[starts[x.ci] + x.m] || '-' : '-');
@@ -5936,6 +6051,7 @@ function routeRetour(spec) {
   host.innerHTML = `<div class="hero"><p class="kicker">Mon contrôle · ${ctlCode(id, n)}</p><h1>Ton corrigé et tes exercices</h1>
     <p class="lead">Regarde d'abord ton bilan, puis refais les exercices proposés : c'est comme ça qu'une compétence fragile devient acquise.</p></div>
     <div class="card"><h2>Ton bilan</h2><ul class="ctl-bilan">${keys.map((k, i) => {
+      if (!counts[i]) return ''; // feuille de rattrapage : compétence pas repassée
       const l = levels[i], subs = ctlSubs(k), lab = subs.length ? ctlLabel(k) : 'Notion inconnue';
       // compétence à plusieurs types : on refait ceux qui étaient faux (tous si les réponses ne sont pas connues)
       const wrong = [...new Set(qs.filter((x) => x.ci === i && bitOf(x) === '0').map((x) => x.k))];

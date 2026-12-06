@@ -1,0 +1,35 @@
+/* Mes compétences (competences.js) et panneau « Retravail et rattrapage » de l'Espace professeur */
+.cp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.cp-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); }
+.cp-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cp-prog { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 10px; }
+.cp-dots { display: inline-flex; gap: 5px; }
+.cp-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ok); background: transparent; }
+.cp-dot.on { background: var(--ok); }
+.cp-tabs .mini.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.cp-radar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+.cp-radar .rd { width: min(340px, 100%); flex: none; }
+.cp-leg { flex: 1; min-width: 220px; margin: 0; padding-left: 1.6em; }
+.cp-leg > li { padding: 4px 0; }
+.cp-leg summary { cursor: pointer; }
+.cp-leg .ctl-bilan { margin: 4px 0 6px; }
+.cp-leg .ctl-bilan li { padding: 4px 0; font-size: .95em; }
+.rd [data-i] { cursor: pointer; }
+.cp-ctl { font-size: 1.02rem; margin: 14px 0 0; }
+.rd-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.rd-ring.rd-ms { stroke: var(--muted); stroke-width: 2; }
+.rd-axe { stroke: var(--line); stroke-width: 1; }
+.rd-val { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.rd-pt { stroke: var(--surface); stroke-width: 2; }
+.rd-pt.lv-ok { fill: #1f8a4c; } .rd-pt.lv-ok2 { fill: #5cbf7e; } .rd-pt.lv-mid { fill: #e08a1e; } .rd-pt.lv-ko { fill: #d23f31; }
+.rd-num { font: 700 14px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.rd-rl { font: 600 9px system-ui, sans-serif; fill: var(--muted); }
+/* Espace professeur */
+.rt-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.rt-box h3 { margin: 0 0 6px; }
+.rt { font-size: .85em; font-weight: 700; white-space: nowrap; padding: 1px 6px; border-radius: 99px; }
+.rt-ok { background: var(--ok-soft); color: var(--ok); }
+.rt-mid { background: var(--warn-soft); color: var(--warn); }
+.rt-ko { background: var(--ko-soft); color: var(--ko); }
+.rt-done { background: var(--accent-soft); color: var(--accent); }
+.rt-tab td { white-space: nowrap; }

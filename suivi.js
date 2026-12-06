@@ -32,7 +32,7 @@
     'revisions6e-v1', 'revisions5e-v2',                                       // sites (statistiques, Mes erreurs, automatismes)
     'revisions6e-jeu-fractions', 'revisions6e-droite-parfaite', 'revisions6e-estimangle-1deg', // Pont des fractions, jeux.js
     'atlas6.v1', 'u6e-corsaires', 'u6e-vitrail',                              // jeux de 6e
-    'u5e-alchimix2', 'u5e-z-ou-f', 'u5e-code-rouge', 'u5e-juniper',           // jeux de 5e
+    'u5e-alchimix2', 'u5e-z-ou-f', 'u5e-code-rouge', 'u5e-juniper', 'u5e-vitrail', // jeux de 5e
     'avent-local',                                                            // calendrier de l'Avent (6e et 5e)
   ];
   let cfg = { niveau: '', keys: CLES.slice(), merge: {}, api: API };
@@ -306,6 +306,33 @@
     send();
   }
 
+  /* Autre appel de l'Espace professeur des sites (ex. prof_ds) : demande le code prof du suivi dans host si besoin,
+     puis renvoie la réponse du serveur. */
+  function prof(host, a, body) {
+    return new Promise((resolve, reject) => {
+      const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const ask = (msg) => {
+        host.innerHTML = `<p class="small">${msg ? `<span class="ko-t">${esc2(msg)}</span><br>` : ''}<b>Code prof du suivi</b> :
+          <input type="password" class="sv-pcode" autocomplete="current-password" style="width:10em"> <button type="button" class="mini sv-pgo">Valider</button></p>`;
+        const i = host.querySelector('.sv-pcode'), go = async () => {
+          try { const j = await call('prof_login', { code: i.value }); try { sessionStorage.setItem('suivi-ptoken', j.ptoken); } catch (e) { /* rien */ } run(); }
+          catch (e) { ask(e.message); }
+        };
+        host.querySelector('.sv-pgo').onclick = go; i.onkeydown = (e) => { if (e.key === 'Enter') go(); }; i.focus();
+      };
+      const run = async () => {
+        let pt = null; try { pt = sessionStorage.getItem('suivi-ptoken'); } catch (e) { /* rien */ }
+        if (!pt) { ask(); return; }
+        try { resolve(await call(a, Object.assign({ ptoken: pt }, body || {}))); }
+        catch (e) {
+          if (e.status === 401) { try { sessionStorage.removeItem('suivi-ptoken'); } catch (x) { /* rien */ } ask('Session prof terminée : retape ton code.'); }
+          else reject(e);
+        }
+      };
+      run();
+    });
+  }
+
   /** une décision dans un jeu SOLO (jeux sans le moteur commun) : ev = { jeu, ch, comp, ok, rep, att, err, extra } */
   function jeu(ev) {
     if (!ev || !session()) return;
@@ -466,7 +493,7 @@
   }
 
   window.Suivi = {
-    init, log, login, logout, ouvrir, bouton, flush, fusionRevisions, reponse, texte, joueur, logPour, finJoueur, jeu, envoyerControle, CLES,
+    init, log, login, logout, ouvrir, bouton, flush, fusionRevisions, reponse, texte, joueur, logPour, finJoueur, jeu, envoyerControle, prof, CLES,
     session: () => { const s = session(); return s ? Object.assign({}, s.me, { perso: s.perso }) : null; },
     connecte: () => !!session(),
     /* appel au serveur avec le jeton de l'élève connecté (s'il y en a un) : Suivi.appel('avent_etat', {}) */
