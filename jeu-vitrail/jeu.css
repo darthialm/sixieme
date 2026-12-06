@@ -41,7 +41,7 @@ body.m-duel-on .mute { display: none; }
 .win.boss { border-color: var(--j1); }
 @keyframes glow { 50% { box-shadow: 0 0 22px rgba(242,193,78,.4); } }
 .mini .ms { fill: var(--lead); stroke: var(--stone2); stroke-width: 3; }
-.mini path { stroke: var(--lead); stroke-width: 2; }
+.mini:not(.og) > path { stroke: var(--lead); stroke-width: 2; }
 .mini .mu { fill: #2a2d33; }
 .mini.big { width: 140px; height: 140px; filter: drop-shadow(0 0 20px rgba(242,193,78,.5)); }
 .mini .j1, .rose .j1 { fill: var(--j1); } .mini .j2, .rose .j2 { fill: var(--j2); } .mini .j3, .rose .j3 { fill: var(--j3); }
@@ -195,3 +195,68 @@ body.m-duel-on .mute { display: none; }
 .dmsg { font-size: .9rem; text-align: center; line-height: 1.35; }
 @container (max-aspect-ratio: 1/1) { .dbody { flex-direction: column; } .dfield { flex: 1 1 auto; min-height: 0; } .dside { flex: 0 0 auto; } }
 .endrose { width: min(100%, 280px); margin: 0 auto; aspect-ratio: 1; }
+
+/* ---------- Vitrail A1 · L'Oculus (dessin version 2) ---------- */
+.oculus .ocj { stroke: #2a2019; stroke-width: 2.2; }
+.oculus .ocTore { fill: none; stroke: #5e4c3b; stroke-width: 7; }
+.oculus .ocToreH { fill: none; stroke: #b49a7c; stroke-width: 1.6; opacity: .55; transform: translate(-1px, -1px); }
+.oculus .ocSpill { mix-blend-mode: screen; opacity: .42; transition: opacity 1s; }
+.oculus.glow .ocSpill { opacity: .5; }
+.oculus .ocTex { mix-blend-mode: overlay; opacity: .38; pointer-events: none; }
+.oculus .ocBub { fill: #fff; opacity: .28; }
+.oculus .ocL { fill: none; stroke: #0d0906; stroke-linecap: round; stroke-linejoin: round; }
+.oculus .ocLh { fill: none; stroke: #6b6158; stroke-linecap: round; opacity: .55; }
+.oculus .pane { transition: filter .3s; }
+.oculus .pane.u.sel { animation: ocSelP 1.1s ease-in-out infinite; }
+@keyframes ocSelP { 50% { filter: brightness(1.3) sepia(.55); } }
+.oculus .pane.flash { animation: ocFlash .55s ease-in-out 3; }
+@keyframes ocFlash { 50% { filter: brightness(1.7); } }
+.oculus .ocSel { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linejoin: round; pointer-events: none; filter: drop-shadow(0 0 4px rgba(242,193,78,.9)); }
+.oculus .ocCrack { fill: none; stroke: #ffe9e4; stroke-width: 1.6; stroke-linejoin: round; opacity: .9; filter: drop-shadow(0 0 2px #ff5a4a); animation: ocCr .3s ease-out; }
+@keyframes ocCr { from { stroke-dasharray: 0 200; } to { stroke-dasharray: 200 0; } }
+.oculus .ocSpark path { fill: #fffbe6; }
+.oculus .ocSpark { animation: ocSpark .9s ease-out forwards; }
+@keyframes ocSpark { 0% { transform: scale(.2) rotate(0); opacity: 1; } 100% { transform: scale(1.6) rotate(45deg); opacity: 0; } }
+.oculus .ocBoss { fill: #c9a24a; stroke: #0d0906; stroke-width: 3; }
+.oculus .ocBossP { fill: #8a1020; }
+.oculus .ocVal { fill: #1b1209; font-weight: 900; font-size: 16px; paint-order: stroke; stroke: rgba(255,250,235,.6); stroke-width: 3px; }
+.oculus .ocVal.sm { font-size: 14px; }
+.oculus .ocVal.q { fill: #3a3631; stroke: none; font-size: 20px; }
+.oculus .ocLbl { fill: #fff3d6; font-family: "Palatino Linotype", Georgia, serif; font-weight: 700; font-size: 17px; paint-order: stroke; stroke: #120d09; stroke-width: 4px; }
+.rose.oculus.glow { filter: brightness(1.08); }
+.oculus.glow .ocSpill { animation: ocGlow 2.4s ease-in-out infinite; }
+@keyframes ocGlow { 50% { opacity: .62; } }
+.oculus .ocOpen.on { filter: drop-shadow(0 0 3px rgba(255,230,160,.6)); }
+.oculus .ocSelFill { fill: rgba(255,214,120,.0); pointer-events: none; animation: ocSelF 1.1s ease-in-out infinite; }
+@keyframes ocSelF { 50% { fill: rgba(255,214,120,.3); } }
+.oculus .ocFlashW { fill: rgba(255,250,225,0); pointer-events: none; animation: ocFlW .55s ease-in-out 3; }
+@keyframes ocFlW { 50% { fill: rgba(255,250,225,.45); } }
+.credit { margin: 0; font-family: "Palatino Linotype", Georgia, serif; font-style: italic; color: var(--dim); font-size: .9rem; text-align: center; }
+
+/* ---------- Accueil : la façade ---------- */
+.home .nave { display: block; max-width: 1000px; }
+.facade { display: block; width: 100%; height: auto; }
+.facade .fwin { cursor: pointer; outline: none; }
+.facade .fwin .fmini { pointer-events: none; }
+.facade .fwin:hover > g, .facade .fwin:focus-visible > g { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255,214,120,.6)); }
+.facade .fwin.locked { cursor: default; } .facade .fwin.locked > g { filter: brightness(.55); }
+.facade .fnext { fill: none; stroke: var(--gold); stroke-width: 5; animation: fnx 1.6s ease-in-out infinite; }
+@keyframes fnx { 50% { stroke-opacity: .25; } }
+.facade .flock { font-size: 30px; }
+.facade .fname { fill: #fff3d6; font-family: "Palatino Linotype", Georgia, serif; font-weight: 700; font-size: 19px; paint-order: stroke; stroke: #120d09; stroke-width: 5px; }
+.facade .fwin.boss .fname { font-size: 26px; }
+.facade .fstars { fill: var(--gold); font-size: 22px; letter-spacing: 3px; paint-order: stroke; stroke: #120d09; stroke-width: 4px; }
+.facade .fstars .off { fill: rgba(255,255,255,.22); }
+.mini.big { width: min(60vw, 260px); height: auto; }
+
+/* ---------- Partie B : les lancettes (triangles) ---------- */
+.home .parts { display: flex; gap: 10px; justify-content: center; margin: 4px auto 10px; }
+.home .ptab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 20px; border-radius: 14px; border: 2px solid #6d5a47; background: #2b2119; color: #e9dcc4; font: 700 17px/1.1 "Palatino Linotype", Georgia, serif; cursor: pointer; }
+.home .ptab small { font: 600 12px/1 system-ui, sans-serif; opacity: .75; }
+.home .ptab.on { background: linear-gradient(#e8c66a, #c9a24a); color: #1c140c; border-color: #f3d48a; box-shadow: 0 0 18px rgba(242,193,78,.45); }
+.oculus .ogArc { fill: none; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.oculus .ogArcB { fill: none; stroke: #120d09; stroke-width: 6; stroke-linecap: round; pointer-events: none; }
+.rose .code.tick { stroke-width: 3.2; }
+.oculus .gesteT { fill: #fff3c4; font: 800 15px system-ui, sans-serif; }
+.facade rect.fnext { fill: none; }
+.mini.big.og { width: 139px; height: 160px; }

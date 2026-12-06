@@ -1,3 +1,15 @@
+MISE À JOUR 2026-12-06.3 (Vitrail) : Le Vitrail, partie « Les lancettes » (les triangles)
+
+À DÉPOSER : index.html, jeu-vitrail/ (index.html, jeu.js, jeu.css)
+
+- Le Vitrail a deux onglets : « Les rosaces » (chapitre Angles, bissectrice gardée) et « Les lancettes » (chapitre
+  Triangles, nouvelle page « 🎮 Le Vitrail »). 5 fenêtres en ogive découpées en triangles, inspirées de vrais vitraux
+  (Belle Verrière de Chartres, grisailles d'Aubazine, Matisse à Vence, Tiffany, Nasir-ol-Molk à Chiraz).
+- Nouvelles propriétés : somme des angles du triangle, triangle rectangle, équilatéral, isocèle. À chaque somme des
+  angles, les trois coins du triangle glissent bout à bout sur un plomb droit : angle plat, 180°.
+- Duel : « Le pavage » et « Le jardin de lumière » (triangles). Le même jeu sert au site de 5e (data-niveau).
+
+=========================================================
 MISE À JOUR 2026-12-06.2 : contrôles papier, plus deux fois le même exercice sur une copie
 
 À DÉPOSER : index.html, script.js, chapitres-p2.js

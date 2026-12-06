@@ -65,11 +65,18 @@ Après la correction, le professeur colle les lignes dans « Résultats » (Espa
 scanne le QR de sa copie (`#/m/ABC-07`) ou tape son code sur `#/m`, et arrive sur sa page « Mon contrôle » (corrigé de
 son sujet, détail par question, exercices de remédiation). Les étiquettes QR restent possibles.
 
+**Feuille de rattrapage** (contrôle avec `c.rt`, titre « Rattrapage — … ») : chaque copie n'a que certaines compétences,
+qui gardent leurs numéros (une copie peut n'avoir que C2 et C4). La ligne à coller ne contient que celles de la copie :
+`3WA-02 C3=MS(1)`. Le reste de la correction est identique. Voir `../suivi/GUIDE.md` (« Compétences, retravail et
+rattrapage »).
+
 ## Jeux (solo + duel sur tablette)
 
 - `jeux-commun/moteur.js` et `moteur.css` (questions, pavés, écran coupé gauche/droite, `Moteur.match` pour les duels au
   tour par tour) et le dossier `jeu-trigone/` sont **identiques dans les deux sites** : toute modification se recopie
   dans l'autre site (Trigone choisit sa version avec `<body data-niveau="6|5">`).
+- `jeu-vitrail/` (Le Vitrail : rosaces = angles, lancettes = triangles) est aussi **identique dans les deux sites** :
+  `<body data-niveau="6|5">` ; en 5e (rappel) tout est ouvert d'emblée et la progression est dans `u5e-vitrail`.
 - `demo-180.js` (démo animée de la règle des 180°, `<div class="demo-180"></div>`) est aussi **identique dans les deux
   sites**.
 - Exception : **L'Atlas perdu** (`jeu-atlas/`, grand jeu d'aventure, une région par chapitre) est **solo seulement**.
