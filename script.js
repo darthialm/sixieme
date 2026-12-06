@@ -8,7 +8,7 @@
 const CODE_PROF = 'prof6e';
 
 /** Version du site : doit être la même que dans index.html (sinon le navigateur utilise un ancien fichier) */
-const SITE_VERSION = '2026-12-06.3';
+const SITE_VERSION = '2026-12-06.4';
 
 /* =========================================================
    Outils
@@ -5526,8 +5526,9 @@ function pubFailHTML(c, why) {
    Pour un contrôle envoyé au suivi, le serveur donne pour chaque copie et chaque compétence : le niveau au contrôle,
    le retravail fait sur le site depuis (VALIDÉ : 4 justes au 1er essai, sans indice, sur 5 questions qui se suivent),
    « le savait » (réussi sur le site juste avant le contrôle) et le rattrapage déjà passé (niveau final plafonné à MS).
-   La feuille de rattrapage est un contrôle comme les autres (même correction, mêmes lignes à coller) : seulement les
-   élèves dont le retravail est validé, chacun avec seulement ses compétences validées (c.rt.m). */
+   Le tableau est fait pour une classe (tous ses contrôles). La feuille de rattrapage est un contrôle comme les autres
+   (même correction, mêmes lignes à coller) : seulement les élèves dont le retravail est validé, chacun avec seulement ses
+   compétences validées (c.rt.m), qui peuvent venir de contrôles différents (c.rt.src). */
 const RT_ETAT = {
   a_faire: ['rt-ko', '✗', 'Pas encore retravaillé'],
   commence: ['rt-mid', '◐', 'Retravail commencé'],
@@ -5535,19 +5536,35 @@ const RT_ETAT = {
   rattrape: ['rt-done', '↻', 'Rattrapage passé'],
 };
 const RT_CACHE = {};
-async function rattrapagePanel(host, c, onCreate, fresh) {
-  let j = !fresh && RT_CACHE[c.id];
+let RT_CL = ''; // dernière classe choisie dans le panneau
+/** Contrôles d'une classe qui peuvent avoir un retravail (pas les feuilles de rattrapage), du plus ancien au plus récent */
+const rtCtlsOf = (classe) => ctlAll().filter((c) => ctlValid(c) && !c.rt && (c.c || '') === classe).sort((a, b) => a.d - b.d);
+/** Panneau d'une classe : tous ses contrôles, une ligne par élève ; la feuille de rattrapage réunit, pour chaque élève,
+    ses compétences au retravail validé, même si elles viennent de contrôles différents (c.rt.src[n][ci] = contrôle d'origine). */
+async function rattrapagePanel(host, classe, onCreate, fresh) {
+  const classes = [...new Set(ctlAll().filter((c) => ctlValid(c) && !c.rt && c.c).map((c) => c.c))].sort((a, b) => a.localeCompare(b, 'fr'));
+  if (!classes.includes(classe)) classe = classes[0] || '';
+  RT_CL = classe;
+  const head = `<h3>🔁 Retravail et rattrapage</h3><p><label>Classe : <select id="rt-cl">${classes.map((x) => `<option${x === classe ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label></p>`;
+  const bindCl = () => host.querySelector('#rt-cl')?.addEventListener('change', (e) => rattrapagePanel(host, e.target.value, onCreate));
+  if (!classe) { host.innerHTML = `<div class="rt-box">${head}<p class="small warn">Aucun contrôle n'a de classe sur cet appareil.</p></div>`; return; }
+  const ctls = rtCtlsOf(classe), byId = new Map(ctls.map((c) => [c.id, c]));
+  const ck = ctls.map((c) => c.id).join(',');
+  let j = !fresh && RT_CACHE[ck];
   if (!j) {
-    host.innerHTML = '<p class="small">⏳ Lecture du suivi…</p>';
-    try { j = RT_CACHE[c.id] = await Suivi.prof(host, 'prof_ds', { niveau: '6', id: c.id }); }
-    catch (e) { host.innerHTML = `<p class="small warn">⚠ ${esc(e.message)}</p>`; return; }
+    host.innerHTML = `<div class="rt-box">${head}<p class="small">⏳ Lecture du suivi…</p></div>`; bindCl();
+    try { j = RT_CACHE[ck] = await Suivi.prof(host, 'prof_ds', { niveau: '6', ids: ctls.map((c) => c.id) }); }
+    catch (e) { host.innerHTML = `<div class="rt-box">${head}<p class="small warn">⚠ ${esc(e.message)}</p></div>`; bindCl(); return; }
     if (!host.isConnected) host = $('ctl-rt') || host; // le tableau a été redessiné pendant la lecture
   }
-  if (!j.rows.length) { host.innerHTML = '<p class="small warn">Ce contrôle n\'est pas encore dans le suivi : clique d\'abord sur « 📊 Envoyer au suivi ».</p>'; return; }
-  const byN = new Map(j.rows.map((r) => [r.copie, r])), tone = { TB: 'ok', MS: 'ok2', MF: 'mid', MI: 'ko' };
-  const R = j.regle || { fenetre: 5, reussis: 4 };
-  const comp = (r, ci) => r?.comps.find((x) => x.ci === ci);
-  const prets = c.s.map((_, i) => i + 1).filter((n) => byN.get(n)?.comps.some((x) => x.etat === 'valide'));
+  if (!j.rows.length) { host.innerHTML = `<div class="rt-box">${head}<p class="small warn">Aucun contrôle de cette classe n'est encore dans le suivi : choisis chaque contrôle dans « Résultats » et clique sur « 📊 Envoyer au suivi ».</p></div>`; bindCl(); return; }
+  const tone = { TB: 'ok', MS: 'ok2', MF: 'mid', MI: 'ko' }, R = j.regle || { fenetre: 5, reussis: 4 };
+  // colonnes : les compétences à retravailler par au moins un élève, contrôle par contrôle
+  const cols = [];
+  ctls.forEach((c) => c.k.forEach((k, ci) => { if (j.rows.some((r) => r.ctls.some((d) => d.id === c.id && d.comps.some((x) => x.ci === ci && x.etat)))) cols.push({ id: c.id, ci, k }); }));
+  const compOf = (r, col) => r.ctls.find((d) => d.id === col.id)?.comps.find((x) => x.ci === col.ci);
+  const valides = (r) => cols.filter((col) => compOf(r, col)?.etat === 'valide');
+  const prets = j.rows.filter((r) => valides(r).length).map((r) => r.sid);
   const pick = new Set(prets);
   let onlyTodo = false;
   const cell = (x) => {
@@ -5558,46 +5575,66 @@ async function rattrapagePanel(host, c, onCreate, fresh) {
     return `<td title="${esc(tip)}"><span class="lv lv-${tone[x.lv] || 'none'}">${x.lv || '?'}</span>${e ? ` <span class="rt ${e[0]}">${e[1]}${prog}</span>` : ''}${x.savait ? ' <span class="rt-sav" aria-label="le savait">🟡</span>' : ''}</td>`;
   };
   const draw = () => {
-    const todo = (r) => r?.comps.some((x) => x.etat === 'a_faire' || x.etat === 'commence');
-    const list = c.s.map(([name, ver], i) => ({ n: i + 1, name, ver, r: byN.get(i + 1) })).filter((x) => !onlyTodo || todo(x.r));
-    const all = j.rows.flatMap((r) => r.comps).filter((x) => x.etat), cnt = (e) => all.filter((x) => x.etat === e).length;
-    const nComp = [...pick].reduce((a, n) => a + byN.get(n).comps.filter((x) => x.etat === 'valide').length, 0);
-    host.innerHTML = `<div class="rt-box"><h3>🔁 Retravail et rattrapage</h3>
-      <p class="small">${all.length} compétence${all.length > 1 ? 's' : ''} MF / MI à retravailler : <span class="rt rt-ok">✓ ${cnt('valide')} validée${cnt('valide') > 1 ? 's' : ''}</span> · <span class="rt rt-mid">◐ ${cnt('commence')} commencée${cnt('commence') > 1 ? 's' : ''}</span> · <span class="rt rt-ko">✗ ${cnt('a_faire')} pas commencée${cnt('a_faire') > 1 ? 's' : ''}</span>${cnt('rattrape') ? ` · <span class="rt rt-done">↻ ${cnt('rattrape')} rattrapée${cnt('rattrape') > 1 ? 's' : ''}</span>` : ''}</p>
+    const todo = (r) => cols.some((col) => ['a_faire', 'commence'].includes(compOf(r, col)?.etat));
+    const list = j.rows.filter((r) => !onlyTodo || todo(r));
+    const all = j.rows.flatMap((r) => cols.map((col) => compOf(r, col)).filter((x) => x?.etat)), cnt = (e) => all.filter((x) => x.etat === e).length;
+    const nComp = j.rows.filter((r) => pick.has(r.sid)).reduce((a, r) => a + valides(r).length, 0);
+    const groups = ctls.map((c) => ({ c, n: cols.filter((col) => col.id === c.id).length })).filter((g) => g.n);
+    host.innerHTML = `<div class="rt-box">${head}
+      <p class="small">${ctls.length} contrôle${ctls.length > 1 ? 's' : ''} · ${all.length} compétence${all.length > 1 ? 's' : ''} MF / MI à retravailler : <span class="rt rt-ok">✓ ${cnt('valide')} validée${cnt('valide') > 1 ? 's' : ''}</span> · <span class="rt rt-mid">◐ ${cnt('commence')} commencée${cnt('commence') > 1 ? 's' : ''}</span> · <span class="rt rt-ko">✗ ${cnt('a_faire')} pas commencée${cnt('a_faire') > 1 ? 's' : ''}</span>${cnt('rattrape') ? ` · <span class="rt rt-done">↻ ${cnt('rattrape')} rattrapée${cnt('rattrape') > 1 ? 's' : ''}</span>` : ''}</p>
       <p class="small muted">Validé = ${R.reussis} justes au 1er essai, sans indice, sur ${R.fenetre} questions qui se suivent, sur le site, depuis le contrôle. ◐ 3/5 : justes parmi ses ${R.fenetre} dernières réponses. 🟡 = le savait : réussi sur le site juste avant le contrôle (stress, inattention ?).</p>
       <label class="small"><input type="checkbox" id="rt-todo"${onlyTodo ? ' checked' : ''}> Seulement les élèves qui n'ont pas fini de retravailler</label>
-      <div class="table-wrap"><table class="voc res-tab rt-tab"><thead><tr><th>Rattrapage</th><th>Élève</th>${c.k.map((k, ci) => `<th title="${esc(ctlLabel(k))}">C${ci + 1}</th>`).join('')}</tr></thead><tbody>${list.map((x) => `<tr>
-        <td>${prets.includes(x.n) ? `<input type="checkbox" data-pick="${x.n}"${pick.has(x.n) ? ' checked' : ''} aria-label="Rattrapage pour ${esc(x.name)}">` : ''}</td>
-        <td><b>${esc(x.name)}</b>${x.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}${x.r ? '' : ' <span class="small muted">— pas dans le suivi</span>'}</td>
-        ${c.k.map((_, ci) => cell(comp(x.r, ci))).join('')}</tr>`).join('')}</tbody></table></div>
+      ${cols.length ? `<div class="table-wrap"><table class="voc res-tab rt-tab"><thead>
+        <tr><th rowspan="2">Rattrapage</th><th rowspan="2">Élève</th>${groups.map((g) => `<th colspan="${g.n}" title="${esc(g.c.t)}">${esc(g.c.t)} <span class="small muted">${new Date(g.c.d).toLocaleDateString('fr-FR')}</span></th>`).join('')}</tr>
+        <tr>${cols.map((col) => `<th title="${esc(ctlLabel(col.k))}">C${col.ci + 1}</th>`).join('')}</tr></thead><tbody>${list.map((r) => `<tr>
+        <td>${prets.includes(r.sid) ? `<input type="checkbox" data-pick="${r.sid}"${pick.has(r.sid) ? ' checked' : ''} aria-label="Rattrapage pour ${esc(r.eleve)}">` : ''}</td>
+        <td><b>${esc(r.eleve)}</b></td>${cols.map((col) => cell(compOf(r, col))).join('')}</tr>`).join('')}</tbody></table></div>`
+        : '<p class="small ok-t">Personne n\'a de compétence MF ou MI à retravailler dans ces contrôles.</p>'}
       <p><button type="button" class="btn primary" id="rt-make"${pick.size ? '' : ' disabled'}>🖨️ Créer la feuille de rattrapage (${pick.size} élève${pick.size > 1 ? 's' : ''}, ${nComp} compétence${nComp > 1 ? 's' : ''})</button> <button type="button" class="btn" id="rt-reload">Actualiser</button></p>
-      <p class="small muted">Seuls les élèves qui ont validé leur retravail ont une case à cocher. Chacun ne repasse que ses compétences validées ; le niveau du rattrapage compte au mieux MS, et le meilleur des deux niveaux est gardé.</p>
+      <p class="small muted">Seuls les élèves qui ont validé leur retravail ont une case à cocher. Chacun ne repasse que ses compétences validées, de tous les contrôles de la classe ; le niveau du rattrapage compte au mieux MS, et le meilleur des deux niveaux est gardé.</p>
       <p class="small">Graphique des élèves (« Mes compétences ») : dernier jour du 1<sup>er</sup> trimestre <input type="date" id="rt-t1" value="${esc(j.trimestres?.[0] || '')}">, du 2<sup>e</sup> <input type="date" id="rt-t2" value="${esc(j.trimestres?.[1] || '')}"> <button type="button" class="mini" id="rt-tsave">Enregistrer</button> <span id="rt-tst"></span></p></div>`;
+    bindCl();
     host.querySelector('#rt-todo').addEventListener('change', (e) => { onlyTodo = e.target.checked; draw(); });
     host.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('change', () => { const n = Number(b.dataset.pick); if (b.checked) pick.add(n); else pick.delete(n); draw(); }));
-    host.querySelector('#rt-reload').addEventListener('click', () => rattrapagePanel(host, c, onCreate, true));
+    host.querySelector('#rt-reload').addEventListener('click', () => rattrapagePanel(host, classe, onCreate, true));
     host.querySelector('#rt-tsave').addEventListener('click', async () => {
       const st = host.querySelector('#rt-tst'), t = [host.querySelector('#rt-t1').value, host.querySelector('#rt-t2').value];
       try { j.trimestres = (await Suivi.prof(st, 'prof_trimestres', { set: t })).trimestres; st.className = 'ok-t'; st.textContent = '✔ Enregistré'; }
       catch (e) { st.className = 'ko-t'; st.textContent = e.message; }
     });
-    host.querySelector('#rt-make').addEventListener('click', () => {
-      const s = [], m = {};
-      [...pick].sort((a, b) => a - b).forEach((n) => {
-        s.push([c.s[n - 1][0], c.s[n - 1][1]]);
-        m[s.length] = byN.get(n).comps.filter((x) => x.etat === 'valide').map((x) => x.ci);
-      });
-      let id; do id = newCtlId(); while (ctlFind(id) || id === c.id);
-      const c2 = { ...c, ...(c.g >= 7 ? { g: 8 } : {}), id, t: 'Rattrapage — ' + c.t, d: Date.now(), s, r: {}, rt: { de: c.id, m } };
-      // une copie qui dépasse la page essaie d'autres tirages (d'autres nombres)
-      for (const code of ctlOverflow(c2)) {
-        const n = parseInt(code.split('-')[1], 10);
-        for (let sl = 1; sl <= 8; sl++) { c2.r[n] = sl; if (!ctlOverflow(c2, [n - 1]).length) break; if (sl === 8) delete c2.r[n]; }
-      }
-      onCreate(c2);
-    });
+    host.querySelector('#rt-make').addEventListener('click', () => onCreate(rtSheet(classe, j.rows.filter((r) => pick.has(r.sid)), valides, byId)));
   };
   draw();
+}
+/** Feuille de rattrapage d'une classe. Compétences de la feuille : celles d'au moins un élève choisi, dans l'ordre des
+    contrôles ; une même compétence vue dans deux contrôles n'est posée qu'une fois (son contrôle le plus récent).
+    Chaque copie n'a que ses compétences (c.rt.m) ; c.rt.src[n][ci] : le contrôle d'origine, pour le suivi. */
+function rtSheet(classe, rows, valides, byId) {
+  const keys = [], plan = { n: [], h: [], a: [] }, at = new Map();
+  rows.flatMap(valides).sort((x, y) => byId.get(x.id).d - byId.get(y.id).d || x.ci - y.ci).forEach((col) => {
+    if (at.has(col.k)) return;
+    const p = ctlPlan(byId.get(col.id));
+    at.set(col.k, keys.length); keys.push(col.k);
+    plan.n.push(p.n[col.ci]); plan.h.push(p.h[col.ci] || 0); plan.a.push(p.a ? p.a[col.ci] : null);
+  });
+  const s = [], m = {}, src = {};
+  rows.forEach((r) => {
+    const last = r.ctls.map((d) => ({ d, c: byId.get(d.id) })).filter((x) => x.c).sort((a, b) => b.c.d - a.c.d)[0];
+    const copy = last?.c.s[last.d.copie - 1] || [r.eleve, 's'];
+    s.push([copy[0], copy[1]]);
+    const n = s.length, own = {};
+    valides(r).forEach((col) => { const ci = at.get(col.k); if (!own[ci] || byId.get(col.id).d > byId.get(own[ci]).d) own[ci] = col.id; });
+    m[n] = Object.keys(own).map(Number).sort((a, b) => a - b);
+    src[n] = keys.map((_, ci) => own[ci] || '');
+  });
+  let id; do id = newCtlId(); while (ctlFind(id));
+  const c2 = { id, g: 8, t: 'Rattrapage — ' + classe, c: classe, d: Date.now(), k: keys, n: plan.n, h: plan.h, ...(plan.a.every((x) => x !== null) ? { a: plan.a } : {}), s, r: {}, rt: { de: '', m, src } };
+  // une copie qui dépasse la page essaie d'autres tirages (d'autres nombres)
+  for (const code of ctlOverflow(c2)) {
+    const n = parseInt(code.split('-')[1], 10);
+    for (let sl = 1; sl <= 8; sl++) { c2.r[n] = sl; if (!ctlOverflow(c2, [n - 1]).length) break; if (sl === 8) delete c2.r[n]; }
+  }
+  return c2;
 }
 /* ---------- « Mon contrôle » par code : #/m (l'élève tape son code) ou #/m/ABC-07 (QR imprimé sur la copie) ---------- */
 function routeMonCtl(code) {
@@ -5947,7 +5984,7 @@ function setupControles() {
     loadRes(ctlFind($('ctl-pick').value));
     drawTable();
   }
-  let edits = {}, rtOpen = ''; // rtOpen : contrôle dont le panneau « Retravail et rattrapage » est ouvert
+  let edits = {}, rtOpen = ''; // rtOpen : classe dont le panneau « Retravail et rattrapage » est ouvert
   /** Remet les résultats déjà collés et corrigés pour ce contrôle (enregistrés avec lui) */
   function loadRes(c) {
     $('ctl-res').value = c?.r?.txt || '';
@@ -5975,7 +6012,7 @@ function setupControles() {
       <p class="small muted">Cases orangées : Claude a un doute, vérifie la copie. Tu peux changer chaque niveau.</p>
       <p><button type="button" class="btn primary" id="ctl-publish"${done.length ? '' : ' disabled'}>🌐 Mettre ${done.length} résultat${done.length > 1 ? 's' : ''} en ligne</button> <button type="button" class="btn" id="ctl-print-lbl"${done.length ? '' : ' disabled'}>🏷️ Imprimer ${done.length} étiquette${done.length > 1 ? 's' : ''}</button> <button type="button" class="btn" id="ctl-copy">Copier le tableau</button>${window.Suivi ? ` <button type="button" class="btn" id="ctl-suivi"${done.length ? '' : ' disabled'} title="Range les résultats question par question sur le compte de chaque élève (suivi des élèves)">📊 Envoyer au suivi</button>` : ''}</p>
       <p id="ctl-suivi-st"></p>
-      ${window.Suivi && !c.rt ? '<div id="ctl-rt"><p><button type="button" class="btn" id="ctl-rt-go" title="Qui a retravaillé ses compétences sur le site, qui le savait avant, et la feuille de rattrapage">🔁 Retravail et rattrapage</button></p></div>' : ''}
+      ${window.Suivi ? '<div id="ctl-rt"><p><button type="button" class="btn" id="ctl-rt-go" title="Pour une classe : qui a retravaillé ses compétences sur le site, qui le savait avant, et la feuille de rattrapage (compétences de tous ses contrôles)">🔁 Retravail et rattrapage de la classe</button></p></div>' : ''}
       <p class="small muted" id="ctl-publish-st">En ligne : l'élève scanne le QR de sa copie, ou tape son code sur <b>${esc(siteURL())}#/m</b> (sans prénom : seulement le code, les niveaux et le détail ✓/✗). Plus besoin d'étiquettes. Seuls les élèves dont toutes les compétences ont un niveau sont publiés.</p>`;
     $('ctl-publish')?.addEventListener('click', async (ev) => {
       const b = ev.currentTarget, st = $('ctl-publish-st'); b.disabled = true; st.className = 'small'; st.textContent = '⏳ Publication…';
@@ -5988,13 +6025,14 @@ function setupControles() {
     host.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { const k = c.id + s.dataset.n; edits[k] = edits[k] || {}; edits[k][s.dataset.ci] = s.value; drawTable(); }));
     $('ctl-print-lbl')?.addEventListener('click', () => printLabels(c, done, Number($('ctl-skip').value), profDest()));
     const rtDone = (c2) => { rtOpen = ''; create(c2); status('ok-t', `✔ Feuille de rattrapage <b>${c2.id}</b> créée (${c2.s.length} élève${c2.s.length > 1 ? 's' : ''}). Corrige-la comme un contrôle : choisis-la dans « Résultats », colle les lignes, puis « 📊 Envoyer au suivi ».`); };
-    if (rtOpen === c.id && $('ctl-rt')) rattrapagePanel($('ctl-rt'), c, rtDone); // le panneau reste ouvert quand le tableau se redessine
-    $('ctl-rt-go')?.addEventListener('click', () => { rtOpen = c.id; rattrapagePanel($('ctl-rt'), c, rtDone, true); });
+    if (rtOpen && $('ctl-rt')) rattrapagePanel($('ctl-rt'), RT_CL || rtOpen, rtDone); // le panneau reste ouvert quand le tableau se redessine
+    $('ctl-rt-go')?.addEventListener('click', () => { rtOpen = c.c || ' '; rattrapagePanel($('ctl-rt'), rtOpen, rtDone, true); });
     // suivi des élèves : chaque question, juste ou fausse, sur le compte de l'élève (les prénoms restent sur le serveur du suivi)
     $('ctl-suivi')?.addEventListener('click', () => Suivi.envoyerControle($('ctl-suivi-st'), {
       niveau: '6', id: c.id, titre: c.t, date: c.d, classe: c.c || '', keys: c.k, chs: c.k.map((k) => (GENS[k] && GENS[k].ch) || null),
       labels: c.k.map((k) => ctlLabel(k)), de: c.rt?.de || '',
-      copies: done.map((r) => ({ n: r.n, name: r.name, lv: r.lv, bits: r.bits, lien: retourURL(c, r.n, r.lv, r.bits, profDest()) })),
+      // rattrapage d'une classe : contrôle d'origine de chaque compétence de la copie
+      copies: done.map((r) => ({ n: r.n, name: r.name, lv: r.lv, bits: r.bits, lien: retourURL(c, r.n, r.lv, r.bits, profDest()), ...(c.rt?.src?.[r.n] ? { de: c.rt.src[r.n] } : {}) })),
     }));
     $('ctl-copy').addEventListener('click', async (ev) => {
       const tsv = [['Élève', 'Code', ...c.k.map((k, i) => `C${i + 1} ${ctlLabel(k)}`)].join('\t'), ...rows.map((r) => [r.name, ctlCode(c.id, r.n), ...r.lv].join('\t'))].join('\n');

@@ -1,3 +1,23 @@
+MISE À JOUR 2026-12-06.4 : retravail et rattrapage par classe
+
+À FAIRE AVANT : envoyer le serveur du suivi (dossier suivi) :
+  powershell -ExecutionPolicy Bypass -File .\envoyer.ps1 -Seulement lib-comp.php,lib-prof.php,comp-prof.php
+À DÉPOSER : index.html, script.js
+
+- Espace professeur → Résultats → « 🔁 Retravail et rattrapage de la classe » : on choisit une classe, le tableau
+  réunit tous ses contrôles (une ligne par élève).
+- La feuille de rattrapage est faite pour la classe : chaque élève repasse ses compétences validées, même si elles
+  viennent de contrôles différents (Angles + Triangles…). Après correction, « 📊 Envoyer au suivi » range chaque
+  compétence avec son contrôle d'origine.
+- École Directe (projet API) : node --env-file=.env scripts/saisir-controle.ts <code de la feuille> [--ecrire]
+  crée l'évaluation « Rattrapage » ; un niveau n'y est posé que s'il est meilleur que l'ancien, plafonné à MS, et
+  l'ancien niveau rouge ou jaune (MI / MF) est alors effacé de l'évaluation du contrôle d'origine. Sans --ecrire :
+  simulation (compte rendu de ce qui serait posé et effacé).
+- Suivi : un nom avec apostrophe ou trait d'union (« LACOSTE D'HULSTER ») est maintenant reconnu à l'envoi d'un contrôle.
+  École Directe → suivi : une copie non reconnue est montrée avec la liste de la classe pour la rattacher.
+
+=========================================================
+
 MISE À JOUR 2026-12-06.3 (Vitrail) : Le Vitrail, partie « Les lancettes » (les triangles)
 
 À DÉPOSER : index.html, jeu-vitrail/ (index.html, jeu.js, jeu.css)

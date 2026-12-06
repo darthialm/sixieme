@@ -65,8 +65,9 @@ Après la correction, le professeur colle les lignes dans « Résultats » (Espa
 scanne le QR de sa copie (`#/m/ABC-07`) ou tape son code sur `#/m`, et arrive sur sa page « Mon contrôle » (corrigé de
 son sujet, détail par question, exercices de remédiation). Les étiquettes QR restent possibles.
 
-**Feuille de rattrapage** (contrôle avec `c.rt`, titre « Rattrapage — … ») : chaque copie n'a que certaines compétences,
-qui gardent leurs numéros (une copie peut n'avoir que C2 et C4). La ligne à coller ne contient que celles de la copie :
+**Feuille de rattrapage** (contrôle avec `c.rt`, titre « Rattrapage — … », souvent pour toute une classe : compétences de
+plusieurs contrôles) : chaque copie n'a que certaines compétences, numérotées comme sur la feuille (une copie peut n'avoir
+que C2 et C4). La ligne à coller ne contient que celles de la copie :
 `3WA-02 C3=MS(1)`. Le reste de la correction est identique. Voir `../suivi/GUIDE.md` (« Compétences, retravail et
 rattrapage »).
 
