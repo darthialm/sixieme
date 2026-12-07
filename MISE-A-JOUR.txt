@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-07.1 : envoyer tous les contrôles au suivi d'un coup
+
+À DÉPOSER : index.html, script.js, suivi.js
+
+- Espace professeur → Résultats d'un contrôle : nouveau bouton « 📊 Envoyer tous les contrôles au suivi ». Il range
+  sur le compte de chaque élève tous les contrôles corrigés de l'appareil, y compris ceux jamais envoyés, du plus ancien
+  au plus récent (le code prof du suivi est demandé une seule fois). Renvoyer un contrôle remplace ses lignes : on peut
+  le relancer sans risque. Les copies dont le prénom n'est pas reconnu sont proposées à rattacher, contrôle par contrôle.
+- suivi.js : envoyerControle renvoie la réponse du serveur (pour enchaîner les envois).
+
 MISE À JOUR 2026-12-06.5 : Triangles, objectifs de séance, billets pour chaque compétence, droites remarquables
 
 À DÉPOSER : classeur.html, documents.bin, index.html, script.js, chapitres-p2.js

@@ -258,7 +258,8 @@
   }
   /* ---------- Espace professeur des sites : envoyer les résultats d'un contrôle papier au suivi ----------
      payload = { niveau, id, titre, date, classe, keys: [clé GENS…], chs: [chapitre…], copies: [{ n, name, lv: [..], bits: [..], lien }] }
-     host : l'élément où afficher l'état (code prof si besoin, copies non reconnues à rattacher à la main). */
+     host : l'élément où afficher l'état (code prof si besoin, copies non reconnues à rattacher à la main).
+     Renvoie une promesse (réponse du serveur) : l'Espace professeur enchaîne ainsi « Envoyer tous les contrôles ». */
   function envoyerControle(host, payload) {
     const mapKey = `suivi-map:${payload.niveau}-${payload.id}`;
     const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -302,8 +303,9 @@
         host.querySelectorAll('select[data-n]').forEach((s) => { if (s.value) m[s.dataset.n] = Number(s.value); });
         setJ(mapKey, m); send();
       };
+      return j;
     }
-    send();
+    return send();                      // promesse : la réponse du serveur (rien si le code prof est demandé)
   }
 
   /* Autre appel de l'Espace professeur des sites (ex. prof_ds) : demande le code prof du suivi dans host si besoin,
