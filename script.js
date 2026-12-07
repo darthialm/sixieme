@@ -3233,16 +3233,21 @@ function renderChapters() {
     plus les jeux hors chapitre (data-ch="_", adresse #/jeux/<data-p>) */
 function renderGamesHub() {
   const pages = [...document.querySelectorAll('.page[data-game][data-game-name]')]
-    .map((p) => ({ p, c: CHAPTERS.find((x) => x.id === p.dataset.ch) })).filter((x) => x.p.dataset.ch === '_' || (x.c && !x.c.locked))
-    .sort((a, b) => !a.c - !b.c); // jeux des chapitres d'abord, puis les autres
-  document.getElementById('games-hub').innerHTML = pages.map(gameCard).join('') || '<p class="muted">Aucun jeu n’est ouvert pour l’instant.</p>';
+    .map((p) => ({ p, c: CHAPTERS.find((x) => x.id === p.dataset.ch) })).filter((x) => x.p.dataset.ch === '_' || (x.c && !x.c.locked));
+  document.getElementById('games-hub').innerHTML = gamesByChapter(pages, gameCard) || '<p class="muted">Aucun jeu n’est ouvert pour l’instant.</p>';
+}
+/** Jeux rangés par chapitre (dans l'ordre des chapitres, un titre par chapitre), puis les jeux hors chapitre */
+function gamesByChapter(pages, card) {
+  const groups = CHAPTERS.map((c) => ({ c, l: pages.filter((x) => x.c === c) })).filter((g) => g.l.length);
+  const autres = pages.filter((x) => !x.c);
+  return groups.map((g) => `<h2 class="games-ch"><span class="muted">Chapitre ${g.c.num}</span> · ${g.c.title}</h2>${g.l.map(card).join('')}`).join('')
+    + (autres.length ? `<h2 class="games-ch">${groups.length ? 'Autres jeux' : ''}</h2>${autres.map(card).join('')}` : '');
 }
 /** Carte d'un jeu : miniature, nom, chapitre lié (pas de description) */
 function gameCard({ p, c }) {
   return `<a class="game-card" href="${c ? `#/${c.id}/${p.dataset.p}` : `#/jeux/${p.dataset.p}`}">
       <div class="game-thumb">${p.dataset.gameImg ? `<img src="${p.dataset.gameImg}" alt="" loading="lazy">` : '🎮'}</div>
       <div class="game-body"><h2>${p.dataset.gameName}</h2>
-      ${c ? `<p>Chapitre ${c.num} · ${c.title}</p>` : ''}
       <span class="stat">Jouer →</span></div></a>`;
 }
 /** Page « 🎮 Jeux » d'un chapitre qui a plusieurs jeux : une carte par jeu */

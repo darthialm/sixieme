@@ -1053,6 +1053,9 @@ body.pdf-snap .ctl-sheet { box-shadow: none !important; outline: 0 !important; }
 
 /* ============ Salle de jeux et jeu intégré (Le Pont des Fractions) ============ */
 #games-hub, .games-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+#games-hub .games-ch { grid-column: 1 / -1; margin: 18px 0 -4px; font-size: 1.2rem; }
+#games-hub .games-ch:first-child { margin-top: 0; }
+#games-hub .games-ch:empty { display: none; }
 .game-card {
   display: flex; flex-direction: column; text-decoration: none; color: var(--ink); overflow: hidden;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .15s;

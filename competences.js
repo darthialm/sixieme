@@ -4,7 +4,7 @@
    - « À retravailler » : les compétences MF / MI, avec un bouton qui lance les bons exercices ;
      le retravail est VALIDÉ quand l'élève a 4 réponses justes au 1er essai, sans indice, sur 5 questions à la suite
      (calculé par le serveur du suivi, voir suivi/private/lib-comp.php) ; il peut alors passer le rattrapage ;
-   - un graphique araignée par trimestre : une branche par chapitre évalué (moyenne des niveaux de ses compétences),
+   - un graphique araignée sur toute l'année : une branche par chapitre évalué (moyenne des niveaux de ses compétences),
      le détail par compétence en touchant le chapitre ;
    - un rappel sur l'accueil tant qu'il reste quelque chose à retravailler ;
    - la page « Mon contrôle » demande de se connecter (sinon le retravail ne serait pas compté).
@@ -14,7 +14,7 @@
   'use strict';
   const RANG = { MI: 1, MF: 2, MS: 3, TB: 4 }, TONE = { TB: 'ok', MS: 'ok2', MF: 'mid', MI: 'ko' };
   const CACHE = 'competences-cache';                         // réponse du serveur gardée 2 min (accueil)
-  let data = null, trim = null;
+  let data = null;
 
   const connecte = () => !!(window.Suivi && Suivi.connecte());
   const dateFr = (ts) => new Date(ts * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -42,18 +42,13 @@
   const aFaire = (j) => toutes(j).filter((c) => c.etat === 'a_faire' || c.etat === 'commence');
   const prets = (j) => toutes(j).filter((c) => c.etat === 'valide');
 
-  /* ---------- Trimestres : fins données par le serveur (« 2026-12-11 » = dernier jour du 1er trimestre) ---------- */
-  function trimestreDe(ts, t) {
-    const fin = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d + 1).getTime() / 1000; };
-    return ts < fin(t[0]) ? 1 : ts < fin(t[1]) ? 2 : 3;
-  }
   /** Chapitre d'une compétence (envoyé avec le contrôle, sinon celui de son premier type d'exercice) */
   const chapDe = (c) => c.ch || GENS[ctlSubs(c.k)[0]]?.ch || '';
-  /** Une branche par chapitre du trimestre : moyenne des niveaux finaux de ses compétences
-      (MI = 1, MF = 2, MS = 3, TB = 4 ; même compétence vue deux fois : le contrôle le plus récent) */
-  function branches(j, n) {
+  /** Une branche par chapitre, sur toute l'année : moyenne des niveaux finaux de ses compétences
+      (MI = 1, MF = 2, MS = 3, TB = 4 ; même compétence vue deux fois : le contrôle le plus récent compte) */
+  function branches(j) {
     const seen = new Map();
-    j.controles.filter((d) => trimestreDe(d.ts, j.trimestres) === n).forEach((d) => d.comps.forEach((c) => {
+    j.controles.forEach((d) => d.comps.forEach((c) => {
       if (c.final) seen.set(nom(c), Object.assign({}, c, { ctl: d }));
     }));
     const par = new Map();
@@ -96,9 +91,7 @@
   function afficher(host, j) {
     const R = j.regle || { fenetre: 5, reussis: 4 };
     const todo = aFaire(j), ok = prets(j);
-    const tris = [1, 2, 3].filter((n) => branches(j, n).length);
-    if (!trim || !tris.includes(trim)) trim = tris.includes(1) ? 1 : tris[tris.length - 1];
-    const br = trim ? branches(j, trim) : [];
+    const br = branches(j);
     host.innerHTML = `
       <div class="card cp-card"><h2>📌 À retravailler</h2>
         ${todo.length ? `<p class="small">Pour valider une compétence : <b>${R.reussis} réponses justes du premier coup, sans indice, sur ${R.fenetre} questions à la suite</b>. Pour un contrôle fait avec le site, tu pourras ensuite la repasser au rattrapage.</p>
@@ -108,12 +101,11 @@
       ${ok.length ? `<div class="card cp-card"><h2>✅ Retravail validé</h2>
         <p class="small">Bravo ! ${ok.some((c) => c.ctl.source !== 'ed') ? 'Pour un contrôle fait avec le site, ton professeur te donnera une feuille de rattrapage.' : ''}</p>
         <ul class="ctl-bilan">${ok.map((c) => `<li>${badge(c.lv)} <b>${esc(nom(c))}</b> <span class="small muted">évaluation du ${dateFr(c.ctl.ts)}</span>${c.ctl.source !== 'ed' ? ' <span class="small ok-t">rattrapage à venir</span>' : ''}</li>`).join('')}</ul></div>` : ''}
-      ${tris.length ? `<div class="card cp-card"><h2>🕸️ Mon bilan du ${trim === 1 ? '1<sup>er</sup>' : trim + '<sup>e</sup>'} trimestre</h2>
-        ${tris.length > 1 ? `<p class="cp-tabs">${tris.map((n) => `<button type="button" class="mini${n === trim ? ' on' : ''}" data-tri="${n}">${n === 1 ? '1er' : n + 'e'} trimestre</button>`).join(' ')}</p>` : ''}
-        <div class="cp-radar">${br.length >= 3 ? radar(br) : '<p class="small muted">Le graphique apparaît à partir de 3 chapitres évalués dans le trimestre.</p>'}
+      ${br.length ? `<div class="card cp-card"><h2>🕸️ Mes compétences depuis la rentrée</h2>
+        <div class="cp-radar">${br.length >= 3 ? radar(br) : '<p class="small muted">Le graphique apparaît à partir de 3 chapitres évalués.</p>'}
           <ol class="cp-leg">${br.map((b, i) => `<li><details data-i="${i}"><summary>${badge(b.lv)} <b>${esc(b.titre)}</b> <span class="small muted">${b.comps.length} compétence${b.comps.length > 1 ? 's' : ''}</span></summary>
             <ul class="ctl-bilan">${b.comps.map((c) => `<li>${badge(c.final)} ${esc(nom(c))}${c.ratt ? ` <span class="small muted">(rattrapage : ${c.lv} → ${c.final})</span>` : ''}</li>`).join('')}</ul></details></li>`).join('')}</ol></div>
-        <p class="small muted">Une branche par chapitre : plus le point est loin du centre, mieux le chapitre est maîtrisé (moyenne de ses compétences). Le cercle en gras : maîtrise satisfaisante (MS). Touche un chapitre pour voir ses compétences.</p></div>` : ''}
+        <p class="small muted">Une branche par chapitre : plus le point est loin du centre, mieux le chapitre est maîtrisé (moyenne de ses compétences, avec ton niveau le plus récent pour chacune : un rattrapage réussi le fait monter). Le cercle en gras : maîtrise satisfaisante (MS). Touche un chapitre pour voir ses compétences.</p></div>` : ''}
       ${j.controles.length ? `<div class="card cp-card"><h2>📚 Tous mes contrôles</h2>${j.controles.slice().reverse().map((d) => `
         <h3 class="cp-ctl">${esc(d.titre || d.id)} <span class="small muted">· ${dateFr(d.ts)}</span>${d.lien ? ` <a class="small" href="${esc(d.lien)}">Mon corrigé</a>` : ''}</h3>
         <ul class="ctl-bilan">${d.comps.map((c) => `<li>${badge(c.final)} ${esc(nom(c))}${c.ratt ? ` <span class="small muted">(au contrôle : ${c.lv}, rattrapage : ${c.ratt})</span>` : ''}
@@ -123,14 +115,13 @@
       const d = host.querySelector(`.cp-leg details[data-i="${el.dataset.i}"]`); if (!d) return;
       d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }));
-    host.querySelectorAll('[data-tri]').forEach((b) => b.addEventListener('click', () => { trim = Number(b.dataset.tri); afficher(host, j); }));
   }
 
   async function page() {
     const host = document.querySelector('.page[data-p="competences"] .cp-host');
     if (!host) return;
     if (!connecte()) {
-      host.innerHTML = `<div class="card"><p>Connecte-toi avec le code de ta carte pour retrouver tes compétences, ce que tu dois retravailler et ton bilan du trimestre.</p>
+      host.innerHTML = `<div class="card"><p>Connecte-toi avec le code de ta carte pour retrouver tes compétences, ce que tu dois retravailler et ton bilan depuis la rentrée.</p>
         <p><button type="button" class="btn primary" id="cp-login">👤 Me connecter</button></p></div>`;
       host.querySelector('#cp-login').addEventListener('click', () => Suivi.ouvrir());
       return;
@@ -148,7 +139,7 @@
     if (!j) { el.innerHTML = ''; return; }
     const n = aFaire(j).length, p = prets(j).length;
     el.innerHTML = `<a class="auto-card cp-home${n ? '' : ' done'}" href="#/competences"><span class="auto-ico">${n ? '📌' : '📊'}</span>
-      <span class="auto-txt"><b>Mes compétences</b><br><span class="small">${n ? `${n} compétence${n > 1 ? 's' : ''} de tes contrôles à retravailler` : p ? `${p} compétence${p > 1 ? 's' : ''} prête${p > 1 ? 's' : ''} pour le rattrapage` : 'Ton bilan et ton graphique du trimestre'}</span></span>
+      <span class="auto-txt"><b>Mes compétences</b><br><span class="small">${n ? `${n} compétence${n > 1 ? 's' : ''} de tes contrôles à retravailler` : p ? `${p} compétence${p > 1 ? 's' : ''} prête${p > 1 ? 's' : ''} pour le rattrapage` : 'Ton bilan et ton graphique depuis la rentrée'}</span></span>
       <span class="auto-st">${n ? 'À faire' : '✔'}</span></a>`;
   }
 

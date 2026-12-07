@@ -1,3 +1,12 @@
+MISE À JOUR 2026-12-07.2 : jeux rangés par chapitre, compétences sur toute l'année
+
+À DÉPOSER : index.html, style.css, script.js, competences.js
+
+- Page 🎮 Jeux : les jeux sont rangés par chapitre, dans l'ordre des chapitres (un titre « Chapitre n · … » au-dessus
+  de ses jeux), puis « Autres jeux » (jeux hors chapitre).
+- Mes compétences : le graphique araignée couvre toute l'année (« 🕸️ Mes compétences depuis la rentrée »), plus de
+  bilan par trimestre. Pour chaque compétence, le niveau le plus récent compte (rattrapage compris).
+
 MISE À JOUR 2026-12-07.1 : envoyer tous les contrôles au suivi d'un coup
 
 À DÉPOSER : index.html, script.js, suivi.js
