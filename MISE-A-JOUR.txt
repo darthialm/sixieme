@@ -7,6 +7,16 @@ MISE À JOUR 2026-12-08.4 : vidéo explicative à côté de l'indice
 - Seulement pour les compétences où une vidéo colle pile (vérifiée par sa transcription) ; sinon pas de bouton.
   La liste est dans videos.js (facile à modifier).
 
+MISE À JOUR 2026-12-08.3 : aide de l'IA dans tous les exercices
+
+À DÉPOSER : index.html, script.js, ia.js (nouveau)
+
+- Dans chaque exercice d'entraînement (tous les chapitres, pas dans le contrôle blanc) : bouton « 💬 Une question ? »
+  (l'élève pose sa question sur l'exercice ou le cours) et, après une réponse fausse, « 🤖 Comprendre mon erreur ».
+  L'IA (Mistral, via le serveur de suivi) guide sans donner la réponse. Réservé aux élèves connectés avec leur carte ;
+  40 aides par élève et par jour (réglage dans suivi/private/config.php).
+- ia.js est identique dans les deux sites (original : suivi/ia.js).
+
 MISE À JOUR 2026-12-08.3 : classeur, les écrans projetés se ferment toujours
 
 À DÉPOSER : classeur.html

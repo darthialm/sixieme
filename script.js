@@ -3048,7 +3048,13 @@ function makeExercise(root, gen, opts = {}) {
   const bVid = $('.ex-video'), vidKey = () => cur && (cur.key || opts.key);
   bVid.addEventListener('click', () => { const k = vidKey(); if (window.Videos) Videos.ouvrir(k, GENS[k] && GENS[k].label); });
   const cEl = $('.ex-count'), sEl = $('.ex-score');
-  let restart = null;
+  let restart = null, lastIaMsg = '';
+  /* Aide de l'IA (ia.js) : « 💬 Une question ? » et, après une erreur, « 🤖 Comprendre mon erreur » */
+  const ia = window.IA ? IA.exercice({ actions: $('.ex-actions'), fb, etat: () => {
+    const k = cur && (cur.key || opts.key);
+    return { ch: (GENS[k] && GENS[k].ch) || opts.ch || null, comp: k || null, q: cur && cur.q, qEl,
+      corr: answered ? lastIaMsg : null, interdit: noHelp, vide: !cur || !!cur.empty };
+  } }) : null;
   const label = () => cur.label || GENS[cur.key || opts.key]?.label || '';
   const helped = () => used > 0 || animSeen || tries > 0;
 
@@ -3084,6 +3090,7 @@ function makeExercise(root, gen, opts = {}) {
     bNext.textContent = cur.empty ? 'Actualiser' : limit ? 'Passer cette question →' : 'Question suivante →';
     bNext.disabled = false;
     if (bSay) bSay.hidden = !!cur.empty;
+    if (ia) ia.nouvelle();
     hintButton();
     if (cur.mount) cur.mount(qEl);
     bar();
@@ -3142,6 +3149,8 @@ function makeExercise(root, gen, opts = {}) {
     const head = res.ok ? (h ? '<strong>✔ Bravo, avec un peu d\'aide !</strong> ' : '<strong>✔ Bravo !</strong> ') : '<strong>✘ Pas tout à fait.</strong> ';
     const cmNote = !res.ok && cm && !/virgule/i.test(res.msg || '') ? '<p class="small">💡 Tes chiffres étaient les bons : c\'est <b>la virgule</b> qui n\'allait pas.</p>' : '';
     fb.innerHTML = head + res.msg + cmNote + (w && !noHelp ? weakNote[w](label()) : '');
+    lastIaMsg = res.msg;
+    if (ia) ia.verifie(res.ok);
     bCheck.disabled = true;
     filmButton();
     hintButton();
@@ -3168,7 +3177,7 @@ function makeExercise(root, gen, opts = {}) {
     qEl.innerHTML = opts.summary ? head.replace('{{LIST}}', list) : `<div class="result">${head}${list}
       ${weak && chs.length ? `<p><a class="btn primary" href="#/${chs[0]}/erreurs">Retravailler mes erreurs →</a></p>` : ''}</div>`;
     fb.className = 'ex-fb'; fb.innerHTML = ''; hEl.innerHTML = ''; aEl.innerHTML = '';
-    bCheck.hidden = true; bHint.hidden = true; bFilm.hidden = true;
+    bCheck.hidden = true; bHint.hidden = true; bFilm.hidden = true; if (ia) ia.cacher();
     bNext.textContent = opts.restartLabel || 'Recommencer un contrôle';
     sEl.textContent = ''; cEl.textContent = '';
     restart = () => {

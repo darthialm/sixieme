@@ -92,6 +92,10 @@ ensuite sur darthialm.github.io (1 à 2 minutes).
   Sa conception est dans `../jeu-aventure-6e/BIBLE.md` et `../jeu-aventure-6e/GUIDE-REGIONS.md`.
 - Un nouveau jeu doit avoir un mode solo et un mode duel, et une vraie mécanique où les décisions du joueur sont des
   décisions mathématiques (pas un quiz habillé, pas seulement une course).
+- `ia.js` (aide de l'IA dans les exercices : « 💬 Une question ? », « 🤖 Comprendre mon erreur ») est **identique dans
+  les deux sites** ; l'original est `../suivi/ia.js` (le serveur : `../suivi/private/routes-indice.php`, qui interroge
+  Mistral ; la clé est dans `../suivi/private/config.php`, jamais dans les sites). L'IA ne doit jamais donner la
+  réponse d'un exercice.
 - **Suivi des élèves** (`../suivi/GUIDE.md`) : la page du jeu charge `../suivi.js` ; chaque décision jugée est envoyée
   avec `Moteur.trace({ jeu, ch, comp, ok, rep, att, err })` en solo et `ctx.trace(k, {…})` en duel (`Suivi.jeu` pour un
   jeu sans le moteur). Une progression gardée dans le navigateur : ajouter sa clé à `CLES` dans `suivi/suivi.js`,
