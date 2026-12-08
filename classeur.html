@@ -1897,14 +1897,36 @@ function cahierHtml(sid){
 /* page à projeter : le programme de la séance, sans aucun nom d'élève */
 /* Diapo de consigne (29/11/2026) : ce que le professeur demande pendant une activité, projeté en grand.
    Données : TRACES[séance][étape], y = "p" (t = titre, l = lignes, « - » = puce, deux = en binôme, min = durée). */
+/* Projection (08/12/2026) : plus de fenêtre à part (dans l'appli installée, elle ne se fermait pas toujours) ;
+   l'écran s'ouvre par-dessus le classeur, dans un cadre, et « ✕ Fermer » ou Échap le retire toujours. */
+function ouvrirProj(html){
+  fermerProj();
+  const d=document.createElement("div");d.id="projOverlay";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff";
+  const f=document.createElement("iframe");f.setAttribute("allow","fullscreen");f.allowFullscreen=true;
+  f.style.cssText="border:0;width:100%;height:100%;display:block";f.srcdoc=html;
+  f.onload=()=>{try{f.contentWindow.focus()}catch(e){}};
+  d.appendChild(f);document.body.appendChild(d);
+  return {document:{write:h=>{f.srcdoc=h},close:()=>{}}};
+}
+function fermerProj(){const d=document.getElementById("projOverlay");if(!d)return;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});d.remove()}
+addEventListener("message",e=>{if(e.data==="fermerProj")fermerProj()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("projOverlay")&&!document.fullscreenElement)fermerProj()});
+const PROJ_OUTILS=`<div class="projOutils" style="position:fixed;top:.8vh;right:1vw;display:flex;gap:.5rem;z-index:5"><button id="pe" title="Plein écran (touche F)" style="font:inherit;font-size:1.1rem;font-weight:700;border:0;border-radius:10px;padding:.45rem .9rem;background:#1b2430;color:#fff;cursor:pointer;opacity:.85">⛶ Plein écran</button><button id="fermer" title="Fermer cet écran (Échap)" style="font:inherit;font-size:1.1rem;font-weight:700;border:0;border-radius:10px;padding:.45rem .9rem;background:#1b2430;color:#fff;cursor:pointer;opacity:.85">✕ Fermer</button></div>
+<script>(()=>{const fermer=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});parent.postMessage("fermerProj","*")};
+const pe=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})};
+document.getElementById("fermer").onclick=fermer;document.getElementById("pe").onclick=pe;
+document.addEventListener("fullscreenchange",()=>{document.getElementById("pe").textContent=document.fullscreenElement?"⛶ Quitter le plein écran":"⛶ Plein écran"});
+addEventListener("keydown",e=>{if(e.key==="f"||e.key==="F")pe();if(e.key==="Escape"&&!document.fullscreenElement)fermer()});})();<\/script>`;
 function projeterConsigne(sid,i,n){
-  const x=((TRACES[sid]||{})[i]||[])[n];if(!x)return;const w=window.open("","_blank");if(!w)return;
+  const x=((TRACES[sid]||{})[i]||[])[n];if(!x)return;const w=ouvrirProj("");
   const L=[],ul=[];const flush=()=>{if(ul.length){const num=ul.every(z=>/^\d+\. /.test(z));L.push(num?`<ol>${ul.map(z=>`<li>${z.replace(/^\d+\. /,"")}</li>`).join("")}</ol>`:`<ul>${ul.map(z=>`<li>${z}</li>`).join("")}</ul>`);ul.length=0}};
   x.l.map(z=>z.replace(/(\d) (cm|°|min)/g,"$1&nbsp;$2")).forEach(z=>{if(z.startsWith("- "))ul.push(z.slice(2));else{flush();L.push(`<p>${z}</p>`)}});flush();
   w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(x.t)}</title><style>
 *{box-sizing:border-box}html{font-size:min(3.4vh,2.2vw)}
 body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:#fff;color:#1b2430;min-height:100vh;padding:5vh 6vw;display:flex;flex-direction:column;gap:3vh}
-header{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;border-bottom:.25rem solid #0b4f8a;padding-bottom:1.5vh}
+header{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;border-bottom:.25rem solid #0b4f8a;padding-bottom:1.5vh;padding-right:17rem}
 h1{margin:0;font-size:2.4rem;color:#0b4f8a;flex:1}
 .tag{font-size:1.1rem;font-weight:700;border-radius:999px;padding:.35rem 1rem;background:#eef3f9;color:#0b4f8a}
 main{font-size:1.6rem;line-height:1.45}main p{margin:.55em 0}main ul,main ol{margin:.35em 0;padding-left:1.4em}main li{margin:.4em 0}
@@ -1913,6 +1935,7 @@ svg .tr{stroke:#1b2430;stroke-width:.4;fill:none;stroke-linecap:round}svg text{f
 .chrono.fini{background:#b3261e}
 </style></head><body><header><h1>${x.t}</h1>${x.deux?`<span class="tag">👥 à deux</span>`:""}${x.min?`<button class="chrono" title="Lancer / arrêter le chrono">▶ ${x.min}:00</button>`:""}</header>
 <main>${L.join("")}</main>
+${PROJ_OUTILS}
 <script>(()=>{const m=document.querySelector("main");let f=1.6;const fit=()=>{f=1.6;m.style.fontSize=f+"rem";while(document.documentElement.scrollHeight>innerHeight+2&&f>.8){f-=.05;m.style.fontSize=f+"rem"}};fit();addEventListener("resize",fit);})();
 (()=>{const b=document.querySelector(".chrono");if(!b)return;let t=${x.min||0}*60,h=null;
 const aff=()=>{b.textContent=(h?"":"▶ ")+Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
@@ -1920,7 +1943,7 @@ b.onclick=()=>{if(h){clearInterval(h);h=null;aff();return}h=setInterval(()=>{t=M
 </body></html>`);w.document.close();
 }
 function projeterCahier(sid){
-  const w=window.open("","_blank");if(!CAHIER[sid]||!w)return;
+  if(!CAHIER[sid])return;const w=ouvrirProj("");
   w.document.write(projHtml(sid));w.document.close();
 }
 function projHtml(sid){
@@ -1993,7 +2016,7 @@ cols.forEach(c=>c.addEventListener("click",()=>voir(c.dataset.i)));
 function ajuster(){const r=document.documentElement;r.style.fontSize="";let f=parseFloat(getComputedStyle(r).fontSize),n=0;
   while(r.scrollHeight>innerHeight+1&&f>8&&n<80){f*=.96;r.style.fontSize=f+"px";n++}}
 const voir0=voir;voir=n=>{voir0(n);ajuster()};
-function fermer(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});window.close();
+function fermer(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(parent!==window){parent.postMessage("fermerProj","*");return}window.close();
   setTimeout(()=>{if(!window.closed)document.body.innerHTML='<p style="font-size:2rem;padding:2rem">Ferme cet onglet (Ctrl + W).</p>'},300)}
 function pleinEcran(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
 document.getElementById("fermer").onclick=e=>{e.stopPropagation();fermer()};

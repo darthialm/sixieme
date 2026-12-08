@@ -1,3 +1,10 @@
+MISE À JOUR 2026-12-08.3 : classeur, les écrans projetés se ferment toujours
+
+À DÉPOSER : classeur.html
+
+- Le programme du cahier et les diapos de consigne s'ouvrent par-dessus le classeur (plus de fenêtre à part, qui
+  restait parfois bloquée dans l'appli). « ✕ Fermer » ou Échap ramène au classeur ; « ⛶ Plein écran » ou F.
+
 MISE À JOUR 2026-12-08.2 : accueil des chapitres plus clair
 
 À DÉPOSER : index.html, style.css, script.js
