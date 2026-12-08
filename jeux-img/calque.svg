@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><radialGradient id="t" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="#fffef9"/><stop offset=".5" stop-color="#f5edda"/><stop offset="1" stop-color="#dccfb2"/></radialGradient></defs>
+<rect width="640" height="360" fill="url(#t)"/>
+<g transform="rotate(-4 250 180)"><rect x="110" y="70" width="260" height="220" fill="#fff" stroke="#d4c9b0" stroke-width="2"/><rect x="200" y="58" width="70" height="22" fill="#ffeaa0" opacity=".85"/>
+<path d="M150 250 L330 250 L220 110 Z" fill="none" stroke="#1d5fa8" stroke-width="7" stroke-linejoin="round"/></g>
+<g transform="rotate(5 390 180)"><rect x="270" y="80" width="260" height="220" fill="#dceaf8" fill-opacity=".55" stroke="#9fb4cc" stroke-width="2"/><rect x="370" y="68" width="70" height="22" fill="#ffeaa0" opacity=".85"/>
+<path d="M190 248 L346 236 L262 104 Z" transform="translate(130 6)" fill="none" stroke="#e8590c" stroke-width="7" stroke-dasharray="16 10" stroke-linejoin="round"/></g>
+<text x="320" y="340" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-size="34" font-weight="600" fill="#12263d">Calque</text></svg>

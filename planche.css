@@ -1,0 +1,131 @@
+/* =========================================================
+   PLANCHE DE TRACÉ — styles (voir planche.js)
+   IDENTIQUE dans « site 6eme » et « site 5eme ». Le site de 6e le charge AVANT style.css ;
+   le jeu Calque le charge aussi (6e et 5e). Le site de 5e garde ses propres styles de planche dans style.css.
+   Variables utilisées (définies par la page) : --accent, --accent-ink, --accent-soft, --line, --surface, --surface-2,
+   --ink, --muted, --warn, --ok.
+   ========================================================= */
+/* =========================================================
+   Planche de construction (triangles)
+   ========================================================= */
+.geo { display: flex; flex-direction: column; gap: 8px; }
+.geo-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.geo-tools[hidden], .geo-tools .tool[hidden], .geo-pick[hidden] { display: none; }
+.geo-pick { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+.geo-pick-q { margin: 0; width: 100%; font-size: 1rem; }
+.geo-pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { font: inherit; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 92px; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: inherit; cursor: pointer; }
+.pick-ic { font-size: 1.6rem; line-height: 1.1; }
+.pick.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
+.geo-pick-w { color: var(--warn); font-weight: 700; }
+.geo-tools .sep { flex: 1; }
+.tool {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .9rem; font-weight: 700;
+  padding: 7px 11px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer;
+}
+.tool:hover { border-color: var(--accent); }
+.tool.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.geo-names { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .9rem; color: var(--muted); }
+.chip {
+  font: inherit; font-weight: 700; font-size: .92rem; min-width: 36px; padding: 5px 11px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer;
+}
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip:disabled { opacity: .4; text-decoration: line-through; cursor: default; }
+.mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+.geo-status {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between;
+  background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; font-size: .93rem; min-height: 44px;
+}
+.geo-read { font-weight: 700; font-size: 1.05rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.geo-adj { display: inline-flex; gap: 6px; align-items: center; }
+.geo-adj[hidden] { display: none; }
+.geo-adj button { font: inherit; font-weight: 700; font-size: 1.1rem; width: 38px; height: 34px; border-radius: 8px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+.geo-msg.warn { color: var(--warn); font-weight: 700; }
+.geo-msg:empty { display: none; }
+.geo-status:has(.geo-msg:empty):has(.geo-read:empty):has(.geo-adj[hidden]):has(.geo-note[hidden]) { visibility: hidden; } /* la place reste réservée : la feuille ne saute pas sous le doigt */
+.geo-note { font: inherit; font-weight: 700; font-size: .92rem; padding: 6px 12px; border-radius: 8px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+.geo-note[hidden] { display: none; }
+/* « Mes mesures » : le bloc-notes de l'élève, pour retenir une longueur avant d'en prendre la moitié */
+.geo-notes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .9rem; color: var(--muted); }
+.gn-t { font-weight: 700; }
+.gn-list { display: contents; }
+.gn-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gn-chip button { font: inherit; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 6px; font-size: 1rem; line-height: 1; }
+.gn-in { font: inherit; flex: 1 1 170px; min-width: 150px; padding: 5px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+@media (pointer: coarse) {
+  .tool { padding: 10px 13px; }
+  .geo-adj button { width: 48px; height: 44px; }
+  .geo-note, .gn-in { padding: 9px 12px; }
+  .gn-chip button { padding: 4px 9px; }
+}
+/* mode d'emploi de l'instrument : étapes numérotées, l'étape en cours en gras, les étapes faites cochées */
+.geo-help { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px 6px; font-size: .95rem; }
+.geo-ht { display: block; margin-bottom: 2px; }
+.geo-ht:empty, .geo-names:empty { display: none; }
+.geo-steps { margin: 0; padding-left: 1.5em; }
+.geo-steps li { margin: 2px 0; color: var(--muted); }
+.geo-steps li.now { color: inherit; font-weight: 700; }
+.geo-steps li.now::marker { content: '👉 '; }
+.geo-steps li.ok { color: var(--ok); }
+.geo-steps li.ok::marker { content: '✔ '; }
+.geo-steps li.tip { list-style: none; margin-left: -1.5em; font-size: .88rem; }
+.geo-svg.grabbing { cursor: grabbing; }
+/* rapporteur à manipuler (planche et « Mesurer un angle ») */
+.pr * { vector-effect: non-scaling-stroke; }
+.pr-body { fill: rgba(120, 170, 235, .22); stroke: #2b5fb3; stroke-width: 1.5; cursor: grab; }
+.pr-arc { fill: none; stroke: #2b5fb3; stroke-width: .8; }
+.pr-tk { stroke: #2b5fb3; stroke-width: .7; }
+.pr-tk10 { stroke-width: 1.3; }
+.pr-base { stroke: #2b5fb3; stroke-width: 1.8; }
+.pr-ctr { stroke: #c2410c; stroke-width: 2; fill: none; }
+.pr-out, .pr-in { text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; pointer-events: none; }
+.pr-out { font-size: .3px; font-weight: 700; fill: #1d3f8a; }
+.pr-in { font-size: .26px; font-weight: 700; fill: #6a3fb5; }
+.pr-z-out .pr-out, .pr-z-in .pr-in { fill: #e8590c; font-weight: 800; }
+.pr-z-out .pr-in, .pr-z-in .pr-out { opacity: .3; }
+.pr-stalk { stroke: #2b5fb3; stroke-width: 1.2; stroke-dasharray: 3 2; }
+.pr-knob { fill: #2b5fb3; stroke: #fff; stroke-width: 2; cursor: alias; }
+.pr-knob-t { font-size: .5px; fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pr-zero { fill: rgba(232, 89, 12, .12); stroke: #e8590c; stroke-width: 2; animation: prPulse 1.2s ease-in-out infinite; cursor: pointer; }
+@keyframes prPulse { 50% { stroke-width: 4; fill: rgba(232, 89, 12, .28); } }
+@media (prefers-reduced-motion: reduce) { .pr-zero { animation: none; } }
+.geo-wrap { border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fffefb; }
+.geo-svg { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.geo-svg * { vector-effect: non-scaling-stroke; }
+.geo-svg .grid { stroke: #ebe7dc; stroke-width: 1; }
+.geo-svg .g-seg { stroke: #1d2230; stroke-width: 2.4; stroke-linecap: round; }
+.geo-svg .g-line { stroke: #3451d1; stroke-width: 1.6; }
+.geo-svg .g-ray { stroke: #7a5cc7; stroke-width: 1.4; }
+.geo-svg .g-circ { stroke: #8a8f9c; stroke-width: 1.2; fill: none; }
+.geo-svg .g-given { stroke: #1d2230; stroke-width: 2.4; }
+.geo-svg .g-pt { fill: #1d2230; }
+.geo-svg .g-lbl { font-size: .5px; font-weight: 700; fill: #1d2230; text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; paint-order: stroke; stroke: #fffefb; stroke-width: 4px; }
+.geo-svg .pv { stroke: #e0590f; stroke-width: 1.8; fill: none; }
+.geo-svg .pv-dash { stroke: #e0590f; stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; }
+.geo-svg .pv-txt { font-size: .45px; font-weight: 700; fill: #e0590f; text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; paint-order: stroke; stroke: #fffefb; stroke-width: 4px; }
+.geo-svg .pv-ring { fill: none; stroke: #e0590f; stroke-width: 2; }
+.geo-svg .cp-leg { stroke: #5b6170; stroke-width: 3.4; stroke-linecap: round; opacity: .85; }
+.geo-svg .cp-pen { stroke: #8a4b1c; }
+.geo-svg .cp-hinge { fill: #5b6170; }
+.geo-svg .cp-txt { font-size: .62px; }
+.geo-adj .geo-full { width: auto; padding: 0 10px; font-size: .95rem; }
+.geo-adj .geo-full[hidden] { display: none; }
+.geo-svg .snap { fill: #e0590f; }
+.geo-svg .prot { fill: rgba(52, 81, 209, .07); stroke: #3451d1; stroke-width: 1; }
+.geo-svg .prot-tk { stroke: #3451d1; stroke-width: 1; }
+.geo-svg .prot-txt { font-size: .26px; fill: #3451d1; text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; }
+.geo-svg .hl { stroke: #e0590f; stroke-width: 4; opacity: .5; }
+.done .geo-svg { pointer-events: none; }
+.done .geo-tools, .done .geo-names, .done .geo-adj { pointer-events: none; opacity: .45; }
+/* Compléments (aussi dans style.css du site de 6e, qui passe après : mêmes valeurs) */
+.geo-svg.panning { cursor: grab; }
+.geo-svg.grabbing { cursor: grabbing; }
+.geo-svg .g-pt { stroke: #1d2230; stroke-width: 1.6; fill: none; }
+.geo-svg .g-given-line { stroke: #1d2230; stroke-width: 1.8; }
+.geo-svg .g-built { stroke: #d6336c; stroke-width: 1.8; }
+.geo-svg .g-lname { font-style: italic; fill: #0e7a6b; }
+@media (max-width: 520px) {
+  .geo-svg .g-lbl { font-size: .8px; }
+  .geo-svg .pv-txt { font-size: .7px; }
+}

@@ -88,6 +88,12 @@ ensuite sur darthialm.github.io (1 à 2 minutes).
   `<body data-niveau="6|5">` ; en 5e (rappel) tout est ouvert d'emblée et la progression est dans `u5e-vitrail`.
 - `demo-180.js` (démo animée de la règle des 180°, `<div class="demo-180"></div>`) est aussi **identique dans les deux
   sites**.
+- `planche.js` + `planche.css` (planche de tracé : règle, compas, équerre, rapporteur, « Mes mesures »…) sont
+  **identiques dans les deux sites**. Le site de 6e les charge avant `script.js` / `style.css` ; le site de 5e garde
+  encore sa propre planche dans son `script.js` et ne s'en sert que pour Calque.
+- `jeu-calque/` (**Calque**, figures en chaîne, jeu en ligne à plusieurs : on héberge une partie ou on la rejoint avec un
+  code) est **identique dans les deux sites** (`<body data-niveau="6|5">`). Exception à la règle solo + duel. Serveur :
+  `../calque-serveur/` (voir son `LISEZMOI.md`, à envoyer sur alwaysdata avant les sites).
 - Exception : **L'Atlas perdu** (`jeu-atlas/`, grand jeu d'aventure, une région par chapitre) est **solo seulement**.
   Sa conception est dans `../jeu-aventure-6e/BIBLE.md` et `../jeu-aventure-6e/GUIDE-REGIONS.md`.
 - Un nouveau jeu doit avoir un mode solo et un mode duel, et une vraie mécanique où les décisions du joueur sont des

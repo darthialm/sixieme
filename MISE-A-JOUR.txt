@@ -1,3 +1,17 @@
+MISE À JOUR 2026-12-08.6 : instruments plus pratiques + nouveau jeu Calque
+
+À DÉPOSER : index.html, script.js, style.css, planche.js (nouveau), planche.css (nouveau), jeu-calque/ (nouveau),
+jeux-img/calque.svg (nouveau). Envoyer d'abord le serveur : calque-serveur/envoyer.ps1.
+
+- Instruments (planche de tracé) : la feuille ne saute plus sous le doigt quand la barre de mesure apparaît ; aimant
+  plus large au doigt ; boutons plus gros sur tablette ; Échap (abandonner le tracé) et Ctrl+Z (annuler) au clavier.
+- « 📝 Mes mesures » sous la planche : « 📌 Noter » garde la dernière mesure (longueur, écartement, angle), et l'élève
+  peut y écrire son calcul (ex. 7 : 2 = 3,5). Poser la règle sur un segment déjà tracé le mesure sans le doubler.
+- La planche est sortie de script.js et style.css : planche.js et planche.css (partagés avec le jeu Calque).
+- Nouveau jeu hors chapitre « Calque » (salle de jeux) : figures en chaîne, en ligne, à partir de 2 joueurs.
+  On héberge une partie (code à 4 lettres) ou on la rejoint. Programme de construction avec des étiquettes, tracé avec
+  les instruments, puis superposition du premier et du dernier calque. Modes Libre et Triangles.
+
 MISE À JOUR 2026-12-08.4 : vidéo explicative à côté de l'indice
 
 À DÉPOSER : index.html, script.js, videos.js (nouveau)
