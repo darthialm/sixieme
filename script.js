@@ -3259,28 +3259,36 @@ function renderChapterHome(ch) {
   const host = document.querySelector(`.page[data-ch="${ch}"][data-p="accueil"] .ch-cards`);
   const hasList = !!document.querySelector(`.page[data-ch="${ch}"][data-game-list]`);
   const pages = [...document.querySelectorAll(`.page[data-ch="${ch}"]`)].filter((p) => p.dataset.p !== 'accueil' && !(hasList && p.dataset.game));
-  host.innerHTML = pages.map((p) => {
+  const short = (p) => {
+    const d = p.querySelector('.lead')?.textContent.trim().split('. ')[0] || '';
+    return d ? `<p>${d.length > 90 ? d.slice(0, 88) + '…' : d}${/[.!?…]$/.test(d) ? '' : '.'}</p>` : '';
+  };
+  const href = (p) => `#/${ch}/${p.dataset.p}`;
+  const skills = [], bilan = [], plus = [];
+  pages.forEach((p) => {
     const keys = [...p.querySelectorAll('.exercise[data-gen]')].map((e) => e.dataset.gen);
-    const desc = p.querySelector('.lead')?.textContent.trim().split('. ')[0] || '';
-    let body = '<div class="stat">À relire avant chaque séance →</div>';
-    let cls = 'tile';
     if (p.dataset.p === 'erreurs') {
       const n = weakKeys(ch).length;
-      cls += n ? ' tile-weak' : '';
-      body = n ? `<div class="stat"><b>📌 ${n} point${n > 1 ? 's' : ''} à retravailler</b></div>${weakListHTML(ch)}` : '<div class="stat">Aucun point faible pour l\'instant 🎉</div>';
-    } else if (p.dataset.game || p.dataset.gameList) {
-      body = '<div class="stat">Pour t’entraîner en t’amusant →</div>';
-    } else if (p.dataset.exam) {
+      bilan.push(`<a class="tile${n ? ' tile-weak' : ''}" href="${href(p)}"><h3>${p.dataset.title}</h3>${n ? `<div class="stat"><b>${n} point${n > 1 ? 's' : ''} à retravailler</b></div>${weakListHTML(ch)}` : '<div class="stat">Aucun point faible pour l\'instant 🎉</div>'}</a>`);
+    } else if ('exam' in p.dataset) {
       const c = stats[ch + ':controle'];
-      body = `<div class="bar"><span style="width:${c ? Math.round((c.best / 20) * 100) : 0}%"></span></div><div class="stat">${c ? `Meilleure note : ${fmt(c.best)} / 20` : 'Pas encore fait'}</div>`;
-    } else if (keys.length) {
+      bilan.push(`<a class="tile" href="${href(p)}"><h3>${p.dataset.title}</h3><p>Une note sur 20, comme le jour du contrôle.</p><div class="bar"><span style="width:${c ? Math.round((c.best / 20) * 100) : 0}%"></span></div><div class="stat">${c ? `Meilleure note : ${fmt(c.best)} / 20` : 'Pas encore fait'}</div></a>`);
+    } else if (keys.length && !p.dataset.game) {
       let ok = 0, total = 0, hint = 0;
       keys.forEach((k) => { ok += stats[k]?.ok || 0; total += stats[k]?.total || 0; hint += stats[k]?.hint || 0; });
       const pct = total ? Math.round((ok / total) * 100) : 0;
-      body = `<div class="bar"><span style="width:${pct}%"></span></div><div class="stat">${total ? `${ok} / ${total} réussies${hint ? ` (dont ${hint} avec indice)` : ''}` : 'Pas encore commencé'}</div>`;
+      skills.push(`<a class="tile tile-skill" href="${href(p)}"><span class="tile-num">${skills.length + 1}</span><h3>${p.dataset.title}</h3>${short(p)}<div class="bar"><span style="width:${pct}%"></span></div><div class="stat">${total ? `${ok} / ${total} réussies${hint ? ` (dont ${hint} avec indice)` : ''}` : 'Pas encore commencé'}</div></a>`);
+    } else {
+      const fiche = p.dataset.p === 'fiche';
+      const t = fiche ? '📖 Fiche de cours' : p.dataset.title;
+      const s = fiche ? 'à relire avant chaque séance' : (p.dataset.game || 'gameList' in p.dataset) ? 'pour t’entraîner en t’amusant' : '';
+      plus.push(`<a class="ch-link" href="${href(p)}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</a>`);
     }
-    return `<a class="${cls}" href="#/${ch}/${p.dataset.p}"><h3>${p.dataset.title}</h3>${desc ? `<p>${desc.length > 90 ? desc.slice(0, 88) + '…' : desc}${desc.endsWith('.') || desc.endsWith('!') ? '' : '.'}</p>` : ''}${body}</a>`;
-  }).join('');
+  });
+  host.classList.remove('cards');
+  host.innerHTML = `<h3 class="ch-sub">Les compétences du chapitre</h3><div class="cards">${skills.join('')}</div>`
+    + (bilan.length ? `<h3 class="ch-sub">Faire le point</h3><div class="cards">${bilan.join('')}</div>` : '')
+    + (plus.length ? `<h2 class="section-title">Pour réviser autrement</h2><div class="ch-links">${plus.join('')}</div>` : '');
 }
 
 /* =========================================================

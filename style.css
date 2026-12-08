@@ -123,6 +123,16 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; }
 .bar > span { display: block; height: 100%; background: var(--ok); border-radius: 99px; transition: width .4s; }
 .tile .stat { font-size: .82rem; color: var(--muted); margin-top: 6px; }
 
+/* Accueil de chapitre : compétences numérotées, « Faire le point », puis fiche et jeux à part */
+.ch-sub { margin: 18px 0 10px; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ch-sub:first-child { margin-top: 4px; }
+.tile-skill { position: relative; padding-left: 52px; }
+.tile-num { position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: var(--line); color: var(--ink); }
+.ch-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.ch-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color .15s; }
+.ch-link:hover { border-color: var(--accent); }
+.ch-link span { font-size: .78rem; color: var(--muted); }
+
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 22px 24px; margin: 18px 0; box-shadow: var(--shadow);

@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-08.2 : accueil des chapitres plus clair
+
+À DÉPOSER : index.html, style.css, script.js
+
+- Accueil d'un chapitre : « Ta progression » ne montre plus que les compétences (numérotées, avec leur barre) puis
+  « Faire le point » (Mes erreurs, Contrôle blanc) ; la fiche de cours et les jeux sont à part, dans « Pour réviser
+  autrement ».
+
 MISE À JOUR 2026-12-08.1 : Triangles, fiche « Hauteurs d'un triangle »
 
 À DÉPOSER : classeur.html, documents.bin
