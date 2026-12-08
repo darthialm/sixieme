@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-08.1 : Triangles, fiche « Hauteurs d'un triangle »
+
+À DÉPOSER : classeur.html, documents.bin
+
+- Nouvelle fiche d'exercices « Hauteurs d'un triangle » (reconnaître une hauteur, trouver la hauteur issue de B,
+  tracer les hauteurs de 4 triangles) : dans Documents → Fiches d'exercices, et dans la séance Triangles · séance 6
+  (S19, droites remarquables). PDF dans documents.bin et dans pour-le-cloud/Triangles/Fiche_Hauteurs_d_un_triangle.pdf.
+
+=========================================================
+
 MISE À JOUR 2026-12-07.2 : jeux rangés par chapitre, compétences sur toute l'année
 
 À DÉPOSER : index.html, style.css, script.js, competences.js

@@ -328,6 +328,7 @@ const DOCS={
  ficheMes:D("Fiche d'exercices · Mesurer un angle","docs/Fiche_Mesurer_un_angle.pdf","à imprimer, 2 parcours par page"),
  ficheCons:D("Fiche d'exercices · Construire un angle","docs/Fiche_Construire_un_angle.pdf","à imprimer, 2 parcours par page"),
  ficheTri:D("Fiche d'exercices · Construire un triangle","docs/Fiche_Construire_un_triangle.pdf","à imprimer, 2 parcours par page"),
+ ficheHaut:D("Fiche d'exercices · Hauteurs d'un triangle","docs/Fiche_Hauteurs_d_un_triangle.pdf","élève, à imprimer"),
  ficheReco:D("Fiche d'exercices · Reconnaître des angles","docs/Fiche_Reconnaitre_des_angles.pdf","à imprimer, 2 exemplaires A5 par feuille"),
  ficheRecoC:D("Corrigé · Reconnaître des angles","docs/Fiche_Reconnaitre_des_angles_corrige.pdf","corrigé de la fiche"),
  corC14:D("Corrigés cahier S14","docs/Corrige_cahier_S14.pdf","libre-service"),corC15:D("Corrigés cahier S15","docs/Corrige_cahier_S15.pdf","libre-service"),
@@ -337,7 +338,7 @@ const DOC_GROUPS=[
  ["Activités",["actO","actOc","orion","ourse","ourseC","multcur"]],
  ["Écrans à projeter",["projO"]],
  ["Différenciation",["billets","billetsC","corP1","corP2","corP3","corP4","corP5","corP6"]],
- ["Fiches d'exercices (Je reprends / Je m'entraîne)",["ficheReco","ficheRecoC","ficheMes","ficheCons","ficheTri"]],
+ ["Fiches d'exercices (Je reprends / Je m'entraîne)",["ficheReco","ficheRecoC","ficheMes","ficheCons","ficheTri","ficheHaut"]],
  ["Corrigés du cahier (libre-service)",["corC7","corC8","corC9","corC14","corC15"]],
  ["Évaluations",["evalO","evalOc","evalA","evalAc","evalT","evalTc"]],
 ];
@@ -397,7 +398,7 @@ const SEANCES=[
   dev:"<p><b>Apprendre la règle des 180°.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Finir « À moi » sur la vignette « Calculer le troisième angle ».</p><p><b>Apporter : rapporteur et règle.</b></p>"},
  {id:"S18",obj:"Trouver un angle ou la nature d'un triangle particulier.",chap:"Triangles",k:"Triangles · séance 5",t:"Angles des triangles particuliers",cours:"Angles des triangles particuliers au tableau, vignette « À toi : trouver la nature »",docs:["coursT","coursTp","corP6"],act:"Mesurer les angles des constructions",parcours:6,
   dev:"<p><b>Apprendre les trois phrases sur les angles des triangles particuliers.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Finir « À moi » sur la vignette « Trouver la nature d'un triangle ».</p><p><b>Apporter : compas, équerre et règle.</b></p>"},
- {id:"S19",obj:"Tracer le cercle circonscrit ; tracer et reconnaître hauteur, médiane, médiatrice.",chap:"Triangles",k:"Triangles · séance 6",t:"Le cercle circonscrit, les droites remarquables",cours:"Vignette du cercle circonscrit (définition, propriété des médiatrices), vignettes « Les droites remarquables » et « Tracer les droites remarquables », « À toi : quelle droite ? »",docs:["coursT","coursTp","billets","billetsC"],act:"Les trois villages ; deux droites depuis un sommet",billet:10,
+ {id:"S19",obj:"Tracer le cercle circonscrit ; tracer et reconnaître hauteur, médiane, médiatrice.",chap:"Triangles",k:"Triangles · séance 6",t:"Le cercle circonscrit, les droites remarquables",cours:"Vignette du cercle circonscrit (définition, propriété des médiatrices), vignettes « Les droites remarquables » et « Tracer les droites remarquables », « À toi : quelle droite ? »",docs:["coursT","coursTp","ficheHaut","billets","billetsC"],act:"Les trois villages ; deux droites depuis un sommet",billet:10,
   dev:"<p><b>Apprendre la définition du cercle circonscrit et le tableau « Pour ne pas les confondre » (hauteur, médiane, médiatrice).</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Faire « Quelle construction ? » sur la vignette, avec la carte des constructions, et réviser le chapitre pour l'évaluation.</p><p><b>Apporter : tout le matériel de géométrie (règle, équerre, rapporteur, compas).</b></p>"},
  {id:"S20",obj:"Montrer ce que je sais sur les triangles, puis reprendre mes erreurs.",chap:"Triangles",k:"Triangles · évaluation",t:"Évaluation Triangles (45 min), puis remédiation",cours:"—",docs:[],act:"",eval:true,dev:""},
 ];
