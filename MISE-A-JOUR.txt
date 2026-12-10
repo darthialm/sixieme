@@ -1,3 +1,10 @@
+MISE À JOUR 2026-12-10.3 : l'IA voit la figure de l'exercice
+
+À DÉPOSER : ia.js, index.html. Envoyer aussi le serveur (suivi/envoyer.ps1).
+
+- Aide de l'IA : quand l'exercice a une figure (géométrie…), une image de la figure est envoyée avec la question,
+  pour que l'IA lise le vrai codage. Le serveur utilise alors un modèle d'Albert qui lit les images.
+
 MISE À JOUR 2026-12-08.6 : instruments plus pratiques + nouveau jeu Calque
 
 À DÉPOSER : index.html, script.js, style.css, planche.js (nouveau), planche.css (nouveau), jeu-calque/ (nouveau),

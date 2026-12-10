@@ -48,6 +48,47 @@
     return r.slice(0, 200);
   }
 
+  /* ---------- la figure de l'exercice, en image (PNG), pour que l'IA la voie ----------
+     On prend la plus grande figure (svg ou canvas) de l'exercice, telle qu'elle est à l'écran (avec les tracés
+     de l'élève), on recopie les couleurs et épaisseurs calculées par la feuille de style, puis on la dessine
+     sur fond blanc. Rien si l'exercice n'a pas de figure. */
+  const PROPS = ['fill', 'stroke', 'stroke-width', 'vector-effect', 'paint-order', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity',
+    'stroke-opacity', 'font-size', 'font-family', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display'];
+  function figure(qEl) {
+    if (!qEl) return Promise.resolve(null);
+    const aire = (e) => { const r = e.getBoundingClientRect(); return r.width > 60 && r.height > 40 ? r.width * r.height : 0; };
+    const fig = [...qEl.querySelectorAll('svg, canvas')].filter((e) => !e.closest('button') && aire(e)).sort((a, b) => aire(b) - aire(a))[0];
+    if (!fig) return Promise.resolve(null);
+    const r = fig.getBoundingClientRect(), k = Math.min(2, 1000 / r.width), W = Math.round(r.width * k), H = Math.round(r.height * k);
+    const fini = (draw) => new Promise((ok) => {
+      try {
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+        draw(g, () => { try { ok(c.toDataURL('image/png')); } catch (e) { ok(null); } });
+      } catch (e) { ok(null); }
+    });
+    if (fig.tagName.toLowerCase() === 'canvas') return fini((g, end) => { g.drawImage(fig, 0, 0, W, H); end(); });
+    const clone = fig.cloneNode(true), src = [fig, ...fig.querySelectorAll('*')], dst = [clone, ...clone.querySelectorAll('*')];
+    /* thème sombre : l'image est toujours sur fond blanc, donc les traits clairs passent en noir et les fonds sombres en blanc */
+    const fond = [qEl, document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor).find((c) => c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c));
+    const mf = /(\d+),\s*(\d+),\s*(\d+)/.exec(fond || ''), sombre = !!mf && (+mf[1] + +mf[2] + +mf[3]) / 3 < 90;
+    src.forEach((e, i) => {
+      const cs = getComputedStyle(e);
+      dst[i].setAttribute('style', PROPS.map((p) => {
+        let v = cs.getPropertyValue(p);
+        if (sombre && (p === 'stroke' || p === 'fill') && v && v !== 'none' && /rgb/.test(v)) {
+          const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(v), l = m ? (+m[1] + +m[2] + +m[3]) / 3 : 128;
+          if (l > 200) v = '#222'; else if (l < 60) v = '#fff';
+        }
+        return `${p}:${v}`;
+      }).join(';'));
+    });
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', r.width); clone.setAttribute('height', r.height);
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+    return fini((g, end) => { const im = new Image(); im.onload = () => { g.drawImage(im, 0, 0, W, H); end(); }; im.onerror = end; im.src = url; });
+  }
+
   /* ---------- style (une seule fois) ---------- */
   function css() {
     if (document.getElementById('ia-css')) return;
@@ -89,9 +130,12 @@
     const fil = panel.querySelector('.ia-fil'), ta = panel.querySelector('textarea'), bSend = panel.querySelector('.ia-send'), reste = panel.querySelector('.ia-reste');
     let histo = [], faux = false, enCours = false;
 
-    const contexte = () => {
+    const contexte = async () => {
       const e = etat() || {};
-      return { e, base: { ch: e.ch || null, comp: e.comp || null, q: brut(e.q).slice(0, 800), rep: reponse(e.qEl), corr: e.corr ? brut(e.corr).slice(0, 800) : null } };
+      const base = { ch: e.ch || null, comp: e.comp || null, q: brut(e.q).slice(0, 800), rep: reponse(e.qEl), corr: e.corr ? brut(e.corr).slice(0, 800) : null };
+      const img = await figure(e.qEl).catch(() => null);
+      if (img && img.length < 700000) base.image = img;   // la figure, vue par l'IA (seulement si le serveur a un modèle qui lit les images)
+      return { e, base };
     };
     function bulle(cls, txt) { const b = document.createElement('div'); b.className = 'ia-bulle ' + cls; b.textContent = txt; fil.appendChild(b); return b; }
     function pasConnecte(where) {
@@ -111,9 +155,10 @@
       const question = ta.value.trim().slice(0, MAX);
       if (!question || enCours) return;
       if (!connecte()) { fil.innerHTML = ''; pasConnecte(fil); return; }
-      const { base } = contexte();
+      enCours = true; bSend.disabled = true;
+      const { base } = await contexte();
       bulle('ia-moi', question);
-      ta.value = ''; enCours = true; bSend.disabled = true;
+      ta.value = '';
       const attente = bulle('ia-lui', '…');
       try {
         const j = await Suivi.appel('indice', Object.assign({ mode: 'question', question, histo: histo.slice(-3) }, base));
@@ -132,7 +177,7 @@
       bE.disabled = true; bE.textContent = '🤖 L\'IA réfléchit…';
       const box = document.createElement('div'); box.className = 'hint-box ia-box';
       if (!connecte()) { pasConnecte(box); fb.appendChild(box); bE.hidden = true; return; }
-      const { base } = contexte();
+      const { base } = await contexte();
       try {
         const j = await Suivi.appel('indice', Object.assign({ mode: 'erreur' }, base));
         box.innerHTML = '<b>🤖 Ce que l\'IA remarque :</b> <span></span><p class="small muted">L\'IA peut se tromper : en cas de doute, demande à ton professeur. Tu peux aussi lui poser une question avec « 💬 Une question ? ».</p>';
@@ -165,5 +210,5 @@
     };
   }
 
-  window.IA = { exercice, texte: brut, reponse };
+  window.IA = { exercice, texte: brut, reponse, figure };
 })();
