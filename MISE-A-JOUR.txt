@@ -1,3 +1,10 @@
+MISE À JOUR 2026-12-14.2 : plein écran des jeux qui ne saute plus
+
+À DÉPOSER : jeux.js, style.css, index.html.
+
+- « ⛶ Plein écran » d'un jeu : le jeu reste en grand jusqu'à ce qu'on appuie sur « ✕ Quitter le plein écran »
+  (un glissement sur tablette ou la touche Échap ne le fait plus sortir).
+
 MISE À JOUR 2026-12-14.1 : Calque plus confortable au doigt + programmes lisibles à la révélation
 
 À DÉPOSER : planche.js, planche.css, jeu-calque/ (jeu.js, jeu.css, index.html), index.html.

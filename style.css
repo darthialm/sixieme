@@ -988,6 +988,10 @@ body.pdf-snap .ctl-sheet { box-shadow: none !important; outline: 0 !important; }
 .game-frame:fullscreen iframe { flex: 1; height: auto; }
 .game-frame:-webkit-full-screen { border-radius: 0; border: 0; display: flex; flex-direction: column; }
 .game-frame:-webkit-full-screen iframe { flex: 1; height: auto; }
+/* plein écran « collant » (jeux.js) : ne se quitte qu'avec le bouton */
+.game-frame.plein { position: fixed; inset: 0; z-index: 2000; border-radius: 0; border: 0; display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.game-frame.plein iframe { flex: 1; height: auto; min-height: 0; }
+html.jeu-plein, html.jeu-plein body { overflow: hidden; overscroll-behavior: none; }
 
 /* ============ Jeux (Estimangle) ============ */
 #nav a.nav-game:not([aria-current="page"]) { background: var(--warn-soft); color: var(--warn); font-weight: 700; }

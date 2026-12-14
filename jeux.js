@@ -429,16 +429,28 @@
   function syncFrames() {
     document.querySelectorAll('.game-frame[data-frame]').forEach((box) => {
       const f = box.querySelector('iframe'), on = box.closest('.page').classList.contains('active');
+      if (!on && box.classList.contains('plein')) plein(box, false);
       if (on && !f.getAttribute('src')) f.src = box.dataset.frame;
       else if (!on && f.getAttribute('src')) { f.src = 'about:blank'; f.removeAttribute('src'); }
     });
   }
+  /* Plein écran « collant » : le cadre couvre toute la fenêtre (classe .plein) jusqu'à ce qu'on rappuie sur le bouton.
+     On demande aussi le vrai plein écran du navigateur ; s'il saute (glissement sur tablette, touche Échap), le cadre
+     reste quand même en grand. Marche aussi sur iPhone, qui n'a pas de plein écran pour un cadre. */
+  function plein(box, on) {
+    box.classList.toggle('plein', on);
+    document.documentElement.classList.toggle('jeu-plein', on);
+    const b = box.querySelector('.game-full'); if (b) b.textContent = on ? '✕ Quitter le plein écran' : '⛶ Plein écran';
+  }
   function fullScreen(box) {
+    const on = !box.classList.contains('plein');
+    plein(box, on);
     const el = document.fullscreenElement || document.webkitFullscreenElement;
-    if (el) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-    const go = box.requestFullscreen || box.webkitRequestFullscreen;
-    if (go) Promise.resolve(go.call(box)).then(() => box.querySelector('iframe').focus()).catch(() => window.open(box.dataset.frame, '_blank'));
-    else window.open(box.dataset.frame, '_blank'); // iPhone : pas de plein écran pour un cadre, on ouvre le jeu seul
+    if (on) {
+      const go = box.requestFullscreen || box.webkitRequestFullscreen;
+      if (go && !el) Promise.resolve(go.call(box)).catch(() => { /* le cadre reste en grand quand même */ });
+      box.querySelector('iframe').focus();
+    } else if (el) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   }
 
   const GAMES = { estimangle: ESTIMANGLE, droite: DROITE };
