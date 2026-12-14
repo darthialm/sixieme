@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-14.1 : Calque plus confortable au doigt + programmes lisibles à la révélation
+
+À DÉPOSER : planche.js, planche.css, jeu-calque/ (jeu.js, jeu.css, index.html), index.html.
+
+- Planche de tracé, au doigt : deux doigts sur la feuille font défiler la page sans rien tracer.
+- Calque : la feuille tient dans la hauteur de l'écran ; à la révélation, le programme est écrit en grand à côté de la
+  figure.
+
 MISE À JOUR 2026-12-10.3 : l'IA voit la figure de l'exercice
 
 À DÉPOSER : ia.js, index.html. Envoyer aussi le serveur (suivi/envoyer.ps1).

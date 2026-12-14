@@ -220,6 +220,7 @@ function createBoard(host, opts = {}) {
     <div class="geo-notes"><span class="gn-t">📝 Mes mesures :</span><span class="gn-list"></span><input class="gn-in" type="text" inputmode="decimal" autocomplete="off" placeholder="Note une mesure ou un calcul, puis Entrée" aria-label="Mes mesures : note une mesure ou un calcul"></div>
     <div class="geo-wrap"><svg class="geo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Feuille de construction">
       <g class="g-grid"></g><g class="g-objs"></g><g class="g-prev"></g><g class="g-pts"></g><g class="g-prot no-print"></g></svg></div>
+    <p class="geo-2d">✌️ Deux doigts sur la feuille pour faire défiler la page</p>
   </div>`;
   const svg = host.querySelector('.geo-svg');
   const gProt = svg.querySelector('.g-prot'), elSteps = host.querySelector('.geo-steps'), elHt = host.querySelector('.geo-ht');
@@ -691,6 +692,14 @@ function createBoard(host, opts = {}) {
     const r = q.matrixTransform(m.inverse()); return { x: r.x, y: r.y };
   }
   let down = null;
+  /* Au doigt : un appui ne trace qu'au premier vrai mouvement (ou après un court instant), pour qu'un deuxième doigt
+     posé aussitôt serve à FAIRE DÉFILER la page (deux doigts = défiler, jamais tracer). */
+  const touches = new Map(); let scroll2 = null;
+  const milieu = () => { let x = 0, y = 0; touches.forEach((q) => { x += q.x; y += q.y; }); return { x: x / touches.size, y: y / touches.size }; };
+  function partir(e) { // pose le point en attente
+    if (!down || !down.lazy) return;
+    down.lazy = false; keepPlace(() => handle(down.p));
+  }
   /** garde la feuille sous le doigt : si un message apparaît au-dessus et la pousse, on fait défiler d'autant */
   function keepPlace(fn) {
     const t0 = svg.getBoundingClientRect().top; fn();
@@ -700,6 +709,15 @@ function createBoard(host, opts = {}) {
     if (e.button && e.button !== 0) return;
     e.preventDefault(); touch = e.pointerType !== 'mouse'; if (document.activeElement === elNIn) elNIn.blur();
     try { svg.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size >= 2) { // deuxième doigt : on défile, et ce que le premier doigt venait de commencer est oublié
+        if (down && !down.lazy && down.started && st.step > 0) cancel();
+        if (down) { down = null; svg.classList.remove('grabbing'); help(); render(); }
+        scroll2 = milieu(); return;
+      }
+    }
+    if (scroll2) return;
     const p = toCm(e); st.cur = p;
     if (st.tool === 'pan') { down = { p, pan: true }; svg.classList.add('grabbing'); return; }
     if (st.tool === 'prot') {
@@ -716,12 +734,18 @@ function createBoard(host, opts = {}) {
       const a = angOf(pt(st.tmp.c), p); st.tmp.last = a;
       if (Math.abs(st.tmp.sw) < 1e-9) st.tmp.a0 = a;
     }
-    down = { p, started: st.step === 0 };
-    if (st.step === 0) keepPlace(() => handle(p));
+    down = { p, started: st.step === 0, lazy: st.step === 0 && e.pointerType === 'touch', t: performance.now() };
+    if (st.step === 0 && !down.lazy) keepPlace(() => handle(p));
   });
   svg.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') touch = false;
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (scroll2) {
+      if (touches.size < 2) return;
+      const m = milieu(); window.scrollBy(scroll2.x - m.x, scroll2.y - m.y); scroll2 = milieu(); return;
+    }
     st.cur = toCm(e);
+    if (down && down.lazy && (performance.now() - down.t > 140 || G.dist(st.cur, down.p) > 0.3)) partir();
     if (down && down.pan) {
       const dx = st.cur.x - down.p.x, dy = st.cur.y - down.p.y;
       st.points.forEach((q) => { q.x += dx; q.y += dy; });
@@ -741,8 +765,15 @@ function createBoard(host, opts = {}) {
     keepPlace(preview);
     if (st.tool === 'prot') renderProt();
   });
+  const lever = (e) => {
+    touches.delete(e.pointerId);
+    if (scroll2) { if (!touches.size) scroll2 = null; return true; }
+    return false;
+  };
+  svg.addEventListener('pointercancel', (e) => { if (lever(e)) return; if (down && down.lazy) down = null; });
   svg.addEventListener('pointerup', (e) => {
-    if (!down) return;
+    if (lever(e) || !down) return;
+    partir();
     if (down.pan) { down = null; svg.classList.remove('grabbing'); return; }
     if (down.aim) { down = null; protTap(toCm(e)); return; }
     if (down.prot) { svg.classList.remove('grabbing'); const tap = !down.moved && G.dist(toCm(e), down.p) < 0.15; down = null; if (tap) protTap(toCm(e)); return; }

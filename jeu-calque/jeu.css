@@ -12,12 +12,13 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
+html, body { margin: 0; min-height: 100%; overscroll-behavior: none; }
 body {
   font-family: "Atkinson Hyperlegible", system-ui, sans-serif; color: var(--encre); font-size: 17px;
   background: radial-gradient(ellipse at 50% 18%, #fffef9 0%, #f7f0df 45%, var(--table) 75%, #dccfb2 100%) fixed;
 }
 .app { max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
+.app.large { max-width: 1500px; }
 h1, h2, h3, .titre { font-family: Fredoka, "Atkinson Hyperlegible", sans-serif; font-weight: 600; margin: 0; }
 button { font: inherit; }
 [hidden] { display: none !important; }
@@ -159,7 +160,11 @@ input.code { text-transform: uppercase; letter-spacing: 8px; font-family: Fredok
 .outils-l { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
 /* la planche dans le jeu */
-.planche { margin-top: 6px; }
+.planche { margin: 6px auto 0; }
+/* la feuille tient dans la hauteur de l'écran (barre d'outils comprise) : on n'a pas à défiler pendant qu'on trace,
+   et il reste des marges sur les côtés pour faire défiler la page au doigt */
+.planche .geo-wrap { width: 100%; max-width: calc((100vh - 150px) * 16 / 11); margin: 0 auto; align-self: center; }
+@supports (height: 100dvh) { .planche .geo-wrap { max-width: calc((100dvh - 150px) * 16 / 11); } }
 .planche .geo-wrap { box-shadow: 0 4px 14px rgba(0, 20, 50, .18); }
 .compte { font-weight: 700; color: var(--accent); }
 
@@ -179,7 +184,7 @@ input.code { text-transform: uppercase; letter-spacing: 8px; font-family: Fredok
 .fig .t { stroke: #1d2230; stroke-width: 2.2; stroke-linecap: round; fill: none; }
 .fig .t.l { stroke-width: 1.6; } .fig .t.c { stroke-width: 1.4; }
 .fig .pt { stroke: #1d2230; stroke-width: 1.6; fill: none; }
-.fig .lb { font-size: .5px; font-weight: 700; fill: #1d2230; text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; paint-order: stroke; stroke: #fffefb; stroke-width: 4px; }
+.fig .lb { font-size: .62px; font-weight: 700; fill: #1d2230; text-anchor: middle; dominant-baseline: middle; font-family: "Atkinson Hyperlegible", sans-serif; paint-order: stroke; stroke: #fffefb; stroke-width: 4px; }
 .fig .grille { stroke: #ebe7dc; stroke-width: 1; }
 .fig.bleu .t, .fig.bleu .pt { stroke: #1d5fa8; } .fig.bleu .lb { fill: #1d5fa8; }
 .fig.orange .t, .fig.orange .pt { stroke: var(--tampon); } .fig.orange .lb { fill: var(--tampon); }
@@ -192,6 +197,14 @@ input.code { text-transform: uppercase; letter-spacing: 8px; font-family: Fredok
 .cotes th, .cotes td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
 .cotes .ko { color: var(--rouge); font-weight: 700; }
 .auteur { font-weight: 700; color: var(--accent); }
+/* étape de la révélation : le programme en grand à côté de la figure */
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; align-items: start; margin-top: 8px; }
+.duo .recu { margin: 0; }
+.duo .recu .de { font-size: 1rem; font-weight: 700; }
+.duo .prog { font-size: clamp(1.3rem, 2.3vw, 1.85rem); line-height: 1.55; }
+.duo .prog li + li { margin-top: .25em; }
+.duo .scene svg { max-height: 72vh; }
+@media (max-width: 760px) { .duo { grid-template-columns: 1fr; } }
 .casse-msg { background: #fdecea; border-left: 5px solid var(--rouge); padding: 8px 12px; border-radius: 6px; margin: 8px 0; }
 
 .reseau { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: #fff3df; color: #7a4100; padding: 8px 16px; border-radius: 999px; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); z-index: 9; }

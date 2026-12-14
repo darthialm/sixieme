@@ -81,7 +81,7 @@
       oublier(); clearTimeout(pollT); accueil();
     });
   }
-  function ecran(html) { app.innerHTML = tete() + html; brancherQuitter(); }
+  function ecran(html) { app.classList.toggle('large', !!(V && V.phase === 'revele')); app.innerHTML = tete() + html; brancherQuitter(); }
 
   /* =========================================================
      ACCUEIL
@@ -522,16 +522,19 @@
     else {
       const e = E[rv.et] || { type: rv.et % 2 ? 'texte' : 'dessin', c: null };
       const auteur = rv.et === 0 && V.mode === 'triangles' ? '<p class="muted">Le triangle tiré au sort au départ.</p>' : `<p>${e.type === 'dessin' ? 'Tracé' : 'Écrit'} par <span class="auteur">${esc(nomDe(e.pid))}</span>${rv.et > 0 ? ` d'après ${e.type === 'dessin' ? 'le programme' : 'la figure'} de l'étape ${rv.et}` : ''}</p>`;
-      const avant = rv.et > 0 && E[rv.et - 1] ? (E[rv.et - 1].type === 'texte'
-        ? `<div class="recu"><div class="de">📩 Programme reçu (étape ${rv.et}) :</div>${E[rv.et - 1].c ? progHTML(E[rv.et - 1].c) : '<p class="prog vide">(perdu)</p>'}</div>` : '') : '';
-      if (!e.c) scene = `${auteur}${avant}<p class="casse-msg">Ce maillon s'est perdu (pas envoyé à temps).</p>`;
+      const avant = rv.et > 0 && E[rv.et - 1] && E[rv.et - 1].type === 'texte'
+        ? `<div class="recu"><div class="de">📩 Programme reçu (étape ${rv.et}) :</div>${E[rv.et - 1].c ? progHTML(E[rv.et - 1].c) : '<p class="prog vide">(perdu)</p>'}</div>` : '';
+      if (!e.c) scene = `${auteur}${avant ? `<div class="duo">${avant}<div></div></div>` : ''}<p class="casse-msg">Ce maillon s'est perdu (pas envoyé à temps).</p>`;
       else if (e.type === 'dessin') {
+        // le programme suivi, en grand, à gauche de la figure tracée d'après lui
         const ec = A.ecarts[rv.et];
-        scene = `${auteur}${avant}${sceneSVG([[e.c, '']])}${ec !== undefined && ec !== null ? `<p class="small muted">Écart avec la figure de départ : ${fr(ec)} cm.</p>` : ''}`;
+        const fig = `<div>${sceneSVG([[e.c, '']])}${ec !== undefined && ec !== null ? `<p class="small muted">Écart avec la figure de départ : ${fr(ec)} cm.</p>` : ''}</div>`;
+        scene = `${auteur}${avant ? `<div class="duo">${avant}${fig}</div>` : fig}`;
         if (A.casse === rv.et) scene += `<p class="casse-msg">C'est ici que la figure a le plus changé. Relis le programme reçu : qu'est-ce qui manquait, ou qu'est-ce qui a été mal lu ?</p>`;
       } else {
-        const figAvant = E[rv.et - 1] && E[rv.et - 1].c ? `<div class="recu"><div class="de">📩 Figure reçue (étape ${rv.et}) :</div>${sceneSVG([[E[rv.et - 1].c, '']])}</div>` : '';
-        scene = `${auteur}${figAvant}<div class="recu" style="border-left-color:#1d5fa8"><div class="de">📝 Son programme :</div>${progHTML(e.c)}</div>`;
+        // le programme écrit, en grand, à gauche de la figure qu'il décrit
+        const figAvant = E[rv.et - 1] && E[rv.et - 1].c ? `<div class="recu"><div class="de">📩 Figure reçue (étape ${rv.et}) :</div>${sceneSVG([[E[rv.et - 1].c, '']])}</div>` : '<div></div>';
+        scene = `${auteur}<div class="duo"><div class="recu" style="border-left-color:#1d5fa8"><div class="de">📝 Son programme :</div>${progHTML(e.c)}</div>${figAvant}</div>`;
       }
     }
     ecran(`<section class="calque"><div class="rev-tete"><h2>🔍 La révélation</h2>${hote ? '<span class="small muted">Touche les étapes (ou ← →) : tout le monde voit la même chose.</span>' : '<span class="small muted">L\'hôte fait défiler les étapes.</span>'}</div>${nav}${fil}</section>

@@ -129,3 +129,7 @@
   .geo-svg .g-lbl { font-size: .8px; }
   .geo-svg .pv-txt { font-size: .7px; }
 }
+/* au doigt : rappel « deux doigts pour défiler » (le geste est géré dans planche.js) */
+.geo-2d { display: none; margin: 6px 0 0; font-size: .85rem; color: var(--muted); text-align: center; }
+@media (pointer: coarse) { .geo-2d { display: block; } }
+@media print { .geo-2d { display: none !important; } }
