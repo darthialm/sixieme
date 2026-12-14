@@ -4253,24 +4253,78 @@ function printWindow(title, bodyHTML, extraCSS = '', after, backHash = '#/prof')
 }
 
 /* ---------- Sujets ---------- */
-function sheetHTML(c, i) {
-  const [name, ver] = c.s[i], n = i + 1, code = ctlCode(c.id, n);
-  const qs = ctlQuestions(c.id, n, ver, c.k, ctlPlanFor(c, n), ctlSalt(c, n), c.g);
-  const date =new Date(c.d).toLocaleDateString('fr-FR');
-  return `<div class="ctl-sheet${ver === 'a' ? ' ver-a' + (c.as ? ' ver-a-std' : '') : ''}" data-code="${code}"><div class="ctl-in">
-    <div class="ctl-band"><span>Prénom : <b>${esc(name)}</b></span><span>${[c.c, c.t, date].filter(Boolean).map(esc).join(' · ')}</span></div>
+/** Une question d'une copie ; head = '' (pas d'en-tête), 'first' (début de compétence) ou 'suite' (reprise après une page) */
+function ctlQItem(c, x, j, head) {
+  const label = `C${x.ci + 1} · ${esc(ctlLabel(c.k[x.ci]))}`;
+  const h = head === 'first' ? `<h3 class="ctl-ch">${label}</h3>` : head === 'suite' ? `<h3 class="ctl-ch">${label} <span class="small muted">(suite)</span></h3>` : '';
+  return `<section class="pq ctl-q" data-k="${x.k}">${h}<div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span>${x.hard ? '<span class="ctl-star" title="Question un peu plus difficile">★</span>' : ''}</span><div class="ctl-qt">${questionPaper(x.o)}</div></div></section>`;
+}
+/** Bande à détacher + code/QR + titre ; la grille des compétences n'est que sur la première page */
+function ctlSheetHead(c, i, part = 0, pages = 1) {
+  const [name] = c.s[i], n = i + 1, code = ctlCode(c.id, n);
+  const date = new Date(c.d).toLocaleDateString('fr-FR');
+  const more = part > 0;
+  return `<div class="ctl-band"><span>Prénom : <b>${esc(name)}</b></span><span>${[c.c, c.t, date].filter(Boolean).map(esc).join(' · ')}${pages > 1 ? ` · page ${part + 1}/${pages}` : ''}</span></div>
     <div class="ctl-cut"></div>
     <div class="ctl-head">
       <div class="ctl-code">${window.qrSVG ? qrSVG(siteURL() + '#/m/' + code, 'L') : ''}<b>${code}</b></div>
-      <div class="ctl-title"><b>${esc(c.t)}</b></div>
-      <table class="ctl-grid"><tr><th>Compétence</th><th>TB</th><th>MS</th><th>MF</th><th>MI</th></tr>
-        ${c.k.map((k, ci) => (ctlHas(c, n, ci) ? `<tr><td>C${ci + 1} · ${esc(ctlLabel(k))}</td><td></td><td></td><td></td><td></td></tr>` : '')).join('')}</table>
-    </div>
+      <div class="ctl-title"><b>${esc(c.t)}${more ? ' <span class="small muted">(suite)</span>' : ''}</b>${more ? `<br><span class="small">Suite de la copie ${code} — page ${part + 1}/${pages}</span>` : ''}</div>
+      ${more ? '' : `<table class="ctl-grid"><tr><th>Compétence</th><th>TB</th><th>MS</th><th>MF</th><th>MI</th></tr>
+        ${c.k.map((k, ci) => (ctlHas(c, n, ci) ? `<tr><td>C${ci + 1} · ${esc(ctlLabel(k))}</td><td></td><td></td><td></td><td></td></tr>` : '')).join('')}</table>`}
+    </div>`;
+}
+const ctlSheetCls = (c, i) => `ctl-sheet${c.s[i][1] === 'a' ? ' ver-a' + (c.as ? ' ver-a-std' : '') : ''}`;
+function sheetHTML(c, i, qs) {
+  const ver = c.s[i][1], n = i + 1, code = ctlCode(c.id, n);
+  qs = qs || ctlQuestions(c.id, n, ver, c.k, ctlPlanFor(c, n), ctlSalt(c, n), c.g);
+  return `<div class="${ctlSheetCls(c, i)}" data-code="${code}"><div class="ctl-in">
+    ${ctlSheetHead(c, i)}
     <div class="ctl-qs ctl-cols"><div class="ctl-col">${qs.map((x, j) => {
       const first = j === 0 || qs[j - 1].ci !== x.ci;
-      return `${ctlWide(x) && (j === 0 || !ctlWide(qs[j - 1])) ? '</div><div class="ctl-col"></div></div><div class="ctl-wide">' : ''}<section class="pq ctl-q" data-k="${x.k}">${first ? `<h3 class="ctl-ch">C${x.ci + 1} · ${esc(ctlLabel(c.k[x.ci]))}</h3>` : ''}<div class="ctl-qb"><span class="ctl-num"><span class="qn">${j + 1}</span>${x.hard ? '<span class="ctl-star" title="Question un peu plus difficile">★</span>' : ''}</span><div class="ctl-qt">${questionPaper(x.o)}</div></div></section>`;
+      return `${ctlWide(x) && (j === 0 || !ctlWide(qs[j - 1])) ? '</div><div class="ctl-col"></div></div><div class="ctl-wide">' : ''}${ctlQItem(c, x, j, first ? 'first' : '')}`;
     }).join('')}${qs.some(ctlWide) ? '' : '</div><div class="ctl-col"></div>'}</div>
   </div></div>`;
+}
+/** Une page « suite » d'une copie (une colonne, pour ne rien couper en bas) */
+function sheetPageHTML(c, i, part, pages, items) {
+  return `<div class="${ctlSheetCls(c, i)}" data-code="${ctlCode(c.id, i + 1)}" data-page="${part + 1}"><div class="ctl-in">
+    ${ctlSheetHead(c, i, part, pages)}
+    <div class="ctl-qs">${items.join('')}</div>
+  </div></div>`;
+}
+/** Une copie qui ne tient pas sur une page continue sur les pages suivantes (même code, en-tête « suite »).
+    On reprend les questions déjà rendues (mêmes figures, mêmes nombres) et on les répartit page par page. */
+function sheetPages(c, i, box, limit) {
+  const ver = c.s[i][1], n = i + 1;
+  const qs = ctlQuestions(c.id, n, ver, c.k, ctlPlanFor(c, n), ctlSalt(c, n), c.g);
+  box.innerHTML = sheetHTML(c, i, qs);
+  const sh = box.firstElementChild;
+  balanceSheet(sh);
+  if (sh.querySelector('.ctl-in').getBoundingClientRect().height <= limit) return [box.innerHTML];
+  const items = [...sh.querySelectorAll('.ctl-q')].map((el, j) => {
+    const x = qs[j], first = !!el.querySelector('.ctl-ch');
+    const suite = el.cloneNode(true);
+    if (!first) {
+      const h = document.createElement('h3'); h.className = 'ctl-ch';
+      h.innerHTML = `C${x.ci + 1} · ${esc(ctlLabel(c.k[x.ci]))} <span class="small muted">(suite)</span>`;
+      suite.prepend(h);
+    }
+    return { html: el.outerHTML, suiteHTML: suite.outerHTML };
+  });
+  const render = (parts, part) => {
+    const html = parts.map((it, k) => (part > 0 && k === 0 ? it.suiteHTML : it.html));
+    box.innerHTML = sheetPageHTML(c, i, part, 0, html);
+    return box.querySelector('.ctl-in').getBoundingClientRect().height;
+  };
+  const pages = [];
+  let cur = [];
+  items.forEach((it) => {
+    if (!cur.length) { cur = [it]; return; }
+    const cand = [...cur, it];
+    if (render(cand, pages.length) > limit) { pages.push(cur); cur = [it]; } else cur = cand;
+  });
+  if (cur.length) pages.push(cur);
+  return pages.map((parts, part) => sheetPageHTML(c, i, part, pages.length, parts.map((it, k) => (part > 0 && k === 0 ? it.suiteHTML : it.html))));
 }
 /* Mise en page à l'impression.
    Chrome / Edge : marges de page à 0 (pas d'adresse imprimée), copie = page A4 entière avec marges intérieures.
@@ -4293,11 +4347,14 @@ function balanceSheet(sheet) {
     qs.slice(best).forEach((q) => R.appendChild(q));
   });
 }
-/** Copies mises en page (colonnes équilibrées), rendues hors écran dans cette page */
+/** Copies mises en page (colonnes équilibrées), rendues hors écran dans cette page.
+    Une copie trop longue est découpée en plusieurs pages plutôt que coupée en bas. */
 function renderSheets(c, idx) {
   const box = document.createElement('div'); box.className = CTL_MODE; box.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
-  document.body.appendChild(box);
-  const out = idx.map((i) => { box.innerHTML = sheetHTML(c, i); balanceSheet(box.firstElementChild); return box.innerHTML; });
+  box.innerHTML = '<div style="height:100mm;width:1px"></div>'; document.body.appendChild(box);
+  const mm = box.firstElementChild.getBoundingClientRect().height / 100, limit = CTL_LIMIT * mm;
+  const out = [];
+  idx.forEach((i) => out.push(...sheetPages(c, i, box, limit)));
   box.remove(); return out;
 }
 /** Codes des copies qui dépassent une page A4 (mesure hors écran, largeur imprimable 190 mm) */
@@ -4551,9 +4608,10 @@ function printSheets(c) {
   const po = ctlPrintOrder(c);
   const ord = po.plan ? `Ordre de distribution : plan de classe${c.c ? ' de la ' + esc(c.c) : ''} (${po.placed} copie${po.placed > 1 ? 's' : ''}${po.rest.length ? ` ; hors plan, à la fin : ${po.rest.map(esc).join(', ')}` : ''})${seatGet(c.c).rev ? ', en ordre inverse' : ''}.` : 'Ordre alphabétique (pas de plan de classe pour cette classe).';
   const bar = `<div class="no-print ctl-bar"><p id="ctl-fit" class="small">Vérification de la mise en page…</p><p class="small">${ord}</p><p><button type="button" class="btn primary" id="ctl-go" onclick="print()">🖨️ Imprimer</button> <button type="button" class="btn" id="ctl-pdf">📄 Télécharger le PDF</button> <span class="small muted">Recto seul, marges : aucune, échelle 100 %. Si l'adresse du site apparaît encore en bas, décoche « En-têtes et pieds de page » dans la fenêtre d'impression.</span></p></div>`;
-  const body = bar + `<div class="${CTL_MODE}">` + renderSheets(c, po.order).join('') + '</div>';
+  const sheets = renderSheets(c, po.order), nPages = sheets.length;
+  const body = bar + `<div class="${CTL_MODE}">` + sheets.join('') + '</div>';
   printWindow(`${c.c ? c.c + ' — ' : ''}${c.t} — sujets ${c.id}`, body, PRINT_CSS, async (w) => {
-    // Une copie = une page : on attend la police, puis on resserre les rares copies qui dépasseraient
+    // Une copie peut continuer sur la page suivante : on attend la police, puis on resserre les pages qui dépasseraient
     const btn = w.document.getElementById('ctl-go'); if (btn) btn.disabled = true;
     const pb = w.document.getElementById('ctl-pdf');
     if (pb) { pb.disabled = true; pb.addEventListener('click', () => savePdf(w, pdfName(`${c.c ? c.c + ' ' : ''}${c.t} sujets ${c.id}`), pb)); }
@@ -4561,8 +4619,8 @@ function printSheets(c) {
     const bad = fitSheets(w.document), tight = w.document.querySelectorAll('.ctl-sheet[data-fit]').length;
     const el = w.document.getElementById('ctl-fit');
     el.className = bad.length ? 'ko-t' : 'ok-t';
-    el.textContent = bad.length ? `⚠ ${bad.length} copie(s) ne tiennent pas sur une page (${bad.slice(0, 8).join(', ')}${bad.length > 8 ? '…' : ''}) : la fin serait coupée. Reviens au site et enlève une question.`
-      : `✔ ${c.s.length} copies, une page chacune${tight ? ` (${tight} copie${tight > 1 ? 's' : ''} un peu resserrée${tight > 1 ? 's' : ''})` : ''}.`;
+    el.textContent = bad.length ? `⚠ ${bad.length} page(s) ne tiennent pas (${bad.slice(0, 8).join(', ')}${bad.length > 8 ? '…' : ''}) : la fin serait coupée. Reviens au site et enlève une question trop haute.`
+      : `✔ ${c.s.length} copie${c.s.length > 1 ? 's' : ''}, ${nPages} page${nPages > 1 ? 's' : ''}${nPages > c.s.length ? ' (les copies trop longues continuent sur la page suivante)' : ''}${tight ? ` · ${tight} page${tight > 1 ? 's' : ''} un peu resserrée${tight > 1 ? 's' : ''}` : ''}.`;
     if (btn) btn.disabled = false;
     if (pb) pb.disabled = false;
   });
@@ -5220,9 +5278,8 @@ function setupControles() {
       if (p.as) cc.as = 1;
       const over = ctlOverflow(cc);
       if (!over.length) { create(cc); return; }
-      // jamais de copie coupée en bas de page : on n'imprime pas tant qu'une copie dépasse
-      // (mesure faite dans cette page : à l'impression, les copies un peu trop longues sont resserrées, jusqu'à 85 %)
-      drawPlan(`<span class="warn-t">⚠ ${over.length} copie${over.length > 1 ? 's' : ''} sur ${cc.s.length} dépasse${over.length > 1 ? 'nt' : ''} un peu une page (${over.slice(0, 6).join(', ')}${over.length > 6 ? '…' : ''}).</span> Enlève une question (−), ou <button type="button" class="mini" id="ctl-print-force">🖨️ Imprimer quand même</button> <span class="small muted">(ces copies seront un peu resserrées pour tenir sur la page ; l'angle à mesurer reste en vraie grandeur)</span>`);
+      // une copie trop longue n'est jamais coupée : elle continue sur la page suivante (même code, en-tête « suite »)
+      drawPlan(`<span class="warn-t">⚠ ${over.length} copie${over.length > 1 ? 's' : ''} sur ${cc.s.length} ne tien${over.length > 1 ? 'nent' : 't'} pas sur une seule page (${over.slice(0, 6).join(', ')}${over.length > 6 ? '…' : ''}).</span> <button type="button" class="mini" id="ctl-print-force">🖨️ Imprimer sur plusieurs pages</button> <span class="small muted">La copie continue en haut de la page suivante, avec le même code et le même QR ; rien n'est coupé. Tu peux aussi enlever une question (−).</span>`);
       $('ctl-print-force')?.addEventListener('click', () => create(cc));
     });
   }
@@ -5239,10 +5296,10 @@ function setupControles() {
       if (mode.startsWith('a')) {
         const r = ctlAutoPlan(c, Number(mode.slice(1)));
         p = r.p;
-        if (r.tooMany) msg = '<span class="warn-t">⚠ Même avec une seule question de chaque type, la page déborde : décoche un type d\'exercice (les tracés prennent beaucoup de place).</span>';
+        if (r.tooMany) msg = '<span class="warn-t">⚠ Avec une question de chaque type, la copie ne tient pas sur une seule page : elle sera imprimée sur plusieurs pages (suite en haut de la page suivante). Tu peux aussi décocher un type d\'exercice (les tracés prennent beaucoup de place).</span>';
         else if (r.short) msg = `<span class="warn-t">La page est pleine à ≈ ${Math.round(ctlMinutes(c.k, p))} min</span> (une page, avec une question de chaque type).`;
         else if (r.long) msg = '<span class="warn-t">Ces compétences demandent déjà plus de temps que prévu, même avec une seule question chacune.</span>';
-        if (r.amOver) msg += ' <span class="warn-t">La version aménagée dépasse une page même avec une question de chaque type : décoche un type d\'exercice, ou imprime-la en recto-verso.</span>';
+        if (r.amOver) msg += ' <span class="warn-t">La version aménagée ne tient pas non plus sur une page : elle continuera elle aussi sur la page suivante (ou décoche un type d\'exercice).</span>';
       } else p = { n: ks.map((k) => Math.min(CTL_MAXN, ctlSubs(k).reduce((a, s) => a + (GENS[s].slow ? 1 : Number(mode)), 0))), h: ks.map(() => 0) };
       prep = { c, p };
       status('ok-t', `Contrôle ${c.id} préparé. Vérifie la durée, ajuste si besoin avec − et +, puis imprime.`);

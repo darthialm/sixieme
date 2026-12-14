@@ -1,3 +1,12 @@
+MISE À JOUR 2026-12-14.4 : un contrôle papier trop long continue sur la page suivante
+
+À DÉPOSER : script.js, index.html.
+
+- Contrôle sur papier, par compétences : une copie trop longue (par exemple les triangles, avec beaucoup de tracés)
+  n'est plus coupée en bas. Elle continue sur la page suivante avec le même code et le même QR, un en-tête
+  « suite » et son numéro de page (« page 2/4 ») ; la grille des compétences reste sur la première page.
+  Le bouton devient « 🖨️ Imprimer sur plusieurs pages ».
+
 MISE À JOUR 2026-12-14.3 : mode séance (le prof bloque les jeux pendant la séance, et suit la classe en direct)
 
 À DÉPOSER : suivi.js, index.html, jeu-calque/index.html, et les pages qui chargent suivi.js (?v= monté).
