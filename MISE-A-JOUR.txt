@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-14.3 : mode séance (le prof bloque les jeux pendant la séance, et suit la classe en direct)
+
+À DÉPOSER : suivi.js, index.html, jeu-calque/index.html, et les pages qui chargent suivi.js (?v= monté).
+Envoyer d'abord le serveur : suivi/envoyer.ps1 (nouveaux : private/lib-seance.php, prof-seance.js).
+
+- Espace prof du suivi → 📊 Suivi → « 🔒 Mode séance » : pendant la séance, un appareil non connecté dans la salle doit
+  se connecter avec sa carte ; un élève de la classe n'a pas de jeu avant l'heure choisie, puis seulement le jeu permis,
+  avec assez de réponses justes du 1er coup. Exercices, cours, compétences, contrôles blancs restent ouverts.
+- Calque charge maintenant suivi.js (pour être bloqué aussi ouvert dans son propre onglet).
+
 MISE À JOUR 2026-12-14.2 : plein écran des jeux qui ne saute plus
 
 À DÉPOSER : jeux.js, style.css, index.html.

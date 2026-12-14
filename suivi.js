@@ -393,6 +393,7 @@
 .sv-small{font-size:13px;color:#5a6478;background:none;border:0;padding:0;margin-top:12px;cursor:pointer;text-decoration:underline}
 .sv-prof{display:block;margin-top:14px;padding-top:10px;border-top:1px solid #e3e7ee;font-size:13px;color:#5a6478;text-align:right;text-decoration:none}
 .sv-prof:hover{color:#1a2233;text-decoration:underline}
+.sv-pill{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99990;background:#1a2233;color:#fff;font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
 .sv-badge{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 `;
   function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -464,6 +465,100 @@
   }
   const emit = () => listeners.forEach((f) => { try { f(session()); } catch (e) { /* rien */ } });
 
+  /* ---------- mode séance (lib-seance.php) ----------
+     Pendant une séance démarrée par le professeur (espace prof du suivi) :
+     - appareil NON connecté sur le réseau de la salle : il faut se connecter avec sa carte ;
+     - élève connecté de la classe : pas de jeu avant l'heure, puis seulement le jeu permis, avec assez de réponses justes.
+     Le reste du site (exercices, cours, Mes compétences, contrôles blancs, Mes erreurs) reste ouvert.
+     Appareil du professeur (Espace professeur du site déverrouillé) : jamais bloqué. Dans un cadre (jeu dans une page
+     du site), c'est la page du site qui décide. */
+  let SE = null, seTimer = null;
+  const niveauPage = () => {
+    const p = decodeURIComponent(location.pathname);
+    if (/sixieme|6eme/.test(p)) return '6';
+    if (/cinquieme|5eme/.test(p)) return '5';
+    return String(cfg.niveau || (document.body && document.body.dataset.niveau) || '');
+  };
+  const exempt = () => {
+    if (typeof cfg.exempt === 'function') { try { set('suivi-exempt', cfg.exempt() ? '1' : null); } catch (e) { /* rien */ } }
+    return get('suivi-exempt') === '1';
+  };
+  /* La page affichée est-elle un jeu ? null : non ; '*' : une liste de jeux ; sinon l'identifiant du jeu
+     (dossier « jeu-xxx » de son cadre, ou « chapitre/page » pour un jeu écrit dans le site). */
+  function jeuDeLaPage() {
+    const p = decodeURIComponent(location.pathname);
+    const m = /\/(jeu-[\w-]+|avent|mathclash)\//.exec(p);
+    if (m) return m[1];
+    const h = location.hash.replace(/^#\/?/, '');
+    if (h === 'jeux') return '*';
+    let ch, pg;
+    if (h.startsWith('jeux/')) { ch = '_'; pg = h.slice(5); } else { [ch, pg] = h.split('/'); }
+    if (!ch || !pg) return null;
+    let sec = null;
+    try { sec = document.querySelector(`.page[data-ch="${window.CSS.escape(ch)}"][data-p="${window.CSS.escape(pg)}"]`); } catch (e) { return null; }
+    if (!sec) return null;
+    if (sec.dataset.gameList) return '*';
+    if (!sec.dataset.game) return null;
+    const fr = sec.querySelector('[data-frame]'), mf = fr && /^(?:\.\/)?(jeu-[\w-]+)\//.exec(fr.dataset.frame);
+    return mf ? mf[1] : ch + '/' + pg;
+  }
+  const heure = (t) => new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+  function seRetour() {
+    if (cfg.retour) { location.hash = cfg.retour; return; }
+    location.href = /\/(jeu-[\w-]+|avent|mathclash)\//.test(location.pathname) ? '../' : '#/';
+  }
+  function seAppliquer() {
+    ensureCss();
+    document.getElementById('sv-lock')?.remove();
+    document.getElementById('sv-pill')?.remove();
+    if (!SE || !SE.active || exempt()) return;
+    if (location.hash.replace(/^#\/?/, '') === 'prof') return;         // l'Espace professeur (protégé par son code)
+    const lock = (html) => {
+      const v = el(`<div class="sv-veil" id="sv-lock" style="z-index:99998;background:rgba(10,20,40,.94)"><div class="sv-box" role="alertdialog" aria-modal="true">${html}</div></div>`);
+      document.body.appendChild(v);
+      return v;
+    };
+    if (SE.connexion) {
+      if (session()) return;                                             // connecté entre-temps : on attend la réponse du serveur
+      const v = lock(`<h2>🔒 Séance en cours</h2><p>Pour travailler pendant la séance, connecte-toi avec le code de ta carte.</p>
+        <div class="sv-row"><button class="sv-btn" data-in>👤 Me connecter</button></div>
+        ${cfg.prof ? `<a class="sv-prof" href="${esc(cfg.prof)}">🔒 Espace professeur</a>` : ''}`);
+      v.querySelector('[data-in]').onclick = () => ouvrir();
+      return;
+    }
+    if (!SE.eleve) return;
+    const jeu = jeuDeLaPage();
+    const jeuxOuverts = Date.now() / 1000 >= SE.jeuA && SE.jeu !== 'aucun';
+    const permis = jeu && SE.jeuOk && (jeu === '*' || SE.jeu === '*' || SE.jeu === jeu);
+    if (jeu && !permis) {
+      let pourquoi;
+      if (SE.jeu === 'aucun') pourquoi = 'Pas de jeu pendant cette séance.';
+      else if (!jeuxOuverts) pourquoi = `Les jeux s'ouvrent à <b>${heure(SE.jeuA)}</b>.`;
+      else if (!SE.jeuOk) pourquoi = `Pour débloquer le jeu : <b>${SE.min}</b> réponses justes du 1<sup>er</sup> coup, sans indice, pendant la séance. Tu en as <b>${SE.justes || 0}</b>.`;
+      else pourquoi = 'Ce n\'est pas le jeu de la séance. Retourne à la liste des jeux.';
+      const v = lock(`<h2>🔒 Pas maintenant</h2><p>${pourquoi}</p>
+        <div class="sv-row"><button class="sv-btn" data-back>Retour à mon travail</button></div>`);
+      v.querySelector('[data-back]').onclick = () => { v.remove(); seRetour(); };
+    }
+    const pill = el(`<div id="sv-pill" class="sv-pill">🔒 Séance jusqu'à ${heure(SE.fin)}${SE.jeu === 'aucun' ? '' : SE.jeuOk ? ' · 🎮 jeu débloqué' : jeuxOuverts ? ` · 🎮 ${SE.justes || 0}/${SE.min} justes` : ` · 🎮 à ${heure(SE.jeuA)}`}</div>`);
+    document.body.appendChild(pill);
+  }
+  async function seVerifier() {
+    clearTimeout(seTimer);
+    const niv = niveauPage();
+    if (!niv || window.top !== window) return;
+    const s = session();
+    const m = /\/(jeu-[\w-]+|avent|mathclash)\//.exec(decodeURIComponent(location.pathname));
+    const page = (m ? m[1] + '/' : '') + location.hash.replace(/^#\/?/, '');
+    try { SE = await call('seance', { niveau: niv, token: s ? s.token : '', page: page.slice(0, 80) }); }
+    catch (e) { /* pas de réseau : on garde l'état connu */ }
+    if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    seAppliquer();
+    /* séance en cours, tablette de la classe ou élève connecté : toutes les 45 s ; sinon de temps en temps */
+    const souvent = (SE && SE.active) || s || appareil() === 'classe';
+    seTimer = setTimeout(seVerifier, souvent ? 45000 : 300000);
+  }
+
   /* ---------- démarrage ---------- */
   async function init(opts) {
     opts = opts || {};
@@ -482,6 +577,12 @@
       const go = () => { if (!session() || session().me.id === undefined) ouvrir(code); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     }
+    seVerifier();
+    let seHash = null;
+    window.addEventListener('hashchange', () => {
+      setTimeout(seAppliquer, 0);
+      if (SE && SE.eleve) { clearTimeout(seHash); seHash = setTimeout(seVerifier, 3000); }   // le tableau du prof suit la page
+    });
     if (session()) {
       ['click', 'keydown', 'touchstart'].forEach((t) => document.addEventListener(t, touch, { passive: true, capture: true }));
       syncDown().then((changed) => { if (changed) location.reload(); }).catch(() => {});
@@ -501,6 +602,7 @@
     /* appel au serveur avec le jeton de l'élève connecté (s'il y en a un) : Suivi.appel('avent_etat', {}) */
     appel: (a, body) => { const s = session(); if (s) touch(); return call(a, Object.assign({}, body || {}, s ? { token: s.token } : {})); },
     onChange: (f) => listeners.push(f),
+    seance: () => SE, verifierSeance: () => seVerifier(),
     _deepMerge: deepMerge,
   };
 })();
