@@ -6,8 +6,9 @@
    et le dernier calque, et on cherche à quel maillon la figure a changé.
    - On HÉBERGE une partie (code à 4 lettres) ou on la REJOINT. En classe, le prof héberge (sans jouer) et projette ;
      à la maison, un élève héberge et joue.
-   - Modes : « Libre » (chacun dessine sa figure de départ, 8 tracés au plus) et « Triangles » (un triangle tiré au sort,
-     par cas : 3 côtés, 2 côtés et un angle, 1 côté et 2 angles, ou au choix).
+   - Modes : « Programme » (la chaîne ci-dessus, à partir d'une figure tirée au sort) et « Mémoire » (tout le monde voit la
+     même figure 15, 30 ou 45 s, avec plus de mesures qu'il n'en faut, puis la retrace sans modèle ; on superpose).
+     L'hôte coche les familles de figures (FAM) que la classe sait tracer.
    - Les tracés se font avec la planche du site (../planche.js) : règle, compas, équerre, rapporteur…
    Serveur : ../../calque-serveur (alwaysdata). Dossier IDENTIQUE dans « site 6eme » et « site 5eme ».
    ========================================================= */
@@ -28,7 +29,7 @@
   let V = null;          // dernière vue reçue du serveur
   let off = 0;           // heure du serveur − heure de l'appareil (s)
   let pollT = 0;
-  const ui = { cle: '', tr: -1, entree: undefined, board: null, prog: null, envoye: -1, cv: -1, chaines: null, envoiEnCours: false };
+  const ui = { cle: '', tr: -1, entree: undefined, board: null, prog: null, envoye: -1, cv: -1, chaines: null, envoiEnCours: false, mem: null, bil: null, sel: null };
 
   /* ---------- serveur ---------- */
   async function api(a, data = {}) {
@@ -101,7 +102,7 @@
   function accueil(erreur = '') {
     clearTimeout(pollT); ui.cle = '';
     ecran(`<section class="calque">${DEMO}
-      <p class="muted" style="text-align:center;margin:6px 0 0">Ta figure passe de main en main. À la fin, on pose le dernier calque sur le premier : est-ce encore la même ?</p></section>
+      <p class="muted" style="text-align:center;margin:6px 0 0">Une figure passe de main en main. À la fin, on pose le dernier calque sur le premier : est-ce encore la même ?</p></section>
       <div class="choix">
         <button type="button" class="bt go" data-go="h">🏠 Héberger une partie<small>Je crée la partie, les autres me rejoignent avec le code</small></button>
         <button type="button" class="bt" data-go="r">🔑 Rejoindre une partie<small>J'ai un code de 4 lettres</small></button>
@@ -110,33 +111,54 @@
     $('[data-go="r"]').addEventListener('click', () => rejoindre());
   }
 
-  const MODES = { libre: ['✏️ Libre', 'Chacun dessine sa figure de départ (8 tracés au plus).'], triangles: ['📐 Triangles', 'Un triangle tiré au sort à décrire et à reconstruire.'] };
+  const MODES = {
+    programme: ['📝 Programme', 'La figure passe de main en main : on la décrit, on la retrace, on la décrit…'],
+    memoire: ['🧠 Mémoire', 'Tout le monde voit la même figure quelques secondes, puis la retrace sans modèle.'],
+  };
+  const FAM = { tri: 'Triangles', tripart: 'Triangles particuliers', droites: 'Parallèles et perpendiculaires', cercles: 'Cercles', quadri: 'Rectangle, carré, losange', para: 'Parallélogrammes', comp: 'Figures composées' };
   const CAS = { '3c': '3 côtés', '2c1a': '2 côtés et 1 angle', '1c2a': '1 côté et 2 angles', choix: 'Au choix' };
+  const triSeul = (R) => R.fam.length === 1 && R.fam[0] === 'tri';
   const RYTHMES = { court: 'Rapide', normal: 'Normal', long: 'Tranquille' };
   function reglagesHTML(R, { joue = true, avecJoue = true } = {}) {
     const seg = (k, vals, cur) => `<div class="seg" data-k="${k}">${Object.entries(vals).map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     return `<label class="ch">Mode de jeu</label>
       <div class="cartes">${Object.entries(MODES).map(([k, [t, d]]) => `<button type="button" class="carte${R.mode === k ? ' on' : ''}" data-mode="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
-      <div data-cas${R.mode === 'triangles' ? '' : ' hidden'}><label class="ch">Ce qu'on donne dans le programme</label>${seg('cas', CAS, R.cas)}</div>
-      <label class="ch">Groupes de</label>${seg('groupe', { 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8' }, R.groupe)}
-      <p class="small muted" style="margin:4px 0 0">En classe, les élèves sont répartis au hasard en groupes de cette taille. Chaque groupe fait passer ses figures en cercle.</p>
-      <label class="ch">Temps pour chaque maillon</label>${seg('rythme', RYTHMES, R.rythme)}
+      <label class="ch">Figures <span class="muted small">(tirées au sort parmi celles que tu coches)</span></label>
+      <div class="fams">${Object.entries(FAM).map(([k, t]) => `<button type="button" class="fam${R.fam.includes(k) ? ' on' : ''}" data-fam="${k}" aria-pressed="${R.fam.includes(k)}">${t}</button>`).join('')}</div>
+      <div data-si="cas"><label class="ch">Ce qu'on donne dans le programme</label>${seg('cas', CAS, R.cas)}</div>
+      <div data-si="memoire"><label class="ch">La figure reste visible</label>${seg('voir', { 15: '15 s', 30: '30 s', 45: '45 s' }, R.voir)}
+        <label class="ch">Nombre de figures</label>${seg('manches', { 1: '1', 3: '3', 5: '5' }, R.manches)}</div>
+      <div data-si="programme"><label class="ch">Groupes de</label>${seg('groupe', { 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8' }, R.groupe)}
+        <p class="small muted" style="margin:4px 0 0">Les joueurs sont répartis au hasard. Chaque groupe fait passer ses figures en cercle.</p></div>
+      <label class="ch">Temps pour tracer et pour écrire</label>${seg('rythme', RYTHMES, R.rythme)}
       ${avecJoue ? `<label class="toggle"><input type="checkbox" data-joue${joue ? ' checked' : ''}> Je joue aussi <span class="muted small">(décoche si tu projettes la partie au tableau)</span></label>` : ''}`;
   }
   /** branche les réglages ; onChange(R) à chaque changement */
   function brancherReglages(root, R, onChange) {
+    const montrerUtiles = () => {
+      const oui = { cas: R.mode === 'programme' && triSeul(R), memoire: R.mode === 'memoire', programme: R.mode === 'programme' };
+      $$('[data-si]', root).forEach((x) => { x.hidden = !oui[x.dataset.si]; });
+    };
+    montrerUtiles();
     root.addEventListener('click', (e) => {
+      const fa = e.target.closest('[data-fam]');
+      if (fa) {
+        const k = fa.dataset.fam, on = !R.fam.includes(k);
+        if (!on && R.fam.length === 1) return;   // au moins une famille
+        R.fam = Object.keys(FAM).filter((x) => (x === k ? on : R.fam.includes(x)));
+        fa.classList.toggle('on', on); fa.setAttribute('aria-pressed', on); montrerUtiles(); onChange(R); return;
+      }
       const m = e.target.closest('[data-mode]');
-      if (m) { R.mode = m.dataset.mode; $$('[data-mode]', root).forEach((x) => x.classList.toggle('on', x === m)); $('[data-cas]', root).hidden = R.mode !== 'triangles'; onChange(R); return; }
+      if (m) { R.mode = m.dataset.mode; $$('[data-mode]', root).forEach((x) => x.classList.toggle('on', x === m)); montrerUtiles(); onChange(R); return; }
       const b = e.target.closest('.seg button');
-      if (b) { const k = b.parentElement.dataset.k; R[k] = k === 'groupe' ? Number(b.dataset.v) : b.dataset.v; $$('button', b.parentElement).forEach((x) => x.classList.toggle('on', x === b)); onChange(R); }
+      if (b) { const k = b.parentElement.dataset.k; R[k] = ['groupe', 'voir', 'manches'].includes(k) ? Number(b.dataset.v) : b.dataset.v; $$('button', b.parentElement).forEach((x) => x.classList.toggle('on', x === b)); onChange(R); }
     });
     const j = $('[data-joue]', root);
     if (j) j.addEventListener('change', () => { R.joue = j.checked; onChange(R); });
   }
 
   function heberger() {
-    const R = { mode: 'libre', cas: 'choix', groupe: 5, rythme: 'normal', joue: true };
+    const R = { mode: 'programme', fam: ['tri'], cas: 'choix', groupe: 5, rythme: 'normal', voir: 30, manches: 3, joue: true };
     ecran(`<section class="calque"><h2>🏠 Héberger une partie</h2>
       <label class="ch" for="nom">Ton prénom ou un pseudo</label><input id="nom" class="tx" maxlength="16" autocomplete="off">
       <div id="reg">${reglagesHTML(R)}</div>
@@ -183,10 +205,16 @@
     off = v.now - Date.now() / 1000;
     const phaseAvant = V && V.phase;
     V = v;
+    if (phaseAvant === 'revele' && v.phase === 'jeu') { // nouvelle manche, ou nouvelle partie lancée très vite
+      ui.envoye = -1; ui.cle = ''; ui.trRecu = -2; ui.entree = null;
+      if (ui.tr === v.r && v.tache) { ui.tr = -1; poll(); return; }
+    }
+    if (v.mem) { ui.mem = v.mem; ui.cv = v.cv; ui.bil = null; ui.sel = null; }
     if (v.chaines) { ui.chaines = v.chaines; ui.cv = v.cv; }
     if (v.tache && 'entree' in v.tache) { ui.entree = v.tache.entree; ui.trRecu = v.r; }
     if (phaseAvant !== v.phase) ui.cle = '';
     if (v.phase === 'salle') salle();
+    else if (v.mode === 'memoire') { if (v.phase === 'jeu') jeuMemoire(); else reveleMemoire(); }
     else if (v.phase === 'jeu') jeu();
     else revele();
   }
@@ -194,18 +222,18 @@
   /* ---------- salle d'attente ---------- */
   function salle() {
     const hote = suisHote(), joueurs = V.joueurs;
-    const cle = 'salle|' + JSON.stringify([joueurs, V.mode, V.cas, V.groupe, V.rythme, hote]);
+    const cle = 'salle|' + JSON.stringify([joueurs, V.mode, V.fam, V.cas, V.groupe, V.rythme, V.voir, V.manches, hote]);
     if (cle === ui.cle) return; ui.cle = cle; ui.tr = -1; ui.envoye = -1; ui.cv = -1; ui.chaines = null;
     const nJ = joueurs.filter((j) => j.joue).length;
-    const R = { mode: V.mode, cas: V.cas, groupe: V.groupe, rythme: V.rythme, joue: V.moi.joue };
+    const R = { mode: V.mode, fam: [...V.fam], cas: V.cas, groupe: V.groupe, rythme: V.rythme, voir: V.voir, manches: V.manches, joue: V.moi.joue };
     ecran(`<section class="calque" style="text-align:center"><p class="muted" style="margin:0 0 6px">Code de la partie</p><div class="gros-code">${esc(V.code)}</div>
       <p class="muted small" style="margin:8px 0 0">Les autres ouvrent le jeu Calque, touchent « Rejoindre » et tapent ce code.</p></section>
       <section class="calque"><h2>👥 Joueurs (${nJ})</h2>
       <div class="joueurs">${joueurs.map((j) => `<span class="joueur${j.id === V.hote ? ' hote' : ''}">${j.id === V.hote ? '🏠 ' : ''}${esc(j.nom)}${j.joue ? '' : ' <span class="muted small">(ne joue pas)</span>'}${hote && j.id !== V.hote ? `<button type="button" class="x" data-x="${j.id}" aria-label="Retirer ${esc(j.nom)}">✕</button>` : ''}</span>`).join('')}</div></section>
       ${hote ? `<section class="calque"><h2>⚙️ Réglages</h2><div id="reg">${reglagesHTML(R, { joue: V.moi.joue })}</div>
         <div class="row end" style="margin-top:16px"><button type="button" class="bt go" data-lancer${nJ < 2 ? ' disabled' : ''}>▶ Lancer la partie</button></div>
-        <p class="small muted" style="text-align:right">${nJ < 2 ? 'Il faut au moins 2 joueurs.' : nJ === 2 ? 'À 2, ça marche ; à partir de 3, c\'est plus drôle.' : ''}</p><p class="err"></p></section>`
-      : `<section class="calque"><p class="attente">L'hôte va lancer la partie…</p><p class="small muted" style="margin:8px 0 0">Mode : <b>${MODES[V.mode][0]}</b>${V.mode === 'triangles' ? ` · ${CAS[V.cas]}` : ''} · ${RYTHMES[V.rythme]}</p></section>`}`);
+        <p class="small muted" style="text-align:right">${nJ < 2 ? 'Il faut au moins 2 joueurs.' : nJ === 2 && V.mode === 'programme' ? 'À 2, ça marche ; à partir de 3, c\'est plus drôle.' : ''}</p><p class="err"></p></section>`
+      : `<section class="calque"><p class="attente">L'hôte va lancer la partie…</p><p class="small muted" style="margin:8px 0 0">Mode : <b>${MODES[V.mode][0]}</b>${V.mode === 'memoire' ? ` · figure visible ${V.voir} s` : triSeul(V) ? ` · ${CAS[V.cas]}` : ''} · ${V.fam.map((f) => FAM[f]).join(', ')}</p></section>`}`);
     $$('[data-x]').forEach((b) => b.addEventListener('click', async () => { try { await api('exclure', { ...moi(), qui: Number(b.dataset.x) }); poll(); } catch (e) { $('.err').textContent = e.message; } }));
     if (hote) {
       brancherReglages($('#reg'), R, async (r) => { try { await api('reglages', { ...moi(), ...r }); poll(); } catch (e) { $('.err').textContent = e.message; } });
@@ -217,7 +245,6 @@
      PENDANT LA PARTIE
      ========================================================= */
   const ROLE = {
-    depart: ['✏️', 'Dessine ta figure de départ', 'Avec tes instruments, 8 tracés au plus. Nomme bien tes points : les autres devront la décrire !'],
     dessin: ['✏️', 'Trace la figure décrite', 'Suis le programme à la lettre, avec tes instruments.'],
     texte: ['📝', 'Écris le programme de construction', 'Mesure la figure avec tes instruments, puis écris le programme avec les étiquettes : le suivant devra la retracer sans la voir.'],
   };
@@ -230,39 +257,80 @@
       const tours = `<div class="tours">${Array.from({ length: V.R }, (_, i) => `<i class="${i < r ? 'f' : i === r ? 'c' : ''}"></i>`).join('')}</div>`;
       let corps = '';
       if (T && !fait) {
-        const [ico, titre, aide] = ROLE[T.depart ? 'depart' : T.type];
+        const [ico, titre, aide] = ROLE[T.type];
         corps = `<section class="calque"><div class="barre"><div class="etape"><span class="ico">${ico}</span><div><h2>${titre}</h2><div class="small muted">${aide}</div></div></div><div class="chrono" id="chrono"></div></div>${tours}</section>
           <section class="calque" id="tache"></section>`;
       } else {
         corps = `<section class="calque"><div class="barre"><div class="etape"><span class="ico">${T ? '✅' : '🕰️'}</span><div><h2>${T ? 'Envoyé !' : 'La partie est en cours'}</h2><div class="small muted" id="faits"></div></div></div><div class="chrono" id="chrono"></div></div>${tours}
           <p class="attente" style="margin-top:12px">${T ? 'On attend les autres joueurs…' : 'Les joueurs travaillent.'}</p></section>`;
       }
-      if (hote) corps += `<section class="calque"><h2>🧭 Tableau de bord</h2><div id="bord"></div>
-        <div class="row end" style="margin-top:12px"><button type="button" class="bt small" data-passer>⏭ Ne plus attendre (tour suivant)</button><button type="button" class="bt small" data-finir>⏹ Arrêter et révéler</button></div></section>`;
+      if (hote) corps += bordHTML(true);
       ecran(corps);
       if (T && !fait) monterTache(T, r);
-      if (hote) {
-        $('[data-passer]').addEventListener('click', async () => { if (confirm('Passer au tour suivant ? Les maillons pas encore envoyés seront perdus.')) { try { await api('passer', { ...moi(), r: V.r }); poll(); } catch (e) { alert(e.message); } } });
-        $('[data-finir]').addEventListener('click', async () => { if (confirm('Arrêter la partie et passer à la révélation ?')) { try { await api('finir', moi()); poll(); } catch (e) { alert(e.message); } } });
-      }
+      if (hote) brancherBord();
     }
     // parties qui bougent à chaque nouvelle vue
     const f = $('#faits'); if (f) f.textContent = `${V.faits} sur ${V.total} maillons rendus`;
-    const bord = $('#bord');
-    if (bord) {
-      const enJeu = V.joueurs.filter((j) => j.joue), rendus = new Set(V.rendus || []);
-      bord.innerHTML = `<p style="margin:0 0 6px">Tour <b>${r + 1}</b> sur ${V.R} · <b>${V.faits}</b> / ${V.total} rendus</p>
-        <div class="joueurs">${enJeu.map((j) => `<span class="joueur${rendus.has(j.id) ? ' fait' : ''}">${esc(j.nom)}</span>`).join('')}</div>`;
-    }
+    remplirBord(`Tour <b>${r + 1}</b> sur ${V.R}`);
   }
+  /* tableau de bord de l'hôte */
+  function bordHTML(chaine) {
+    return `<section class="calque"><h2>🧭 Tableau de bord</h2><div id="bord"></div>
+      <div class="row end" style="margin-top:12px"><button type="button" class="bt small" data-passer>⏭ Ne plus attendre${chaine ? ' (tour suivant)' : ''}</button>${chaine ? '<button type="button" class="bt small" data-finir>⏹ Arrêter et révéler</button>' : ''}</div></section>`;
+  }
+  function brancherBord() {
+    const agir = (sel, question, a) => { const b = $(sel); if (b) b.addEventListener('click', async () => { if (confirm(question)) { try { await api(a, { ...moi(), r: V.r }); poll(); } catch (e) { alert(e.message); } } }); };
+    agir('[data-passer]', V.mode === 'memoire' ? 'Passer tout de suite aux résultats ? Les figures pas encore envoyées seront perdues.' : 'Passer au tour suivant ? Les maillons pas encore envoyés seront perdus.', 'passer');
+    agir('[data-finir]', 'Arrêter la partie et passer à la révélation ?', 'finir');
+  }
+  function remplirBord(titre) {
+    const bord = $('#bord'); if (!bord) return;
+    const enJeu = V.joueurs.filter((j) => j.joue), rendus = new Set(V.rendus || []);
+    bord.innerHTML = `<p style="margin:0 0 6px">${titre} · <b>${V.faits}</b> / ${V.total} rendus</p>
+      <div class="joueurs">${enJeu.map((j) => `<span class="joueur${rendus.has(j.id) ? ' fait' : ''}">${esc(j.nom)}</span>`).join('')}</div>`;
+  }
+
+  /* ---------- mode Mémoire : prêts ? → on regarde → on trace ---------- */
+  const moment = () => { const t = maintenant(); return t < V.deb ? 'pret' : t < V.cache ? 'voir' : 'tracer'; };
+  function jeuMemoire() {
+    const T = V.tache, hote = suisHote(), r = V.r, m = moment();
+    if (T && 'entree' in T) ui.tr = r;
+    const fait = !T || T.rendu || ui.envoye === r;
+    const cle = `mem|${r}|${m}|${T ? 'j' : 'n'}|${fait ? 'f' : 'a'}|${hote}`;
+    if (cle !== ui.cle) {
+      ui.cle = cle;
+      const F = ui.trRecu === r ? ui.entree : null;
+      const [ico, titre, aide] = m === 'pret' ? ['⏳', 'Prêts ?', 'Une figure va apparaître. Il y a trop de mesures : choisis celles à retenir.']
+        : !T ? ['🕰️', m === 'voir' ? 'Les joueurs regardent la figure' : 'Les joueurs tracent', '']
+        : m === 'voir' ? ['👀', 'Regarde bien !', 'Quelles mesures suffisent pour la retracer ?']
+        : fait ? ['✅', 'Envoyé !', 'On attend les autres joueurs…'] : ['✏️', 'Retrace la figure de mémoire', 'Avec tes instruments et les mêmes noms de points.'];
+      const points = Array.from({ length: V.R }, (_, i) => `<i class="${i < r ? 'f' : i === r ? 'c' : ''}"></i>`).join('');
+      let corps = `<section class="calque"><div class="barre"><div class="etape"><span class="ico">${ico}</span><div><h2>${titre}</h2><div class="small muted">${aide}</div></div></div><div class="chrono" id="chrono"></div></div><div class="tours">${points}</div></section>`;
+      if (T && m === 'voir') corps += `<section class="calque modele">${F ? sceneSVG([[F, 'mes']]) + infosHTML(F) : '<p class="casse-msg">La figure n\'est pas arrivée à temps. Tu pourras jouer la prochaine.</p>'}</section>`;
+      if (T && m === 'tracer' && !fait) corps += `<section class="calque" id="tache"><div class="planche"></div>
+        <div class="row between" style="margin-top:12px"><span class="compte" id="compte"></span><button type="button" class="bt go" data-envoyer>Envoyer ma figure ✓</button></div></section>`;
+      if (hote) corps += bordHTML(false);
+      ecran(corps);
+      ui.board = null; ui.prog = null;
+      if ($('#tache')) {
+        ui.board = createBoard($('.planche'), { prot: true, names: T.noms, tool: 'seg', onChange: compte });
+        compte(); $('[data-envoyer]').addEventListener('click', () => envoyer(false));
+      }
+      if (hote) brancherBord();
+    }
+    remplirBord(`Figure <b>${r + 1}</b> sur ${V.R}`);
+  }
+  const infosHTML = (F) => (F && F.txt ? `<ul class="infos">${F.txt.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
 
   /* chrono + envoi automatique à la fin du temps */
   setInterval(() => {
     const c = document.getElementById('chrono');
     if (!c || !V || V.phase !== 'jeu') return;
-    const reste = Math.max(0, Math.ceil(V.fin - maintenant()));
+    const mem = V.mode === 'memoire', m = mem ? moment() : '';
+    if (mem && ui.cle.split('|')[2] !== m) { jeuMemoire(); return; }
+    const reste = Math.max(0, Math.ceil((m === 'pret' ? V.deb : m === 'voir' ? V.cache : V.fin) - maintenant()));
     c.textContent = `${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}`;
-    c.classList.toggle('vite', reste <= 15);
+    c.classList.toggle('vite', m !== 'pret' && reste <= (m === 'voir' ? 5 : 15));
     if (reste <= 0 && V.tache && !V.tache.rendu && ui.envoye !== V.r && document.getElementById('tache')) envoyer(true);
   }, 250);
 
@@ -271,13 +339,13 @@
     const box = $('#tache'), E = ui.trRecu === r ? ui.entree : null;
     if (T.type === 'dessin') {
       const lettres = E ? lettresDe(E) : [];
-      box.innerHTML = `${T.depart ? '' : `<div class="recu"><div class="de">📩 Le programme que tu as reçu :</div>${E ? progHTML(E) : '<p class="prog vide">Le message s\'est perdu en route ! Trace une figure de ton choix.</p>'}</div>`}
+      box.innerHTML = `<div class="recu"><div class="de">📩 Le programme que tu as reçu :</div>${E ? progHTML(E) : '<p class="prog vide">Le message s\'est perdu en route ! Trace une figure de ton choix.</p>'}</div>
         <div class="planche"></div>
         <div class="row between" style="margin-top:12px"><span class="compte" id="compte"></span><button type="button" class="bt go" data-envoyer>Envoyer ma figure ✓</button></div>`;
-      ui.board = createBoard($('.planche', box), { prot: true, names: lettres, tool: 'seg', maxObjs: T.depart ? 8 : undefined, onChange: () => compte(T) });
-      compte(T);
+      ui.board = createBoard($('.planche', box), { prot: true, names: lettres, tool: 'seg', onChange: compte });
+      compte();
     } else {
-      box.innerHTML = `<div class="recu"><div class="de">📩 La figure que tu as reçue (mesure-la avec tes instruments) :</div>${E ? '' : '<p class="prog vide">La figure s\'est perdue en route ! Invente un programme de construction.</p>'}<div class="planche"></div></div>
+      box.innerHTML = `<div class="recu"><div class="de">📩 La figure que tu as reçue (mesure-la avec tes instruments) :</div>${E ? '' : '<p class="prog vide">La figure s\'est perdue en route ! Invente un programme de construction.</p>'}${infosHTML(E)}<div class="planche"></div></div>
         <h3 style="margin-top:14px">📝 Ton programme de construction</h3>
         <div id="atelier"></div>
         <div class="row end" style="margin-top:12px"><button type="button" class="bt go" data-envoyer>Envoyer mon programme ✓</button></div>`;
@@ -287,16 +355,16 @@
     }
     $('[data-envoyer]', box).addEventListener('click', () => envoyer(false));
   }
-  function compte(T) {
+  function compte() {
     const c = document.getElementById('compte'); if (!c || !ui.board) return;
     const n = ui.board.objCount();
-    c.textContent = T.depart ? `${n} / 8 tracés` : `${n} tracé${n > 1 ? 's' : ''}`;
+    c.textContent = `${n} tracé${n > 1 ? 's' : ''}`;
   }
   async function envoyer(auto) {
     if (ui.envoiEnCours || !V || !V.tache) return;
     const r = V.r, T = V.tache;
     let c;
-    if (T.type === 'dessin') {
+    if (T.type !== 'texte') {
       c = ui.board ? ui.board.exportFig() : { pts: [], objs: [] };
       if (!auto && !c.objs.length && !confirm('Ta figure est vide. L\'envoyer quand même ?')) return;
     } else {
@@ -340,18 +408,19 @@
   }
 
   function palette(E) {
-    const tri = V.mode === 'triangles', cas = V.cas;
-    const angles = !tri || cas !== '3c';
+    const tri = triSeul(V), a = (...f) => f.some((x) => V.fam.includes(x));   // a('cercles') : cette famille est dans la partie
+    const angles = !tri || V.cas !== '3c';
     const noms = [];
     ((E && E.pts) || []).forEach((p) => { if (p.n && /^[A-Z]$/.test(p.n) && !noms.includes(p.n)) noms.push(p.n); });
-    for (const x of 'ABCDEFGHIJKLMNOPRSTUVWXYZ') { if (noms.length >= (tri ? noms.length : Math.max(noms.length + 3, 6))) break; if (!noms.includes(x)) noms.push(x); }
-    const G = tri
-      ? [['Verbes', 'v', ['Trace', 'Construis', 'Place']],
-        ['Objets', 'o', ['le triangle', 'le segment', 'le point', ...(angles ? ["l'angle"] : [])]],
-        ['Liens', 'r', ['tel que', 'de longueur', 'et', '=', 'sur', 'à']]]
-      : [['Verbes', 'v', ['Trace', 'Place', 'Construis', 'Nomme']],
-        ['Objets', 'o', ['le segment', 'la droite', 'la demi-droite', 'le cercle', 'le point', 'le triangle', "l'angle"]],
-        ['Liens', 'r', ['de longueur', 'passant par', 'perpendiculaire à', 'parallèle à', 'de centre', 'de rayon', 'milieu de', 'sur', "l'intersection de", 'tel que', 'et', '=', 'à']]];
+    const voulu = Math.max(3, noms.length + (tri && noms.length ? 0 : 2));
+    for (const x of 'ABCDEFGHIJKLMNOPRSTUVWXYZ') { if (noms.length >= voulu) break; if (!noms.includes(x)) noms.push(x); }
+    const droites = a('droites', 'comp'), cercles = a('cercles', 'comp'), quadri = a('quadri', 'comp');
+    const G = [['Verbes', 'v', ['Trace', 'Construis', 'Place']],
+      ['Objets', 'o', ['le triangle', 'le segment', 'le point', ...(angles ? ["l'angle"] : []), ...(tri ? [] : ['la droite', 'la demi-droite']), ...(cercles ? ['le cercle'] : []),
+        ...(quadri ? ['le rectangle', 'le carré', 'le losange', 'la diagonale'] : []), ...(a('para') ? ['le parallélogramme', ...(quadri ? [] : ['la diagonale'])] : [])]],
+      ...(a('tripart') ? [['Sorte', 'o', ['isocèle en', 'équilatéral', 'rectangle en']]] : []),
+      ['Liens', 'r', ['tel que', 'de longueur', ...(quadri || a('tripart') ? ['de côté'] : []), ...(droites ? ['perpendiculaire à', 'parallèle à'] : []), ...(droites || cercles ? ['passant par'] : []),
+        ...(cercles ? ['de centre', 'de rayon', 'de diamètre'] : []), ...(cercles || a('para') ? ['milieu de'] : []), ...(tri ? [] : ["l'intersection de", 'coupe', 'en']), 'et', '=', 'sur', 'à']]];
     return `<div class="palette">${G.map(([n, c, t]) => `<div class="pal"><span class="nom">${n}</span>${t.map((x) => `<button type="button" class="tile ${c}" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}
       <div class="pal"><span class="nom">Points</span>${noms.map((x) => `<button type="button" class="tile l" data-t="${x}">${x}</button>`).join('')}
         ${['[', ']', '(', ')'].map((x) => `<button type="button" class="tile p" data-t="${x}">${x}</button>`).join('')}</div>
@@ -427,16 +496,39 @@
         }
       }
     });
+    if (!cls || cls === 'mes') s += codSVG(fig.cod, P);
+    if (cls === 'mes') s += mesSVG(fig, P);
     const vis = (fig.pts || []).filter((p) => !p.t);
     const c = vis.length ? { x: vis.reduce((a, p) => a + p.x, 0) / vis.length, y: vis.reduce((a, p) => a + p.y, 0) / vis.length } : { x: 8, y: 5 };
     vis.forEach((p) => {
       const k = 0.11; s += `<path d="M${f3(p.x - k)} ${f3(p.y - k)} L${f3(p.x + k)} ${f3(p.y + k)} M${f3(p.x - k)} ${f3(p.y + k)} L${f3(p.x + k)} ${f3(p.y - k)}" class="pt"/>`;
       if (!p.n) return;
       let d = sub(p, c); if (Math.hypot(d.x, d.y) < 0.3) d = { x: 0.3, y: -1 };
-      const l = add(p, mul(norm(add(mul(norm(d), 0.6), { x: 0.7, y: -0.7 })), 0.45));
+      const l = add(p, mul(norm(d), 0.5));
       s += `<text x="${f3(l.x)}" y="${f3(l.y)}" class="lb">${esc(p.n)}</text>`;
     });
     return `<g class="fig ${cls}">${s}</g>`;
+  }
+  /** les mesures affichées sur le modèle (mode Mémoire), calculées d'après les points */
+  function mesSVG(fig, P) {
+    const L = (fig.pts || []), c = mul(L.reduce(add, { x: 0, y: 0 }), 1 / (L.length || 1));
+    return (fig.mes || []).map((m) => {
+      if (m[0] === 'l') {
+        const A = P[m[1]], B = P[m[2]], mi = mul(add(A, B), 0.5), u = norm(sub(B, A)); let w = { x: -u.y, y: u.x };
+        const cote = w.x * (mi.x - c.x) + w.y * (mi.y - c.y);
+        if (cote < -0.05) w = mul(w, -1);
+        else if (cote < 0.05) { // trait qui passe par le centre de la figure : on écrit du côté où il n'y a pas d'angle marqué
+          const bouts = [m[1], m[2]], g = fig.mes.find((x) => x[0] === 'a' && bouts.includes(x[1]) && (bouts.includes(x[2]) || bouts.includes(x[3])));
+          if (g) { const autre = P[bouts.includes(g[2]) ? g[3] : g[2]], e = sub(autre, P[g[1]]); if (w.x * e.x + w.y * e.y > 0) w = mul(w, -1); }
+        }
+        let an = (Math.atan2(u.y, u.x) * 180) / Math.PI; if (an > 90) an -= 180; if (an <= -90) an += 180;
+        const q = add(mi, mul(w, 0.46));
+        return `<text x="${f3(q.x)}" y="${f3(q.y)}" transform="rotate(${an.toFixed(1)} ${f3(q.x)} ${f3(q.y)})" class="ms">${fr(dist(A, B))} cm</text>`;
+      }
+      const S0 = P[m[1]], A = P[m[2]], B = P[m[3]], a = norm(sub(A, S0)), b = norm(sub(B, S0)), an = angleEn(S0, A, B), bi = norm(add(a, b));
+      const r = 0.8, p0 = add(S0, mul(a, r)), p1 = add(S0, mul(b, r)), q = add(S0, mul(bi, Math.min(2.3, Math.max(1.3, 0.5 / Math.sin((an * Math.PI) / 360)))));
+      return `<path d="M${f3(p0.x)} ${f3(p0.y)} A ${r} ${r} 0 0 ${a.x * b.y - a.y * b.x > 0 ? 1 : 0} ${f3(p1.x)} ${f3(p1.y)}" class="arc"/><text x="${f3(q.x)}" y="${f3(q.y)}" class="ms an">${Math.round(an)}°</text>`;
+    }).join('');
   }
   function sceneSVG(figs) {   // figs : [[fig, cls], …]
     const B = cadre(figs.map((x) => x[0]));
@@ -459,7 +551,7 @@
       a.forEach((p, i) => { const u = sub(b[i], cb), v = sub(p, ca); sxx += u.x * v.x + u.y * v.y; sxy += u.x * v.y - u.y * v.x; });
       const th = Math.atan2(sxy, sxx), co = Math.cos(th), si = Math.sin(th);
       const lin = (d) => { const q = miroir ? { x: -d.x, y: d.y } : d; return { x: q.x * co - q.y * si, y: q.x * si + q.y * co }; };
-      const T = (p) => add(lin(sub(miroir ? { x: -p.x, y: p.y } : p, miroir ? { x: -cb.x, y: cb.y } : cb)), ca);
+      const T = (p) => add(lin(sub(p, miroir ? { x: -cb.x, y: cb.y } : cb)), ca);
       const ecart = Math.sqrt(a.reduce((s, p, i) => s + dist(T(b0[i]), p) ** 2, 0) / a.length);
       if (!best || ecart < best.ecart - 1e-9) best = { noms, ecart, T, lin, miroir };
     }
@@ -480,7 +572,43 @@
     return { pts, objs };
   }
   const angleEn = (S, A, B) => { const u = sub(A, S), v = sub(B, S); return (Math.acos(Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / ((Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y)) || 1)))) * 180) / Math.PI; };
-  function verdict(e) {
+  /** compare F1 à la figure de départ F0 : écart des points, et tracés de F0 qu'on ne retrouve pas dans F1 */
+  function bilan(F0, F1) {
+    const vide = { K: null, ecart: null, manque: [], note: null, pts: 0 };
+    if (!F0 || !F1) return vide;
+    const K = caler(F0, F1); if (K.ecart === null) return { ...vide, K };
+    const F = deplacer(F1, K), P0 = ptsMap(F0), P1 = ptsMap(F), N1 = nommes(F1), tol = Math.min(1.5, Math.max(0.6, K.ecart * 1.5 + 0.3));
+    const droit = (o, P) => {
+      if (o.k === 'circle') return null;
+      if (o.k === 'par' || o.k === 'perp') return P[o.p] ? { P: P[o.p], d: norm(o.d), t0: -Infinity, t1: Infinity } : null;
+      const A = P[o.a], B = P[o.b]; if (!A || !B) return null;
+      return { P: A, d: norm(sub(B, A)), t0: o.k === 'line' ? -Infinity : 0, t1: o.k === 'seg' ? dist(A, B) : Infinity };
+    };
+    const L1 = F.objs.map((o) => droit(o, P1)).filter(Boolean);
+    const loin = (q, L, inf) => { let t = (q.x - L.P.x) * L.d.x + (q.y - L.P.y) * L.d.y; if (!inf) t = Math.max(L.t0, Math.min(L.t1, t)); return dist(q, add(L.P, mul(L.d, t))); };
+    const total = Object.keys(nommes(F0)).length + F0.objs.length;
+    const manque = Object.keys(nommes(F0)).filter((n) => !N1[n]).map((n) => `le point ${n}`);
+    F0.objs.forEach((o) => {
+      const nom = (id) => (P0[id] ? P0[id].n : '?');
+      if (o.k === 'circle') {
+        const C = P0[o.c];
+        if (!F.objs.some((x) => x.k === 'circle' && Math.abs(x.sw) >= 5 && P1[x.c] && dist(P1[x.c], C) < tol && Math.abs(x.r - o.r) < tol)) manque.push(`le cercle de centre ${nom(o.c)}`);
+        return;
+      }
+      const L = droit(o, P0);
+      if (o.k === 'seg') {
+        const l = L.t1; let ok = true;
+        for (let i = 0; i <= 6 && ok; i++) { const q = add(L.P, mul(L.d, l * (0.05 + 0.15 * i))); ok = L1.some((x) => loin(q, x) < tol); }
+        if (!ok) manque.push(`[${nom(o.a)}${nom(o.b)}]`);
+      } else if (!L1.some((x) => Math.abs(x.d.x * L.d.y - x.d.y * L.d.x) < Math.sin((8 * Math.PI) / 180) && loin(L.P, x, true) < tol)) {
+        manque.push(o.k === 'line' ? `la droite (${nom(o.a)}${nom(o.b)})` : `la ${o.k === 'par' ? 'parallèle' : 'perpendiculaire'} passant par ${nom(o.p)}`);
+      }
+    });
+    return { K, ecart: K.ecart, manque, note: K.ecart + 0.7 * manque.length, pts: Math.round(Math.max(0, 100 - 60 * Math.max(0, K.ecart - 0.1)) * (1 - manque.length / total) ** 1.5) };
+  }
+  const manqueHTML = (b) => (b.manque.length ? `<p class="casse-msg">Pas retrouvé : <b>${b.manque.map(esc).join(', ')}</b>.</p>` : '');
+  function verdict(e, manque = 0) {
+    if (e !== null && e <= 0.7 && manque) return ['🧩', 'Il manque un morceau', `Les points sont bien placés (écart moyen : ${fr(e, 2)} cm), mais il manque des tracés.`];
     if (e === null) return ['🤷', 'Impossible de superposer', 'Les noms des points se sont perdus en route : impossible de savoir quel point va avec quel point.'];
     if (e <= 0.25) return ['✨', 'Calque parfait !', `Écart moyen : ${fr(e, 2)} cm. La figure est arrivée intacte.`];
     if (e <= 0.7) return ['👍', 'Presque !', `Écart moyen : ${fr(e)} cm. Une petite imprécision s'est glissée.`];
@@ -501,8 +629,8 @@
     const ecarts = {}; let prev = 0, casse = null, saut = 0.5;
     etapes(ch).forEach((e, i) => {
       if (i === 0 || e.type !== 'dessin' || !e.c) return;
-      const K = caler(F0, e.c); ecarts[i] = K.ecart;
-      if (K.ecart !== null) { if (K.ecart - prev > saut) { saut = K.ecart - prev; casse = i; } prev = K.ecart; }
+      const K = bilan(F0, e.c); ecarts[i] = K.ecart;
+      if (K.note !== null) { if (K.note - prev > saut) { saut = K.note - prev; casse = i; } prev = K.note; }
     });
     return { ecarts, casse };
   }
@@ -513,7 +641,7 @@
     const cle = `rev|${ui.cv}|${rv.ch}|${rv.et}|${hote}`;
     if (cle === ui.cle) return; ui.cle = cle;
     const ch = C[rv.ch], E = etapes(ch), A = analyse(ch);
-    const nomEt = (i) => (i === 0 && V.mode === 'triangles' ? 'Départ' : `${i + 1}. ${E[i] ? (E[i].type === 'dessin' ? '✏️' : '📝') : ''} ${E[i] && E[i].pid ? esc(nomDe(E[i].pid)) : ''}`);
+    const nomEt = (i) => (i === 0 ? 'Départ' : `${i + 1}. ${E[i] ? (E[i].type === 'dessin' ? '✏️' : '📝') : ''} ${E[i] && E[i].pid ? esc(nomDe(E[i].pid)) : ''}`);
     const fil = `<div class="fil">${Array.from({ length: R }, (_, i) => `<button type="button" data-et="${i}" class="${i === rv.et ? 'on' : ''}${A.casse !== null && (i === A.casse || i === A.casse - 1) ? ' casse' : ''}"${hote ? '' : ' disabled'}>${nomEt(i)}</button>`).join('')}
       <button type="button" data-et="${R}" class="${rv.et === R ? 'on' : ''}"${hote ? '' : ' disabled'}>🔍 Superposition</button></div>`;
     const nav = C.length > 1 ? `<div class="chaine-nav">${C.map((c, i) => `<button type="button" data-ch="${i}" class="${i === rv.ch ? 'on' : ''}"${hote ? '' : ' disabled'}>Chaîne de ${esc(nomDe(depart(c)))}</button>`).join('')}</div>` : '';
@@ -521,19 +649,19 @@
     if (rv.et >= R) scene = superposition(ch, A);
     else {
       const e = E[rv.et] || { type: rv.et % 2 ? 'texte' : 'dessin', c: null };
-      const auteur = rv.et === 0 && V.mode === 'triangles' ? '<p class="muted">Le triangle tiré au sort au départ.</p>' : `<p>${e.type === 'dessin' ? 'Tracé' : 'Écrit'} par <span class="auteur">${esc(nomDe(e.pid))}</span>${rv.et > 0 ? ` d'après ${e.type === 'dessin' ? 'le programme' : 'la figure'} de l'étape ${rv.et}` : ''}</p>`;
+      const auteur = rv.et === 0 ? '<p class="muted">La figure tirée au sort au départ.</p>' : `<p>${e.type === 'dessin' ? 'Tracé' : 'Écrit'} par <span class="auteur">${esc(nomDe(e.pid))}</span>${rv.et > 0 ? ` d'après ${e.type === 'dessin' ? 'le programme' : 'la figure'} de l'étape ${rv.et}` : ''}</p>`;
       const avant = rv.et > 0 && E[rv.et - 1] && E[rv.et - 1].type === 'texte'
         ? `<div class="recu"><div class="de">📩 Programme reçu (étape ${rv.et}) :</div>${E[rv.et - 1].c ? progHTML(E[rv.et - 1].c) : '<p class="prog vide">(perdu)</p>'}</div>` : '';
       if (!e.c) scene = `${auteur}${avant ? `<div class="duo">${avant}<div></div></div>` : ''}<p class="casse-msg">Ce maillon s'est perdu (pas envoyé à temps).</p>`;
       else if (e.type === 'dessin') {
         // le programme suivi, en grand, à gauche de la figure tracée d'après lui
         const ec = A.ecarts[rv.et];
-        const fig = `<div>${sceneSVG([[e.c, '']])}${ec !== undefined && ec !== null ? `<p class="small muted">Écart avec la figure de départ : ${fr(ec)} cm.</p>` : ''}</div>`;
+        const fig = `<div>${sceneSVG([[e.c, '']])}${infosHTML(e.c)}${ec !== undefined && ec !== null ? `<p class="small muted">Écart avec la figure de départ : ${fr(ec)} cm.</p>` : ''}</div>`;
         scene = `${auteur}${avant ? `<div class="duo">${avant}${fig}</div>` : fig}`;
         if (A.casse === rv.et) scene += `<p class="casse-msg">C'est ici que la figure a le plus changé. Relis le programme reçu : qu'est-ce qui manquait, ou qu'est-ce qui a été mal lu ?</p>`;
       } else {
         // le programme écrit, en grand, à gauche de la figure qu'il décrit
-        const figAvant = E[rv.et - 1] && E[rv.et - 1].c ? `<div class="recu"><div class="de">📩 Figure reçue (étape ${rv.et}) :</div>${sceneSVG([[E[rv.et - 1].c, '']])}</div>` : '<div></div>';
+        const figAvant = E[rv.et - 1] && E[rv.et - 1].c ? `<div class="recu"><div class="de">📩 Figure reçue (étape ${rv.et}) :</div>${sceneSVG([[E[rv.et - 1].c, '']])}${infosHTML(E[rv.et - 1].c)}</div>` : '<div></div>';
         scene = `${auteur}<div class="duo"><div class="recu" style="border-left-color:#1d5fa8"><div class="de">📝 Son programme :</div>${progHTML(e.c)}</div>${figAvant}</div>`;
       }
     }
@@ -549,11 +677,11 @@
   function superposition(ch, A) {
     const F0 = premiereFig(ch), D = derniereFig(ch);
     if (!F0 || !D) return '<p class="casse-msg">Il manque la première ou la dernière figure : pas de superposition possible pour cette chaîne.</p>';
-    const K = caler(F0, D.fig), [emo, t, d] = verdict(K.ecart);
+    const B = bilan(F0, D.fig), K = B.K, [emo, t, d] = verdict(K.ecart, B.manque.length);
     const F1 = K.ecart === null ? D.fig : deplacer(D.fig, K);
     let tab = '';
     const N0 = nommes(F0), N1 = nommes(D.fig), noms = Object.keys(N0).filter((n) => /^[A-Z]$/.test(n));
-    if (V.mode === 'triangles' && noms.length === 3 && noms.every((n) => N1[n])) {
+    if (noms.length === 3 && F0.objs.length === 3 && F0.objs.every((o) => o.k === 'seg') && noms.every((n) => N1[n])) {
       const [a, b, c] = noms, L = (F, x, y) => dist(F[x], F[y]);
       const ligne = (lbl, v0, v1, u, tol) => `<tr><td>${lbl}</td><td>${fr(v0)}${u === '°' ? '' : ' '}${u}</td><td class="${Math.abs(v1 - v0) > tol ? 'ko' : ''}">${fr(v1)}${u === '°' ? '' : ' '}${u}</td></tr>`;
       tab = `<table class="cotes"><tr><th></th><th>Départ</th><th>Arrivée</th></tr>
@@ -563,13 +691,49 @@
     const casse = A.casse !== null ? `<p class="casse-msg">La figure a le plus changé à l'étape ${A.casse + 1} (tracé de <b>${esc(nomDe(etapes(ch)[A.casse].pid))}</b>, d'après le programme de <b>${esc(nomDe((etapes(ch)[A.casse - 1] || {}).pid))}</b>). Qu'est-ce qui manquait dans le programme ?</p>` : '';
     return `<div class="verdict">${emo} ${t}<small>${d}</small></div>
       <div class="legende"><span class="b">━ Premier calque</span><span class="o">╍ Dernier calque (étape ${D.i + 1})${K.miroir ? ', retourné' : ''}</span></div>
-      ${sceneSVG([[F0, 'bleu'], [F1, 'orange']])}${tab}${casse}`;
+      ${sceneSVG([[F0, 'bleu'], [F1, 'orange']])}${manqueHTML(B)}${tab}${casse}`;
+  }
+
+  /* ---------- résultats d'une manche (mode Mémoire) : chacun regarde le calque qu'il veut ---------- */
+  const VMEM = { '✨': 'Quelle mémoire !', '👍': 'Très proche du modèle.', '😬': 'Une mesure a dû t\'échapper.', '😱': 'La figure a beaucoup changé.', '🧩': 'Il manque des tracés.', '🤷': 'Les points n\'ont pas les mêmes noms que sur le modèle, ou rien n\'a été envoyé.' };
+  function reveleMemoire() {
+    if (!ui.mem) return;
+    const M = ui.mem, hote = suisHote(), derniere = V.r + 1 >= V.R;
+    if (!ui.bil) {
+      ui.bil = M.rendus.map((x) => ({ ...x, nom: nomDe(x.pid), b: bilan(M.fig, x.c) }));
+      ui.bil.forEach((x) => { x.total = ((V.pts || {})[x.pid] || 0) + x.b.pts; });
+      ui.sel = ui.bil.some((x) => x.pid === S.pid) ? S.pid : 'modele';
+    }
+    const cle = `mrev|${ui.cv}|${ui.sel}|${hote}`; if (cle === ui.cle) return; ui.cle = cle;
+    const rang = (x) => ui.bil.filter((y) => y.total > x.total).length;
+    const podium = ui.bil.filter((x) => rang(x) < 3 && x.total > 0).sort((x, y) => y.total - x.total).slice(0, 5);
+    const chip = (k, t) => `<button type="button" data-sel="${k}" class="${String(ui.sel) === String(k) ? 'on' : ''}">${t}</button>`;
+    let scene = '';
+    if (ui.sel === 'modele') {
+      scene = `<div class="duo"><div class="recu"><div class="de">🧠 Ce qu'il suffisait de retenir</div><p class="cle">${esc(M.fig.cle || '')}</p></div><div>${sceneSVG([[M.fig, 'mes']])}${infosHTML(M.fig)}</div></div>`;
+    } else {
+      const x = ui.bil.find((y) => y.pid === ui.sel), b = x.b, [emo, t] = verdict(b.ecart, b.manque.length);
+      const calque = b.K && b.ecart !== null ? [[M.fig, 'bleu'], [deplacer(x.c, b.K), 'orange']] : x.c ? [[x.c, 'orange']] : [[M.fig, 'bleu']];
+      scene = `<div class="duo"><div><div class="verdict">${emo} ${t}<small>${VMEM[emo]}${b.ecart !== null ? ` Écart moyen : ${fr(b.ecart, 2)} cm.` : ''}</small></div>
+        <p class="score">${b.pts}<small> / 100</small></p>${manqueHTML(b)}<div class="recu"><div class="de">🧠 Ce qu'il suffisait de retenir</div><p class="cle petite">${esc(M.fig.cle || '')}</p></div></div>
+        <div><div class="legende"><span class="b">━ Le modèle</span><span class="o">╍ Calque de ${esc(x.nom)}${b.K && b.K.miroir ? ', retourné' : ''}</span></div>${sceneSVG(calque)}</div></div>`;
+    }
+    ecran(`<section class="calque"><div class="rev-tete"><h2>🔍 Figure ${V.r + 1} sur ${V.R}${derniere ? ' : classement final' : ''}</h2><span class="small muted">Touche un prénom pour voir son calque.</span></div>
+        ${podium.length ? `<div class="podium">${podium.map((x) => `<span>${['🥇', '🥈', '🥉'][rang(x)]} <b>${esc(x.nom)}</b> ${x.total} pts</span>`).join('')}</div>` : ''}
+        <div class="chaine-nav">${chip('modele', '📐 Le modèle')}${[...ui.bil].sort((x, y) => x.nom.localeCompare(y.nom)).map((x) => chip(x.pid, esc(x.nom))).join('')}</div></section>
+      <section class="calque">${scene}</section>
+      ${hote ? `<div class="row end"><button type="button" class="bt${derniere ? ' go' : ''}" data-rejouer>🔁 Nouvelle partie</button>${derniere ? '' : '<button type="button" class="bt go" data-suivante>▶ Figure suivante</button>'}</div>` : `<p class="attente">${derniere ? 'L\'hôte peut relancer une partie.' : 'L\'hôte va lancer la figure suivante…'}</p>`}`);
+    $$('[data-sel]').forEach((b) => b.addEventListener('click', () => { ui.sel = b.dataset.sel === 'modele' ? 'modele' : Number(b.dataset.sel); reveleMemoire(); }));
+    if (!hote) return;
+    const agir = (sel, f) => { const b = $(sel); if (b) b.addEventListener('click', async () => { b.disabled = true; try { await f(); poll(); } catch (e) { b.disabled = false; alert(e.message); } }); };
+    agir('[data-suivante]', () => api('suivante', { ...moi(), r: V.r, pts: Object.fromEntries(ui.bil.map((x) => [x.pid, x.b.pts])) }));
+    agir('[data-rejouer]', () => api('rejouer', moi()));
   }
   async function montrer(ch, et) {
     try { await api('montrer', { ...moi(), ch, et }); poll(); } catch (e) { alert(e.message); }
   }
   document.addEventListener('keydown', (e) => {
-    if (!V || V.phase !== 'revele' || !suisHote() || e.target.closest('input')) return;
+    if (!V || V.phase !== 'revele' || V.mode === 'memoire' || !suisHote() || e.target.closest('input')) return;
     if (e.key === 'ArrowRight') montrer(V.rv.ch, Math.min(V.R, V.rv.et + 1));
     else if (e.key === 'ArrowLeft') montrer(V.rv.ch, Math.max(0, V.rv.et - 1));
   });

@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-15.3 : Calque, plus de figures et mode Mémoire
+
+À DÉPOSER : planche.js, planche.css, jeu-calque/ (jeu.js, jeu.css, index.html), index.html.
+Envoyer d'abord le serveur : calque-serveur/envoyer.ps1 (nouveaux : private/figures.php, private/memoire.php).
+
+- Mode Libre retiré. Mode Programme : l'hôte coche les familles de figures (triangles, triangles particuliers, parallèles
+  et perpendiculaires, cercles, rectangle / carré / losange, parallélogrammes, figures composées).
+- Mode Mémoire : la même figure pour tous pendant 15, 30 ou 45 s, puis on la retrace sans modèle ; points et podium.
+- Superposition : un calque retourné est maintenant bien calé ; les tracés oubliés sont signalés.
+
 MISE À JOUR 2026-12-15.2 : indices qui ouvrent la bonne partie du cours ; IA et vidéos coupées en séance
 
 À DÉPOSER : index.html, script.js, fiche-cible.js (nouveau), suivi.js, et les pages qui chargent suivi.js (?v= monté).

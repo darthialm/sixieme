@@ -133,3 +133,4 @@
 .geo-2d { display: none; margin: 6px 0 0; font-size: .85rem; color: var(--muted); text-align: center; }
 @media (pointer: coarse) { .geo-2d { display: block; } }
 @media print { .geo-2d { display: none !important; } }
+.g-cod { stroke: #c2410c; stroke-width: 1.8; fill: none; stroke-linecap: round; }

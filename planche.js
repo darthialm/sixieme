@@ -195,6 +195,25 @@ function svgPt(svg, e) {
 }
 
 const TAU = 2 * Math.PI;
+/** codages d'une figure (jeu Calque) : ['dr', s, a, b] angle droit en s ; ['eg', a, b, n] segment marqué de n traits ; P : points par numéro */
+function codSVG(cod, P) {
+  const u = (a, b) => { const x = b.x - a.x, y = b.y - a.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
+  const f = (x, y) => `${x.toFixed(3)} ${y.toFixed(3)}`;
+  return (cod || []).map((c) => {
+    if (c[0] === 'dr') {
+      const S = P[c[1]], A = P[c[2]], B = P[c[3]]; if (!S || !A || !B) return '';
+      const a = u(S, A), b = u(S, B), k = 0.36;
+      return `<path d="M${f(S.x + a.x * k, S.y + a.y * k)} L${f(S.x + (a.x + b.x) * k, S.y + (a.y + b.y) * k)} L${f(S.x + b.x * k, S.y + b.y * k)}" class="g-cod"/>`;
+    }
+    const A = P[c[1]], B = P[c[2]]; if (!A || !B) return '';
+    const a = u(A, B), m = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; let s = '';
+    for (let i = 0; i < c[3]; i++) {
+      const t = (i - (c[3] - 1) / 2) * 0.15, x = m.x + a.x * t, y = m.y + a.y * t, dx = -a.y * 0.17 + a.x * 0.05, dy = a.x * 0.17 + a.y * 0.05;
+      s += `<path d="M${f(x - dx, y - dy)} L${f(x + dx, y + dy)}" class="g-cod"/>`;
+    }
+    return s;
+  }).join('');
+}
 /** instruments de la carte des constructions, à choisir avant de construire (opts.choose) */
 const PICK = [['seg', '📏', 'Règle'], ['circle', '◯', 'Compas'], ['perp', '⊥', 'Équerre'], ['prot', '◠', 'Rapporteur']];
 function createBoard(host, opts = {}) {
@@ -625,7 +644,7 @@ function createBoard(host, opts = {}) {
       const E = arcPt(C, o.r, a), lp = G.add(G.mid(C, E), G.mul(G.norm(G.perp(G.sub(E, C))), -0.4));
       lab = L2(C, E, 'pv-dash') + `<text x="${lp.x}" y="${lp.y}" class="pv-txt cp-txt">${cm(o.r)}</text>`;
     }
-    gObjs.innerHTML = st.objs.map((o) => objSVG(o)).join('') + lab;
+    gObjs.innerHTML = st.objs.map((o) => objSVG(o)).join('') + (figIds ? codSVG(opts.fig.cod, Object.fromEntries(Object.entries(figIds).map(([k, v]) => [k, pt(v)]))) : '') + lab;
     const all = st.points.filter((p) => !p.hidden);
     const named = all.filter((p) => !p.tick);
     const c = named.length ? centroid(...named) : { x: 8, y: 5 };
@@ -691,7 +710,7 @@ function createBoard(host, opts = {}) {
     const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY;
     const r = q.matrixTransform(m.inverse()); return { x: r.x, y: r.y };
   }
-  let down = null;
+  let down = null, figIds = null;
   /* Au doigt : un appui ne trace qu'au premier vrai mouvement (ou après un court instant), pour qu'un deuxième doigt
      posé aussitôt serve à FAIRE DÉFILER la page (deux doigts = défiler, jamais tracer). */
   const touches = new Map(); let scroll2 = null;
@@ -854,6 +873,7 @@ function createBoard(host, opts = {}) {
       if (g.t) q.tick = true;
       map[g.id] = q.id;
     });
+    figIds = map;
     const R = (id) => map[id];
     (opts.fig.objs || []).forEach((o) => {
       const b = { id: st.uid++, kind: o.k, locked: true };
