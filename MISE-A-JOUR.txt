@@ -1,3 +1,7 @@
+MISE À JOUR 2026-12-15.6 : L'Atlas perdu retiré de la salle de jeux (jeu en travaux)
+
+À DÉPOSER : index.html. Le dossier jeu-atlas/ reste en place, sans lien depuis le site.
+
 MISE À JOUR 2026-12-15.5 : L'Atlas perdu entre dans la salle de jeux, recalé sur le programme 2025
 
 À DÉPOSER : jeu-atlas/ (index.html, js/notions.js, js/regions/), jeux-img/atlas.jpg, index.html.
