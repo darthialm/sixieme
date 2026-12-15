@@ -818,6 +818,10 @@
         },
       },
       {
+        text: '<b>Arrondir au dixième</b>, c\'est choisir le dixième <b>le plus proche</b>. 4,37 est entre 4,3 et 4,4 : il est plus près de <b>4,4</b>.',
+        svg: `<svg viewBox="0 0 400 220"><line x1="50" y1="120" x2="350" y2="120" stroke="#8a6a3e" stroke-width="5"/><line x1="50" y1="98" x2="50" y2="142" stroke="#8a6a3e" stroke-width="5"/><line x1="80" y1="111" x2="80" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="110" y1="111" x2="110" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="140" y1="111" x2="140" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="170" y1="111" x2="170" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="200" y1="104" x2="200" y2="136" stroke="#e8590c" stroke-width="3"/><line x1="230" y1="111" x2="230" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="260" y1="111" x2="260" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="290" y1="111" x2="290" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="320" y1="111" x2="320" y2="129" stroke="#8a6a3e" stroke-width="3"/><line x1="350" y1="98" x2="350" y2="142" stroke="#8a6a3e" stroke-width="5"/><circle cx="260" cy="104" r="11" fill="#f59f00"><animate attributeName="cx" values="260;260;350;350" dur="3s" repeatCount="indefinite"/></circle><text x="260" y="78" font-size="22" font-weight="800" fill="#f08c00" text-anchor="middle">4,37</text><text x="50" y="170" font-size="24" font-weight="800" fill="#2b1d0e" text-anchor="middle">4,3</text><text x="350" y="170" font-size="24" font-weight="800" fill="#2b1d0e" text-anchor="middle">4,4</text><text x="200" y="158" font-size="15" font-weight="800" fill="#e8590c" text-anchor="middle">milieu</text></svg>`,
+      },
+      {
         text: 'À toi ! Le wagon doit s\'arrêter à <b>3,47</b>. Touche 🔍 puis l\'intervalle où il se trouve, zoome deux fois, puis touche 🚩 et la graduation 3,47.',
         act: (el, done) => {
           let ok = false;
@@ -846,7 +850,7 @@
       minerais: {
         title: 'Le rangement des minerais',
         consigne: '',
-        build: (ctx) => buildRange(ctx, ctx.el, { kinds: ['d', 'c'], onSolved: () => ctx.win('Bien rangé, bien intercalé ! Pour comparer des décimaux, on les écrit avec le même nombre de décimales. Et il y a toujours un nombre entre deux autres.') }),
+        build: (ctx) => buildRange(ctx, ctx.el, { kinds: ['d', 'c'], onSolved: () => Atlas.N.arrondi(ctx, ctx.el, { rounds: ['dixieme', 'centieme'], lead: '<b>Les étiquettes</b> ', onSolved: () => ctx.win('Rangé, intercalé, arrondi ! Arrondir, c\'est choisir la graduation <b>la plus proche</b>. Pour comparer, on écrit le même nombre de décimales.') }) }),
       },
     },
     gardien: {

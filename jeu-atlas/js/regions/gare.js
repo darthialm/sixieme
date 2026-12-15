@@ -2,14 +2,14 @@
    Région 1 — LA GARE DU BROUILLARD · chapitre 1 « Parallèles et perpendiculaires (rappels) »
    Attendus : perpendiculaires / parallèles ; deux perpendiculaires à une même droite sont parallèles ;
    une perpendiculaire à l'une de deux parallèles est perpendiculaire à l'autre ; tracer à l'équerre ;
-   plus court chemin d'un point à une droite.
+   segment, demi-droite, droite : notations [AB], [AB), (AB).
    Énigmes :
      signaux    les rails sont dans le brouillard ; seul le carnet du chef donne les relations (⊥, ⫽).
                 Il faut répartir les trains en 2 départs : deux trains d'un même départ ne doivent jamais
                 se croiser → il faut DÉDUIRE quels rails sont parallèles.
      equerre    tracer à l'équerre (qu'on fait glisser le long d'une droite) le rail perpendiculaire,
                 puis le rail parallèle, passant par une station. Le wagon roule sur ce qu'on a tracé.
-     passerelle on choisit où arrive la passerelle sur la voie ; on n'a que les planches de la plus courte.
+     passerelle écrire [AB], [AB) ou (AB) pour allumer les lampes du quai (Atlas.N.lampes).
    Gardien : l'Aiguillage géant (signaux à 7 rails + rail parallèle à l'équerre).
    ========================================================= */
 (function () {
@@ -407,93 +407,6 @@
     next();
   }
 
-  /* ================================================================
-     ÉNIGME « passerelle » : le plus court chemin d'un point à une droite
-     ================================================================ */
-  function buildPasserelle(ctx, host, { rounds = 3, onSolved }) {
-    const r = ctx.rng;
-    let k = 0;
-    const one = () => {
-      if (k >= rounds) return onSolved();
-      host.innerHTML = '';
-      const L = { p: { x: VW / 2 + r.int(-60, 60), y: VH / 2 + r.int(40, 90) }, u: unit(k === 0 ? r.int(-4, 4) : r.pick([r.int(15, 35), r.int(145, 165)])) };
-      const n = perpOf(L.u);
-      const Q = add(add(L.p, L.u, r.int(-150, 150)), n, -r.int(150, 210));
-      if (Q.y < 30 || Q.x < 40 || Q.x > VW - 40) return one();
-      const H = geo.project(Q, L.p, add(L.p, L.u, 1));
-      const best = Math.hypot(Q.x - H.x, Q.y - H.y);
-      ctx.consigne.innerHTML = `Passerelle ${k + 1} / ${rounds} : relie le quai <b>Q</b> à la voie. Tu n'as que les planches de la passerelle <b>la plus courte possible</b>. Fais glisser le point <b>M</b> sur la voie, puis construis.`;
-      const svg = S.root(host, VW, VH);
-      S.el('rect', { x: 0, y: 0, width: VW, height: VH, fill: '#b6dc8f' }, svg);
-      // l'eau entre le quai et la voie
-      const w1 = add(L.p, n, -18), w2 = add(L.p, n, -90);
-      const band = [add(w1, L.u, -1500), add(w1, L.u, 1500), add(w2, L.u, 1500), add(w2, L.u, -1500)];
-      S.el('polygon', { points: band.map((p) => `${p.x},${p.y}`).join(' '), fill: '#74c0fc' }, svg);
-      rails(svg, L);
-      const plank = S.el('line', { stroke: '#a0703c', 'stroke-width': 12, 'stroke-linecap': 'round' }, svg);
-      station(svg, Q, 'Q', '#7c2d12');
-      const eqLayer = S.el('g', {}, svg);
-      let eq = null;
-      const M = { t: r.pick([-1, 1]) * r.int(90, 160) + ((H.x - L.p.x) * L.u.x + (H.y - L.p.y) * L.u.y) };
-      const mG = S.el('g', {}, svg);
-      const mC = S.el('circle', { r: 13, fill: '#fab005', stroke: '#fff', 'stroke-width': 3 }, mG);
-      const mT = S.el('text', { 'font-size': 22, 'font-weight': 800, fill: '#7c4a00', text: 'M', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, mG);
-      const place = () => {
-        const P = add(L.p, L.u, M.t);
-        mC.setAttribute('cx', P.x); mC.setAttribute('cy', P.y);
-        mT.setAttribute('x', P.x + 14); mT.setAttribute('y', P.y + 30);
-        plank.setAttribute('x1', Q.x); plank.setAttribute('y1', Q.y); plank.setAttribute('x2', P.x); plank.setAttribute('y2', P.y);
-        plank.setAttribute('stroke-dasharray', '4 10');
-        plank.setAttribute('stroke-width', 4);
-        plank.setAttribute('stroke', '#7c4a00');
-      };
-      S.drag(mG, svg, { move: (p) => { M.t = (p.x - L.p.x) * L.u.x + (p.y - L.p.y) * L.u.y; place(); } });
-      place();
-      const tools = h('div', { class: 'puz-tools' },
-        h('button', { class: 'btn', onclick: () => { if (eq) { eq.g.remove(); eq = null; return; } eq = Atlas.Equerre(eqLayer, L); eq.setBase(L, add(L.p, L.u, M.t)); eq.s = -1; eq.draw(); } }, '📐 Équerre'),
-        h('button', {
-          class: 'btn btn-go', onclick: () => {
-            const P = add(L.p, L.u, M.t);
-            const len = Math.hypot(Q.x - P.x, Q.y - P.y);
-            plank.setAttribute('stroke-dasharray', '');
-            plank.setAttribute('stroke-width', 12);
-            plank.setAttribute('stroke', '#a0703c');
-            if (len <= best + 4) {
-              rightAngle(svg, H, L.u, { x: -n.x, y: -n.y }, 16);
-              Atlas.UI.toast('Passerelle construite !', 'good');
-              k++;
-              setTimeout(one, 1100);
-            } else {
-              const miss = Math.round(((len - best) / best) * 100);
-              ctx.fail(`La passerelle est trop longue : il manque ${miss} % de planches ! Il y avait un chemin plus court. Lequel ? Regarde l'angle entre la passerelle et la voie…`);
-              setTimeout(place, 1400);
-            }
-          },
-        }, '🔨 Construire la passerelle'));
-      host.append(tools);
-      ctx.setHints([
-        'Déplace M et regarde l\'<b>angle</b> entre la passerelle et la voie : quand la passerelle est la plus courte, il est spécial.',
-        'Le chemin le plus court d\'un point à une droite fait un <b>angle droit</b> avec la droite.',
-        'Touche « 📐 Équerre » : pose-la sur la voie et fais-la glisser jusqu\'à ce que son bord passe par Q. M doit aller juste là, au coin de l\'équerre.',
-      ]);
-      ctx.setDemo((done) => {
-        const t0 = M.t, t1 = (H.x - L.p.x) * L.u.x + (H.y - L.p.y) * L.u.y, start = performance.now();
-        const anim = (now) => {
-          const k2 = Math.min(1, (now - start) / 1200);
-          M.t = t0 + (t1 - t0) * k2;
-          place();
-          if (k2 < 1) return requestAnimationFrame(anim);
-          rightAngle(svg, H, L.u, { x: -n.x, y: -n.y }, 16);
-          ctx.pi('Voilà : la passerelle la plus courte est <b>perpendiculaire</b> à la voie (angle droit).', 'hint');
-          setTimeout(done, 1200);
-        };
-        requestAnimationFrame(anim);
-      });
-      ctx.pi(k === 0 ? 'Déplace M sur la voie. Où la passerelle est-elle la plus courte ?' : 'La voie est penchée cette fois. Le plus court chemin est toujours le même genre de chemin…');
-    };
-    one();
-  }
-
   /* ---------- La carte de la gare ---------- */
   const W = 26, H = 16;
   const map = Atlas.buildMap(W, H, (m) => {
@@ -539,8 +452,8 @@
       {
         id: 'nina', x: 15, y: 10, t: 'dungeon:85', name: 'Nina, la batelière',
         talk: (A) => A.done('passerelle')
-          ? ['Les passerelles sont parfaites, et on a économisé du bois !']
-          : ['Il faut des passerelles au-dessus du canal, mais il nous reste très peu de planches.', 'Les planches sont posées près du quai.'],
+          ? ['Le quai est tout éclairé, et rien n\'a explosé ! Merci !']
+          : ['Le quai est dans le noir… et il y a des barils de poudre tout près des fils !', 'Le tableau électrique est près du quai. Il faut lui écrire exactement où faire passer le courant.'],
       },
     ],
     objects: [
@@ -549,7 +462,7 @@
       { id: 'o-passerelle', x: 16, y: 8, t: 'town:106', kind: 'enigme', enigme: 'passerelle' },
       {
         id: 'o-gardien', x: 5, y: 9, t: 'dungeon:87', name: 'Chef Gaston', kind: 'gardien',
-        notReady: 'Hmpf. Je suis le chef de gare. Reviens quand tu auras réglé les signaux, les rails et les passerelles.',
+        notReady: 'Hmpf. Je suis le chef de gare. Reviens quand tu auras réglé les signaux, les rails et les lampes du quai.',
         intro: ['Hmpf ! Tu as réparé ma gare… pas mal pour un apprenti.', 'Mais voici le vrai défi : l\'Aiguillage géant. Sept rails dans le brouillard, et un dernier rail à poser à l\'équerre. Prêt ?'],
       },
     ],
@@ -574,6 +487,10 @@
       {
         text: 'Et l\'inverse : si deux droites sont <b>parallèles</b>, toute droite <b>perpendiculaire à l\'une</b> est <b>perpendiculaire à l\'autre</b>.',
         svg: `<svg viewBox="0 0 400 220"><line x1="20" y1="70" x2="380" y2="70" stroke="#1c7ed6" stroke-width="4"/><line x1="20" y1="150" x2="380" y2="150" stroke="#2f9e44" stroke-width="4"/><line x1="200" y1="10" x2="200" y2="210" stroke="#e8590c" stroke-width="4"/><path d="M216,70 L216,54 L200,54" fill="none" stroke="#2b1d0e" stroke-width="3"/><path d="M216,150 L216,134 L200,134" fill="none" stroke="#e8590c" stroke-width="3" stroke-dasharray="4 3"/><text x="20" y="62" font-size="18" fill="#1c7ed6" font-weight="800">(a)</text><text x="20" y="142" font-size="18" fill="#2f9e44" font-weight="800">(b)</text><text x="208" y="25" font-size="18" fill="#e8590c" font-weight="800">(p)</text><text x="225" y="200" font-size="15" font-weight="700">(a) ⫽ (b) et (p) ⊥ (a), donc (p) ⊥ (b)</text></svg>`,
+      },
+      {
+        text: 'Un <b>crochet</b> arrête le trait au point. Une <b>parenthèse</b> le laisse continuer : segment <b>[AB]</b>, demi-droite <b>[AB)</b>, droite <b>(AB)</b>.',
+        svg: `<svg viewBox="0 0 400 220"><g stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"><line x1="150" y1="45" x2="260" y2="45"/><line x1="150" y1="115" x2="395" y2="115"/><line x1="90" y1="185" x2="395" y2="185"/></g><g fill="#e03131"><circle cx="150" cy="45" r="6"/><circle cx="260" cy="45" r="6"/><circle cx="150" cy="115" r="6"/><circle cx="260" cy="115" r="6"/><circle cx="150" cy="185" r="6"/><circle cx="260" cy="185" r="6"/></g><text x="150" y="31" font-size="18" font-weight="800" fill="#e03131" text-anchor="middle">A</text><text x="260" y="31" font-size="18" font-weight="800" fill="#e03131" text-anchor="middle">B</text><text x="150" y="101" font-size="18" font-weight="800" fill="#e03131" text-anchor="middle">A</text><text x="260" y="101" font-size="18" font-weight="800" fill="#e03131" text-anchor="middle">B</text><text x="150" y="171" font-size="18" font-weight="800" fill="#e03131" text-anchor="middle">A</text><text x="260" y="171" font-size="18" font-weight="800" fill="#e03131" text-anchor="middle">B</text><text x="40" y="52" font-size="26" font-weight="800" fill="#2b1d0e" text-anchor="middle">[AB]</text><text x="40" y="122" font-size="26" font-weight="800" fill="#2b1d0e" text-anchor="middle">[AB)</text><text x="40" y="192" font-size="26" font-weight="800" fill="#2b1d0e" text-anchor="middle">(AB)</text></svg>`,
       },
       {
         text: 'À toi ! Fais <b>glisser l\'équerre</b> le long de la voie jusqu\'à ce que son bord passe par la station <b>S</b>.',
@@ -613,9 +530,9 @@
         build: (ctx) => buildEquerre(ctx, ctx.el, { tasks: ['perp', 'par'], onSolved: () => ctx.win('Les deux rails sont posés : un perpendiculaire, un parallèle. Victor est ravi !') }),
       },
       passerelle: {
-        title: 'Les passerelles du canal',
+        title: 'Les lampes du quai',
         consigne: '',
-        build: (ctx) => buildPasserelle(ctx, ctx.el, { rounds: 3, onSolved: () => ctx.win('Le plus court chemin d\'un point à une droite, c\'est la <b>perpendiculaire</b> ! Sa longueur s\'appelle la distance du point à la droite.') }),
+        build: (ctx) => Atlas.N.lampes(ctx, ctx.el, { rounds: ['seg', 'demi', 'droite'], onSolved: () => ctx.win('Tout le quai est éclairé ! <b>[AB]</b> : un segment. <b>[AB)</b> : une demi-droite. <b>(AB)</b> : une droite.') }),
       },
     },
     gardien: {

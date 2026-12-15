@@ -981,6 +981,10 @@
         svg: `<svg viewBox="0 0 400 230"><polygon points="70,190 330,190 200,40" fill="rgba(240,160,70,.25)" stroke="#6b4f2a" stroke-width="5" stroke-linejoin="round"/><g stroke="#d9480f" stroke-width="3" stroke-linecap="round"><path d="M122,112 l10,9 M117,118 l10,9"/><path d="M278,112 l-10,9 M283,118 l-10,9"/></g><path d="M105,190 A35,35 0 0 0 92,163" fill="none" stroke="#1c7ed6" stroke-width="4"/><path d="M295,190 A35,35 0 0 1 308,163" fill="none" stroke="#1c7ed6" stroke-width="4"/><circle cx="200" cy="40" r="14" fill="none" stroke="#2f9e44" stroke-width="4"/><text x="226" y="48" font-size="16" font-weight="800" fill="#2f9e44">sommet principal</text><text x="200" y="215" text-anchor="middle" font-size="16" font-weight="800" fill="#1c7ed6">base : 2 angles égaux</text></svg>`,
       },
       {
+        text: 'Mets les <b>trois angles</b> d\'un triangle côte à côte : ils forment toujours un <b>angle plat</b>. Leur somme fait <b>180°</b>.',
+        svg: `<svg viewBox="0 0 400 220"><path d="M20,180 L54,180 A34,34 0 0 0 37,150.6 Z" fill="#e8590c"/><path d="M180,180 L146,180 A34,34 0 0 1 157.2,154.7 Z" fill="#1c7ed6"/><path d="M89.4,59.8 L72.4,89.2 A34,34 0 0 0 115,82.3 Z" fill="#2f9e44"/><polygon points="20,180 180,180 89.4,59.8" fill="none" stroke="#6b4f2a" stroke-width="5" stroke-linejoin="round"/><path d="M300,180 L380,180 A80,80 0 0 0 340,110.7 Z" fill="#e8590c"/><path d="M300,180 L340,110.7 A80,80 0 0 0 252.6,115.6 Z" fill="#2f9e44"/><path d="M300,180 L252.6,115.6 A80,80 0 0 0 220,180 Z" fill="#1c7ed6"/><line x1="205" y1="180" x2="395" y2="180" stroke="#2b1d0e" stroke-width="4"/><text x="300" y="206" font-size="22" font-weight="800" fill="#2b1d0e" text-anchor="middle">180°</text></svg>`,
+      },
+      {
         text: 'À toi ! Fais glisser le point <b>C</b> jusqu\'à l\'<b>intersection des deux arcs</b>.',
         act: (el, done) => {
           const sv = S.root(el, 600, 300);
@@ -1014,7 +1018,7 @@
         consigne: '',
         build: (ctx) => buildCommande(ctx, ctx.el, {
           codeRounds: ['iso'],
-          onSolved: () => ctx.win('Les toits sont commandés et la figure est bien codée ! Retiens : <b>le codage compte plus que le dessin</b>.'),
+          onSolved: () => ctx.win('Les toits sont commandés et la figure est bien codée ! Les <b>mêmes traits</b> : mêmes longueurs. Le <b>petit carré</b> : angle droit.'),
         }),
       },
       compas: {
@@ -1022,7 +1026,7 @@
         consigne: '',
         build: (ctx) => buildCompas(ctx, ctx.el, {
           rounds: [{ iso: false }, { iso: true }],
-          onSolved: () => ctx.win('Deux charpentes montées au compas ! Trois longueurs, deux arcs : le point C est à l\'intersection.'),
+          onSolved: () => Atlas.N.coin(ctx, ctx.el, { rounds: ['deux', 'rect'], lead: '<b>La dernière pièce</b> ', onSolved: () => ctx.win('Deux charpentes montées au compas ! Trois longueurs, deux arcs : le point C est à l\'intersection. Et les trois angles d\'un triangle font toujours <b>180°</b>.') }),
         }),
       },
       programme: {
@@ -1046,7 +1050,7 @@
             setTimeout(() => {
               buildCompas(ctx, ctx.el, {
                 rounds: [{ iso: true, angles: true, prefix: P2 }],
-                onSolved: () => ctx.win('Ma mairie a un toit ! Bien lu, bien construit. Voici la page de l\'Atlas, et mon Sceau du triangle.'),
+                onSolved: () => Atlas.N.coin(ctx, ctx.el, { rounds: ['iso'], lead: P2, onSolved: () => ctx.win('Ma mairie a un toit ! Bien lu, bien construit. Voici la page de l\'Atlas, et mon Sceau du triangle.') }),
               });
             }, 900);
           },

@@ -2,12 +2,12 @@
    Région 3 — LA TOUR DU GUETTEUR · chapitre 3 « Distances et cercles »
    Attendus : cercle, centre, rayon, diamètre, corde ; point sur le cercle / dans le disque / dehors ;
    reporter une longueur au compas ; point à deux distances données de deux points (deux cercles) ;
-   distance d'un point à une droite.
+   médiatrice d'un segment (points à égale distance de deux points).
    Énigmes :
      tours     placer des tours et choisir la LARGEUR de leur lanterne (diamètre) pour éclairer toutes les maisons
                avec une réserve d'huile limitée : il faut passer du diamètre au rayon et trouver le centre.
      tresor    compas virtuel (centre + écartement) : deux cercles, deux points d'intersection, un indice pour choisir.
-     messager  le messager rejoint la route : distance d'un point à une droite (perpendiculaire), puis on la lit.
+     messager  placer un relais à égale distance de deux villages : médiatrice (Atlas.N.mediatrice).
    Gardien : la Nuit des voleurs (3 tours à placer, puis le butin du voleur à deux distances).
    ========================================================= */
 (function () {
@@ -526,197 +526,6 @@
     one();
   }
 
-  /* ================================================================
-     ÉNIGME « messager » : distance d'un point à une droite
-     ================================================================ */
-  function buildMessager(ctx, host, { rounds = 2, lead = '', onSolved }) {
-    const r = ctx.rng;
-    let k = 0, demoCb = null, resetT = null, ans = null;
-    const one = () => {
-      if (k >= rounds) return onSolved();
-      host.innerHTML = '';
-      let u;
-      if (k === 0 || ctx.easy) u = r.pick([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
-      else { const s = r.pick([[4, 3], [4, -3], [3, 4], [3, -4]]); u = { x: s[0] / 5, y: s[1] / 5 }; }
-      let H, d, nrm, T, tries = 0;
-      do {
-        H = P(r.int(5, 15), r.int(4, 8));
-        d = r.int(3, 5);
-        const sg = r.pick([-1, 1]);
-        nrm = { x: -u.y * sg, y: u.x * sg };
-        T = { x: H.x + nrm.x * d * U, y: H.y + nrm.y * d * U };
-        tries++;
-      } while ((T.x < 40 || T.x > 760 || T.y < 50 || T.y > 440) && tries < 500);
-      const tilted = k > 0 && !ctx.easy;
-      const kB = r.pick([-1, 1]) * r.int(3, 5);
-      const B = { x: H.x + u.x * kB * U, y: H.y + u.y * kB * U };
-      const vertDrop = tilted ? Math.abs(T.y - (H.y + ((T.x - H.x) * u.y) / u.x)) / U : null;
-      ctx.consigne.innerHTML = `${lead}Course ${k + 1} / ${rounds} — Le messager va de la <b>tour</b> à la <b>route</b> par le <b>plus court chemin</b>. Glisse <b>M</b> sur la route, puis envoie-le.`;
-      const svg = S.root(host, VW, VH);
-      svg.style.touchAction = 'none';
-      terrain(svg);
-      const far = (p, s) => ({ x: p.x + u.x * s, y: p.y + u.y * s });
-      seg(svg, far(H, -1500), far(H, 1500), { stroke: '#c9a46a', 'stroke-width': 30 });
-      seg(svg, far(H, -1500), far(H, 1500), { stroke: '#f1deb2', 'stroke-width': 3, 'stroke-dasharray': '16 12' });
-      tx(svg, clamp(far(H, 6 * U * (u.x >= 0 ? 1 : -1)).x, 60, 740), clamp(far(H, 6 * U * (u.x >= 0 ? 1 : -1)).y - 24, 30, 470), 'la route', '#7a4b24', 18);
-      // borne (repère en biais, piège classique)
-      S.el('rect', { x: B.x - 5, y: B.y - 26, width: 10, height: 26, fill: '#b07a43', stroke: '#5a3a1c', 'stroke-width': 2 }, svg);
-      S.el('circle', { cx: B.x, cy: B.y, r: 6, fill: '#7a4b24' }, svg);
-      tx(svg, B.x, B.y - 32, 'borne', '#5a3a1c', 14);
-      const tw = iconTower(S.el('g', { transform: `translate(${T.x},${T.y})` }, svg), '#c0392b', '');
-      tx(svg, T.x, T.y + 24, 'tour', '#7c2d12', 16);
-      const eqL = S.el('g', { 'pointer-events': 'none' }, svg);
-      const fx = S.el('g', { 'pointer-events': 'none' }, svg);
-      // point M : se déplace sur la route
-      const M0 = r.pick([-1, 1]) * r.int(2, 4);
-      let sM = M0 * U, eqOn = false, busy = false, phase = 'place';
-      const Mp = () => ({ x: H.x + u.x * sM, y: H.y + u.y * sM });
-      const mG = S.el('g', {}, svg);
-      S.el('circle', { r: 14, fill: '#fab005', stroke: '#fff', 'stroke-width': 3 }, mG);
-      S.el('text', { y: 6, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: '#7c4a00', text: 'M' }, mG);
-      S.el('circle', { r: 28, fill: 'transparent' }, mG);
-      const guide = S.el('line', { stroke: '#7c4a00', 'stroke-width': 3, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', 'pointer-events': 'none' }, svg);
-      const place = () => {
-        const p = Mp();
-        mG.setAttribute('transform', `translate(${p.x},${p.y})`);
-        guide.setAttribute('x1', T.x); guide.setAttribute('y1', T.y); guide.setAttribute('x2', p.x); guide.setAttribute('y2', p.y);
-        eqL.innerHTML = '';
-        if (eqOn) {
-          const a = { x: p.x + u.x * 90, y: p.y + u.y * 90 }, b = { x: p.x + nrm.x * 260, y: p.y + nrm.y * 260 };
-          S.el('polygon', { points: `${p.x},${p.y} ${a.x},${a.y} ${b.x},${b.y}`, fill: 'rgba(116,192,252,0.45)', stroke: '#1864ab', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, eqL);
-          rightMark(eqL, p, u, nrm, 16, '#1864ab');
-        }
-      };
-      S.drag(mG, svg, {
-        start: () => { if (busy || phase !== 'place') return false; },
-        move: (p) => {
-          const s = (p.x - H.x) * u.x + (p.y - H.y) * u.y;
-          const q = { x: H.x + u.x * s, y: H.y + u.y * s };
-          if (q.x > 12 && q.x < VW - 12 && q.y > 12 && q.y < VH - 12) sM = Math.abs(s) < 18 ? 0 : s;
-          place();
-        },
-      });
-      place();
-
-      const bEq = h('button', { class: 'btn', onclick: () => { eqOn = !eqOn; bEq.classList.toggle('on', eqOn); place(); } }, '📐 Équerre');
-      const bSend = h('button', { class: 'btn btn-go' }, '🏃 Envoyer le messager');
-      const tools = h('div', { class: 'puz-tools' }, bEq, bSend);
-      host.append(tools);
-
-      const runner = (A, B2, ms, done) => {
-        const dot = S.el('circle', { r: 11, fill: '#e8590c', stroke: '#fff', 'stroke-width': 3 }, fx);
-        const t0 = performance.now();
-        const tick = (t) => {
-          const q = Math.min(1, (t - t0) / ms);
-          dot.setAttribute('cx', A.x + (B2.x - A.x) * q); dot.setAttribute('cy', A.y + (B2.y - A.y) * q);
-          if (q < 1) requestAnimationFrame(tick); else done();
-        };
-        requestAnimationFrame(tick);
-      };
-
-      bSend.onclick = () => {
-        if (busy || phase !== 'place') return;
-        busy = true;
-        const M = Mp();
-        fx.innerHTML = '';
-        runner(T, M, 900, () => {
-          if (dist(M, H) <= 22) {
-            phase = 'measure';
-            sM = 0; place();
-            fx.innerHTML = '';
-            seg(fx, T, H, { stroke: '#2f9e44', 'stroke-width': 6, 'stroke-linecap': 'round' });
-            rightMark(fx, H, u, { x: -nrm.x, y: -nrm.y }, 16, '#2b1d0e');
-            for (let i = 1; i <= d; i++) {
-              const q = { x: T.x - nrm.x * i * U, y: T.y - nrm.y * i * U };
-              seg(fx, { x: q.x - u.x * 8, y: q.y - u.y * 8 }, { x: q.x + u.x * 8, y: q.y + u.y * 8 }, { stroke: '#1b6b2e', 'stroke-width': 3 });
-              if (i < d) tx(fx, q.x + u.x * 20, q.y + u.y * 20 + 5, String(i), '#1b6b2e', 14);
-            }
-            Atlas.UI.toast('Le messager arrive par le plus court chemin !', 'good');
-            ctx.pi('Bien joué : le trajet est <b>perpendiculaire</b> à la route. Combien de cases mesure-t-il ? Compte les graduations.', 'good');
-            tools.style.display = 'none';
-            ans = Atlas.UI.answer(host, {
-              label: 'Distance de la tour à la route :', unit: 'cases',
-              onSubmit: (v) => {
-                if (Math.abs(v - d) < 1e-9) {
-                  ans.row.remove();
-                  Atlas.UI.toast('Oui : ' + d + ' cases.', 'good');
-                  ctx.pi(`Tim : « ${d} cases, pile ! Je file porter mon message. »`, 'good');
-                  if (demoCb) { const f = demoCb; demoCb = null; return setTimeout(f, 1200); }
-                  k++;
-                  return setTimeout(one, 1000);
-                }
-                const dB = dist(T, B) / U;
-                let msg;
-                fx.querySelectorAll('.err').forEach((e) => e.remove());
-                const eg = S.el('g', { class: 'err' }, fx);
-                if (tilted && Math.abs(v - vertDrop) < 0.3) {
-                  const yy = H.y + ((T.x - H.x) * u.y) / u.x;
-                  seg(eg, T, { x: T.x, y: yy }, { stroke: '#e03131', 'stroke-width': 4, 'stroke-dasharray': '8 6' });
-                  msg = 'Tu as mesuré tout droit vers le bas : ce trajet est <b>en biais</b> par rapport à la route. La distance se mesure <b>perpendiculairement</b> à la route (le trait vert, avec l\'angle droit).';
-                } else if (Math.abs(v - dB) < 0.3) {
-                  seg(eg, T, B, { stroke: '#e03131', 'stroke-width': 4, 'stroke-dasharray': '8 6' });
-                  msg = 'Tu as mesuré jusqu\'à la <b>borne</b> : c\'est un trajet en biais, plus long. La distance de la tour à la route est la longueur du trait <b>perpendiculaire</b> (en vert).';
-                } else {
-                  msg = 'Ce n\'est pas ça. Compte les graduations le long du <b>trait vert</b> : de la tour jusqu\'à l\'angle droit sur la route.';
-                }
-                const left = ctx.fail(msg);
-                if (left > 0) resetT = setTimeout(() => eg.remove(), 3600);
-              },
-            });
-          } else {
-            const len = dist(T, M) / U;
-            seg(fx, T, M, { stroke: '#e03131', 'stroke-width': 5, 'stroke-dasharray': '8 6' });
-            seg(fx, T, H, { stroke: '#2f9e44', 'stroke-width': 5 });
-            rightMark(fx, H, u, { x: -nrm.x, y: -nrm.y }, 16, '#2b1d0e');
-            const left = ctx.fail(`Ce trajet est <b>en biais</b> : il mesure ${f1(len)} cases, c'est trop long ! Le plus court chemin (en vert) arrive à <b>angle droit</b> sur la route. Essaie avec l'équerre.`);
-            if (left > 0) resetT = setTimeout(() => { fx.innerHTML = ''; busy = false; }, 3400);
-          }
-        });
-      };
-      const where = () => {
-        if (Math.abs(sM) < 1) return 'M est déjà bien placé : envoie le messager !';
-        const dx = -u.x * sM, dy = -u.y * sM;
-        const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'vers la droite' : 'vers la gauche') : (dy > 0 ? 'vers le bas' : 'vers le haut');
-        return `Glisse M ${dir} d'environ <b>${Math.round(Math.abs(sM) / U)} cases</b> : il doit être juste en face de la tour.`;
-      };
-      ctx.setHints([
-        'Le plus court chemin de la tour à la route arrive à <b>angle droit</b> (perpendiculaire). Un chemin en biais est toujours plus long.',
-        () => { if (phase === 'measure') return 'Le trait vert va de la tour à la route. Compte les petits traits verts : chacun fait 1 case.'; eqOn = true; bEq.classList.add('on'); place(); return 'Voici l\'<b>équerre</b> : son angle droit est en M. Glisse M jusqu\'à ce que la <b>tour</b> soit sur le grand côté de l\'équerre.'; },
-        () => (phase === 'measure' ? `La distance est de <b>${d} cases</b>.` : where()),
-      ]);
-      ctx.setDemo((done) => {
-        demoCb = done; clearTimeout(resetT);
-        const answer = () => {
-          const poll = (n2) => {
-            if (!ans) return n2 > 0 ? setTimeout(() => poll(n2 - 1), 250) : null;
-            ctx.pi(`Je compte les graduations : <b>${d} cases</b>.`, 'hint');
-            ans.input.value = String(d);
-            setTimeout(() => ans.row.querySelector('button').click(), 1200);
-          };
-          poll(30);
-        };
-        if (phase === 'measure') return answer();
-        busy = false; fx.innerHTML = '';
-        eqOn = true; bEq.classList.add('on'); place();
-        ctx.pi('Je sors l\'équerre : l\'angle droit est en M. Je glisse M jusqu\'à ce que la tour soit sur le grand côté.', 'hint');
-        const s0 = sM;
-        let st = 0;
-        const mv = () => {
-          st++;
-          sM = s0 * (1 - st / 14);
-          place();
-          if (st < 14) return setTimeout(mv, 60);
-          sM = 0; place();
-          ctx.pi('Le trajet est <b>perpendiculaire</b> à la route : c\'est le plus court. J\'envoie le messager.', 'hint');
-          setTimeout(() => { bSend.click(); answer(); }, 1400);
-        };
-        setTimeout(mv, 1500);
-      });
-      ctx.pi(k === 0 ? 'Fais glisser <b>M</b> le long de la route. Où le trajet est-il le plus court ? L\'équerre peut t\'aider.' : 'La route est penchée cette fois. Le plus court chemin est toujours le même genre de chemin…');
-    };
-    one();
-  }
-
   /* ---------- La carte de la tour ---------- */
   const W = 26, HH = 18;
   const map = Atlas.buildMap(W, HH, (m) => {
@@ -767,8 +576,8 @@
       {
         id: 'tim', x: 17, y: 12, t: 'dungeon:88', name: 'Tim, le messager',
         talk: (A) => A.done('messager')
-          ? ['Youpi ! Je suis arrivé avant le soleil !', 'Le plus court, c\'est tout droit… enfin, à angle droit !']
-          : ['Vite vite vite ! Je dois porter ce message à la route avant la nuit !', 'Mais je ne sais jamais quel chemin prendre. Aide-moi : mon sac est là, juste à côté !'],
+          ? ['Youpi ! Le relais est à égale distance : plus personne ne râle !', 'Tous les points de la médiatrice sont à la même distance des deux villages.']
+          : ['Les deux villages se disputent ! Chacun veut le relais de poste plus près de chez lui.', 'Il faut le mettre à égale distance des deux. Aide-moi : mon sac est là, juste à côté !'],
       },
       {
         id: 'berthe', x: 6, y: 12, t: 'dungeon:100', name: 'Berthe, la doyenne',
@@ -807,8 +616,8 @@
         svg: `<svg viewBox="0 0 400 220"><circle cx="100" cy="110" r="90" fill="rgba(28,126,214,0.10)" stroke="#1c7ed6" stroke-width="3"/><circle cx="240" cy="110" r="80" fill="rgba(232,89,12,0.10)" stroke="#e8590c" stroke-width="3"/><circle cx="100" cy="110" r="5" fill="#1c7ed6"/><circle cx="240" cy="110" r="5" fill="#e8590c"/><circle cx="176.1" cy="61.9" r="7" fill="#2f9e44"><animate attributeName="r" values="7;11;7" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="176.1" cy="158.1" r="7" fill="#2f9e44"><animate attributeName="r" values="7;11;7" dur="1.4s" repeatCount="indefinite"/></circle><text x="88" y="132" font-size="18" font-weight="800" fill="#1c7ed6">P</text><text x="232" y="132" font-size="18" font-weight="800" fill="#e8590c">Q</text><text x="186" y="58" font-size="18" font-weight="800" fill="#2b8a3e">X</text><text x="186" y="172" font-size="18" font-weight="800" fill="#2b8a3e">X′</text></svg>`,
       },
       {
-        text: 'La <b>distance d\'un point à une droite</b>, c\'est la longueur du chemin le plus court : celui qui arrive à <b>angle droit</b> (perpendiculaire). Un chemin en biais est toujours plus long.',
-        svg: `<svg viewBox="0 0 400 220"><line x1="20" y1="160" x2="380" y2="100" stroke="#c9a46a" stroke-width="10" stroke-linecap="round"/><line x1="200" y1="40" x2="214.6" y2="127.6" stroke="#2f9e44" stroke-width="5"/><line x1="200" y1="40" x2="300" y2="113.3" stroke="#e03131" stroke-width="4" stroke-dasharray="8 6"/><path d="M226.4,125.6 L224.4,113.8 L212.6,115.8" fill="none" stroke="#2b1d0e" stroke-width="3"/><circle cx="200" cy="40" r="7" fill="#1c7ed6"/><text x="212" y="38" font-size="18" font-weight="800" fill="#1c7ed6">T</text><text x="200" y="148" font-size="18" font-weight="800" fill="#2f9e44">H</text><text x="296" y="136" font-size="18" font-weight="800" fill="#e03131">M</text><text x="226" y="86" font-size="15" font-weight="800" fill="#2f9e44">TH : le plus court</text><text x="262" y="68" font-size="15" font-weight="800" fill="#e03131">TM : plus long</text></svg>`,
+        text: 'La <b>médiatrice</b> de [AB] coupe [AB] en son <b>milieu</b>, à <b>angle droit</b>. Tous ses points sont à <b>égale distance</b> de A et de B.',
+        svg: `<svg viewBox="0 0 400 220"><line x1="200" y1="5" x2="200" y2="215" stroke="#9c36b5" stroke-width="5"/><line x1="100" y1="150" x2="300" y2="150" stroke="#2b1d0e" stroke-width="4"/><g stroke="#2f9e44" stroke-width="4" stroke-dasharray="8 6"><line x1="200" y1="45" x2="100" y2="150"/><line x1="200" y1="45" x2="300" y2="150"/></g><path d="M214,150 L214,136 L200,136" fill="none" stroke="#2b1d0e" stroke-width="3"/><g stroke="#e03131" stroke-width="4"><line x1="150" y1="141" x2="150" y2="159"/><line x1="250" y1="141" x2="250" y2="159"/></g><circle cx="200" cy="45" r="7" fill="#2f9e44"/><circle cx="100" cy="150" r="6" fill="#1c7ed6"/><circle cx="300" cy="150" r="6" fill="#1c7ed6"/><text x="84" y="172" font-size="22" font-weight="800" fill="#1c7ed6" text-anchor="middle">A</text><text x="316" y="172" font-size="22" font-weight="800" fill="#1c7ed6" text-anchor="middle">B</text><text x="224" y="42" font-size="22" font-weight="800" fill="#2f9e44" text-anchor="middle">M</text><text x="325" y="90" font-size="20" font-weight="800" fill="#2f9e44" text-anchor="middle">MA = MB</text></svg>`,
       },
       {
         text: 'À toi ! Le brigand est à <b>3 cases</b> de la tour. <b>Écarte la mine du compas</b> (glisse le point orange) de <b>3 cases</b>, puis trace le cercle.',
@@ -856,12 +665,9 @@
         }),
       },
       messager: {
-        title: 'Le messager',
+        title: 'Le relais du messager',
         consigne: '',
-        build: (ctx) => buildMessager(ctx, ctx.el, {
-          rounds: 2,
-          onSolved: () => ctx.win('Le plus court chemin d\'un point à une droite est la <b>perpendiculaire</b> : sa longueur est la <b>distance du point à la droite</b>.'),
-        }),
+        build: (ctx) => Atlas.N.mediatrice(ctx, ctx.el, { rounds: ['a', 'b'], onSolved: () => ctx.win('Les deux villages sont contents ! Tous les points à égale distance de A et de B sont sur la <b>médiatrice</b> de [AB].') }),
       },
     },
     gardien: {

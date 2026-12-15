@@ -854,6 +854,10 @@
         },
       },
       {
+        text: 'Deux droites se croisent : les angles qui se font face, <b>opposés par le sommet</b>, sont <b>égaux</b>. Deux angles côte à côte le long d\'une droite font <b>180°</b> ensemble : ils sont <b>supplémentaires</b>.',
+        svg: `<svg viewBox="0 0 400 220"><path d="M200,110 L262,110 A62,62 0 0 0 239.9,62.5 Z" fill="#74c0fc"/><path d="M200,110 L138,110 A62,62 0 0 0 160.1,157.5 Z" fill="#74c0fc"/><path d="M200,110 L239.9,62.5 A62,62 0 0 0 138,110 Z" fill="#ffe066"/><g stroke="#2b1d0e" stroke-width="4"><line x1="50" y1="110" x2="350" y2="110"/><line x1="116.4" y1="209.6" x2="283.6" y2="10.4"/></g><text x="290" y="92" font-size="22" font-weight="800" fill="#1864ab" text-anchor="middle">50°</text><text x="108" y="142" font-size="22" font-weight="800" fill="#1864ab" text-anchor="middle">50°</text><text x="152" y="58" font-size="22" font-weight="800" fill="#a87900" text-anchor="middle">130°</text><text x="330" y="200" font-size="17" font-weight="800" fill="#2b1d0e" text-anchor="middle">50 + 130 = 180</text></svg>`,
+      },
+      {
         text: 'À toi ! Pose le rapporteur sur le sommet <b>O</b>, le 0 sur un côté, puis écris la mesure de l\'angle.',
         act: (stage, done) => {
           const el = h('div', { style: 'width:100%;display:flex;flex-direction:column;align-items:center' });
@@ -903,8 +907,8 @@
         title: 'Mesurer les routes',
         consigne: '',
         build: (ctx) => buildMesure(ctx, ctx.el, {
-          rounds: [{ m: 'acute', orient: 'right' }, { m: 'obtuse', orient: 'left' }, { m: 'any', orient: 'rot' }],
-          onSolved: () => ctx.win('Trois routes mesurées ! Centre sur le sommet, 0 sur un côté, et on lit la graduation qui part de ce 0.'),
+          rounds: [{ m: 'acute', orient: 'right' }, { m: 'obtuse', orient: 'left' }],
+          onSolved: () => Atlas.N.croisement(ctx, ctx.el, { rounds: ['opp', 'supp'], lead: '<b>Le phare</b> ', onSolved: () => ctx.win('Routes mesurées et phare réglé ! Angles <b>opposés par le sommet</b> : égaux. Angles le long d\'une droite : leur somme fait 180°. Au rapporteur : centre sur le sommet, 0 sur un côté.') }),
         }),
       },
       cap: {
@@ -918,18 +922,19 @@
     },
     gardien: {
       title: 'La Régate',
-      consigne: '<b>Étape 1 / 2</b> — Relève les routes de la flotte : mesure chaque angle au rapporteur.',
+      consigne: '<b>Étape 1 / 3</b> — Relève les routes de la flotte : mesure chaque angle au rapporteur.',
       build: (ctx) => {
         buildMesure(ctx, ctx.el, {
           rounds: [{ m: 'obtuse', orient: 'rot' }, { m: 'acute', orient: 'rot' }],
           onSolved: () => {
             Atlas.UI.toast('Étape 1 réussie !', 'good');
-            setTimeout(() => {
+            const cap = () => {
               buildCap(ctx, ctx.el, {
-                rounds: [{ m: 'obtuse', orient: 'rot' }, { m: 'acute', orient: 'rot' }],
+                rounds: [{ m: 'obtuse', orient: 'rot' }],
                 onSolved: () => ctx.win('Toute la flotte est arrivée ! Voici la page de l\'Atlas… et garde ce rapporteur, tu l\'as bien mérité.'),
               });
-            }, 900);
+            };
+            setTimeout(() => Atlas.N.croisement(ctx, ctx.el, { rounds: ['adj', 'supp'], lead: '<b>Étape 2 / 3</b> — ', onSolved: () => { Atlas.UI.toast('Étape 2 réussie !', 'good'); cap(); } }), 900);
           },
         });
       },

@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-15.5 : L'Atlas perdu entre dans la salle de jeux, recalé sur le programme 2025
+
+À DÉPOSER : jeu-atlas/ (index.html, js/notions.js, js/regions/), jeux-img/atlas.jpg, index.html.
+
+- Salle de jeux : nouveau jeu d'aventure L'Atlas perdu (régions 1 à 7 = chapitres 1 à 7).
+- Retiré : distance d'un point à une droite. Ajouté : notations [AB], [AB), (AB) ; médiatrice ; arrondis ; angles
+  opposés par le sommet, adjacents et supplémentaires ; somme des angles d'un triangle.
+
 MISE À JOUR 2026-12-15.3 : Calque, plus de figures et mode Mémoire
 
 À DÉPOSER : planche.js, planche.css, jeu-calque/ (jeu.js, jeu.css, index.html), index.html.
