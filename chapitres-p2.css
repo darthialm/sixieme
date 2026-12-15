@@ -4,16 +4,20 @@
 body[data-ch="operations"] { --accent: #0b6e99; --accent-soft: #dff0f7; }
 body[data-ch="angles"] { --accent: #a3366f; --accent-soft: #f8e4ee; }
 body[data-ch="triangles"] { --accent: #4d7a12; --accent-soft: #e9f3dc; }
+body[data-ch="division"] { --accent: #a5590a; --accent-soft: #fbeed9; }
 .chapter-card[data-ch="operations"] { --c: #0b6e99; --cs: #dff0f7; }
 .chapter-card[data-ch="angles"] { --c: #a3366f; --cs: #f8e4ee; }
 .chapter-card[data-ch="triangles"] { --c: #4d7a12; --cs: #e9f3dc; }
+.chapter-card[data-ch="division"] { --c: #a5590a; --cs: #fbeed9; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body[data-ch="operations"] { --accent: #6cc4ea; --accent-soft: #15303d; }
   :root:not([data-theme="light"]) body[data-ch="angles"] { --accent: #f08cc0; --accent-soft: #3a1c2c; }
   :root:not([data-theme="light"]) body[data-ch="triangles"] { --accent: #a9d66a; --accent-soft: #24331a; }
+  :root:not([data-theme="light"]) body[data-ch="division"] { --accent: #f0b66a; --accent-soft: #3a2a12; }
   :root:not([data-theme="light"]) .chapter-card[data-ch="operations"] { --c: #6cc4ea; --cs: #15303d; }
   :root:not([data-theme="light"]) .chapter-card[data-ch="angles"] { --c: #f08cc0; --cs: #3a1c2c; }
   :root:not([data-theme="light"]) .chapter-card[data-ch="triangles"] { --c: #a9d66a; --cs: #24331a; }
+  :root:not([data-theme="light"]) .chapter-card[data-ch="division"] { --c: #f0b66a; --cs: #3a2a12; }
 }
 
 /* Ce qui sera évalué */
@@ -41,6 +45,16 @@ body[data-ch="triangles"] { --accent: #4d7a12; --accent-soft: #e9f3dc; }
 .p2-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .p2-figbox { background: var(--surface-2); text-align: center; padding: 8px; }
 .ex-fb .p2-pose { background: var(--surface); }
+
+/* Division : potence et calcul posé */
+.div-pose { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 1.05rem; line-height: 1.45; white-space: pre; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; overflow-x: auto; font-variant-numeric: tabular-nums; }
+.div-pose b { color: var(--accent); }
+.div-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 8px 0; }
+.div-cols > div { min-width: 0; }
+.div-cols p { margin: 2px 0 4px; }
+.div-note { border-left: 4px solid var(--accent); padding-left: 10px; margin: 8px 0; }
+.duree-tab td, .duree-tab th { text-align: center; }
+@media print { .div-pose { border: 1px solid #999; background: #fff; } }
 
 /* Angles : arcs de marquage et rapporteur */
 .fig .f-arcm, .mp-svg .f-arcm { stroke: var(--accent); stroke-width: 1.8; fill: none; }

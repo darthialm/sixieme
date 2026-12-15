@@ -1,3 +1,12 @@
+MISE À JOUR 2026-12-15.1 : chapitre 8 « Division, durées » (fermé aux élèves), nouveau cours dans le classeur
+
+À DÉPOSER : classeur.html, documents.bin, index.html, script.js, chapitres-p2.js, chapitres-p2.css, ouverture.js.
+
+- Classeur : séances « Division, durées » 1 à 5 + évaluation ; cours élève et enseignant (5 pages, une par séance, même
+  présentation que le cours Angles, division euclidienne avant multiples et diviseurs, critères par 2, 5 et 10).
+- Site : fiche, exercices et contrôle blanc du chapitre 8. Le chapitre est FERMÉ aux élèves (« 🔒 Bientôt »).
+  Pour l'ouvrir : Espace professeur → « 👁 Ce que voient les élèves ».
+
 MISE À JOUR 2026-12-14.4 : un contrôle papier trop long continue sur la page suivante
 
 À DÉPOSER : script.js, index.html.

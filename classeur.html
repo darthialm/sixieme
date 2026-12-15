@@ -307,6 +307,7 @@ const DOCS={
  coursO:D("Cours Opérations","docs/Operations_eleve.pdf","élève"),coursOp:D("Cours Opérations","docs/Operations_enseignant.pdf","à projeter"),
  coursA:D("Cours Angles","docs/Angles_eleve.pdf","élève"),coursAp:D("Cours Angles","docs/Angles_enseignant.pdf","à projeter"),
  coursT:Object.assign(D("Vignettes Triangles","docs/Triangles_eleve.pdf","élève"),{note:"à couper au massicot"}),coursTp:D("Cours Triangles","docs/Triangles_enseignant.pdf","cours complet, à projeter"),
+ coursD:D("Cours Division, durées","docs/Division_eleve.pdf","élève"),coursDp:D("Cours Division, durées","docs/Division_enseignant.pdf","à projeter"),
  actO:D("Activités Opérations","docs/Activites_Operations_eleve.pdf","élève"),actOc:D("Activités Opérations","docs/Activites_Operations_enseignant.pdf","corrigé"),
  actA:D("Activités Angles","docs/Activites_Angles_eleve.pdf","élève"),actAc:D("Activités Angles","docs/Activites_Angles_enseignant.pdf","corrigé"),
  actT:D("Activités Triangles","docs/Activites_Triangles_eleve.pdf","élève"),actTc:D("Activités Triangles","docs/Activites_Triangles_enseignant.pdf","corrigé"),
@@ -334,7 +335,7 @@ const DOCS={
  corC14:D("Corrigés cahier S14","docs/Corrige_cahier_S14.pdf","libre-service"),corC15:D("Corrigés cahier S15","docs/Corrige_cahier_S15.pdf","libre-service"),
 };
 const DOC_GROUPS=[
- ["Cours à trous",["coursO","coursOp","coursA","coursAp","coursT","coursTp"]],
+ ["Cours à trous",["coursO","coursOp","coursA","coursAp","coursT","coursTp","coursD","coursDp"]],
  ["Activités",["actO","actOc","orion","ourse","ourseC","multcur"]],
  ["Écrans à projeter",["projO"]],
  ["Différenciation",["billets","billetsC","corP1","corP2","corP3","corP4","corP5","corP6"]],
@@ -361,7 +362,9 @@ const NOTIONS={S1:["o-voc"],S2:["o-gauche","o-par","o-par2"],S3:["o-add"],S4:["o
  S5:["a-nom"],S6:["a-mesure"],S7:["a-mesure"],S8:["a-mesure","a-nature"],S9:["a-construire"],S10:["a-reco","a-calcul"],
  S11:["a-nom","a-nature","a-mesure","a-construire","a-reco","a-calcul","a-biss"],S12:["a-nom","a-nature","a-mesure","a-reco","a-calcul"],
  S13:["t-voc","t-3cotes"],S14:["t-angles"],S15:["t-nature","t-iso"],S17:["t-180"],S18:["t-natang"],
- S19:["t-cercle","t-droites","t-hauteur","t-mediane"],S20:["t-voc","t-nature","t-3cotes","t-angles","t-iso","t-180","t-natang","t-cercle","t-droites","t-hauteur","t-mediane"]};
+ S19:["t-cercle","t-droites","t-hauteur","t-mediane"],S20:["t-voc","t-nature","t-3cotes","t-angles","t-iso","t-180","t-natang","t-cercle","t-droites","t-hauteur","t-mediane"],
+ S21:["v-vocab","v-euclid"],S22:["v-euclid","v-pb"],S23:["v-mult","v-critere"],S24:["v-dec","v-encadre"],
+ S25:["v-conv","v-duree"],S26:["v-vocab","v-euclid","v-pb","v-mult","v-critere","v-dec","v-encadre","v-conv","v-duree"]};
 const NB_Q={S4:15,S11:15,S19:15};
 const SEANCES=[
  {id:"S1",obj:"Nommer un calcul (somme, différence, produit) et ses termes.",chap:"Opérations",k:"Opérations · séance 1",t:"Le vocabulaire des opérations",cours:"Partie 1, méthode comprise",docs:["coursO","coursOp","actO","actOc"],act:"Qui suis-je ? (cartes à découper)",prof:"Pourquoi 2 × (5 + 2) est-il un <b>produit</b> et pas une somme ? Le nom d'un calcul, c'est le nom de son <b>résultat</b> : on le nomme d'après la <b>dernière</b> opération faite. La parenthèse passe d'abord : 5 + 2 devient 7, et il reste 2 × 7. Une fois le gâteau sorti du four, on ne continue pas à l'appeler « des œufs, de la farine et du chocolat » : on a un gâteau. (5 + 2), c'est le gâteau, c'est 7 ; 2 × (5 + 2), c'est donc 2 × 7 : un produit.",
@@ -401,6 +404,17 @@ const SEANCES=[
  {id:"S19",obj:"Tracer le cercle circonscrit ; tracer et reconnaître hauteur, médiane, médiatrice.",chap:"Triangles",k:"Triangles · séance 6",t:"Le cercle circonscrit, les droites remarquables",cours:"Vignette du cercle circonscrit (définition, propriété des médiatrices), vignettes « Les droites remarquables » et « Tracer les droites remarquables », « À toi : quelle droite ? »",docs:["coursT","coursTp","ficheHaut","billets","billetsC"],act:"Les trois villages ; deux droites depuis un sommet",billet:10,
   dev:"<p><b>Apprendre la définition du cercle circonscrit et le tableau « Pour ne pas les confondre » (hauteur, médiane, médiatrice).</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Faire « Quelle construction ? » sur la vignette, avec la carte des constructions, et réviser le chapitre pour l'évaluation.</p><p><b>Apporter : tout le matériel de géométrie (règle, équerre, rapporteur, compas).</b></p>"},
  {id:"S20",obj:"Montrer ce que je sais sur les triangles, puis reprendre mes erreurs.",chap:"Triangles",k:"Triangles · évaluation",t:"Évaluation Triangles (45 min), puis remédiation",cours:"—",docs:[],act:"",eval:true,dev:""},
+ {id:"S21",obj:"Partager avec un reste : comprendre le vocabulaire de la division euclidienne.",chap:"Division, durées",k:"Division, durées · séance 1",t:"Partager : la division euclidienne",cours:"Partie 1 : définition, vocabulaire, reste plus petit que le diviseur",docs:["coursD","coursDp"],act:"Partage de 47 cartes en 6 paquets (recherche en binôme)",prof:"Faire vivre le partage : 47 cartes, 6 paquets. Chacun reçoit 7 cartes et il en reste 5. Écrire au tableau 47 = 6 × 7 + 5. Insister : le reste (5) est plus petit que le diviseur (6), sinon on pourrait encore donner une carte à chaque paquet.",
+  dev:"<p><b>Apprendre la partie 1 du cours : le vocabulaire de la division euclidienne.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Écrire sur le cahier trois divisions euclidiennes et entourer le dividende, le diviseur, le quotient et le reste.</p>"},
+ {id:"S22",obj:"Poser une division euclidienne et résoudre un problème avec reste.",chap:"Division, durées",k:"Division, durées · séance 2",t:"Poser la division, résoudre des problèmes",cours:"Partie 1 : méthode posée et vérification (diviseur × quotient + reste)",docs:["coursD","coursDp"],act:"Combien de boîtes pour ranger 158 œufs ? (au tableau)",prof:"Pour le problème des boîtes, faire distinguer deux questions : combien de boîtes pleines (le quotient) et combien d'œufs restent (le reste). Puis « combien de boîtes faut-il pour tout ranger ? » : c'est le quotient + 1 quand le reste n'est pas nul.",
+  dev:"<p><b>Apprendre la méthode « Poser une division euclidienne ».</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Poser deux divisions sur le cahier et vérifier avec diviseur × quotient + reste.</p>"},
+ {id:"S23",obj:"Reconnaître les multiples et les diviseurs, utiliser les critères de divisibilité.",chap:"Division, durées",k:"Division, durées · séance 3",t:"Multiples, diviseurs et critères de divisibilité",cours:"Partie 2 : définitions et tableau des critères",docs:["coursD","coursDp"],act:"Le portrait des nombres : oui/non pour trouver le nombre mystère",prof:"Faire le lien avec les tables : 42 est un multiple de 6 parce que 42 = 6 × 7. Pour les critères par 2, 5 et 10, on regarde seulement le chiffre des unités. Pour les autres nombres, on s'appuie sur les tables ou on pose la division : si le reste est 0, c'est un multiple.",
+  dev:"<p><b>Apprendre le tableau des critères de divisibilité (partie 2).</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Chercher trois nombres divisibles par 2, trois nombres divisibles par 5 et trois nombres divisibles par 10.</p>"},
+ {id:"S24",obj:"Continuer une division après la virgule pour trouver le quotient exact.",chap:"Division, durées",k:"Division, durées · séance 4",t:"La division décimale",cours:"Partie 3 : méthode et vérification",docs:["coursD","coursDp"],act:"Partager 9 m de ruban en 4 morceaux égaux",prof:"Faire constater qu'après 9 ÷ 4 = 2 et reste 1, on peut partager le mètre qui reste : 1 m = 10 dm, et 10 ÷ 4 = 2,5. D'où 9 ÷ 4 = 2,25. La virgule au quotient arrive quand on abaisse le premier 0 après la virgule.",
+  dev:"<p><b>Apprendre la partie 3 du cours (division décimale).</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Calculer 7,5 ÷ 3 et 11 ÷ 4 sur le cahier, puis vérifier en multipliant.</p>"},
+ {id:"S25",obj:"Convertir des durées et calculer une durée.",chap:"Division, durées",k:"Division, durées · séance 5",t:"Les durées : convertir et calculer",cours:"Partie 4 : tableau des durées, conversions, calculs",docs:["coursD","coursDp"],act:"Horaires de train et emploi du temps de la journée",prof:"Rappeler que 1 h = 60 min et non 100 min. Pour 11 h 05 − 8 h 35, on prend 1 h à 11 h : 10 h 65 min − 8 h 35 min. Faire vérifier par une addition : 2 h 30 + 8 h 35 = 11 h 05.",
+  dev:"<p><b>Réviser tout le chapitre pour l'évaluation : parties 1 à 4.</b></p><p><b>Exercices en ligne : "+LIEN+"</b></p><p>Refaire toutes les méthodes du cours, puis faire le contrôle blanc du chapitre.</p>"},
+ {id:"S26",obj:"Montrer ce que je sais sur la division et les durées, puis reprendre mes erreurs.",chap:"Division, durées",k:"Division, durées · évaluation",t:"Évaluation Division, durées (45 min), puis remédiation",cours:"—",docs:[],act:"",eval:true,dev:""},
 ];
 /* Cahier Mission Indigo 6e (chap. 9 Angles) différencié. Les élèves écrivent dans le cahier : chaque exercice n'est donné qu'une fois.
    - sans billet récent sur la notion (S7, S14) : progression pour tous, A essentiels → B entraînement → C défi ;
@@ -497,6 +511,7 @@ const PAGES={
  coursO:{S1:[1],S2:[2],S3:[3],S4:[3]},
  coursA:{S5:[1],S6:[1],S7:[2],S8:[2],S9:[2],S10:[3],S11:[4]},
  coursT:{S13:[1,2],S14:[3],S15:[4],S17:[5],S18:[6],S19:[7,8,9]},
+ coursD:{S21:[1],S22:[2],S23:[3],S24:[4],S25:[5]},
  actO:{S1:[1],S2:[2],S3:[2,3],S4:[3,4]},
 };
 /* Ce qui s'imprime pour chaque élève, pour la pochette de corrigés, ou ne s'imprime pas (à projeter, pour toi) */
@@ -547,6 +562,12 @@ const BLOCS={
  S18:[BL(10,"Questions flash : calcul du troisième angle"),BL(20,"Mesurer les angles des triangles construits (C4 à C7), à deux"),BL(20,"Cours : propriétés au tableau, vignette « À toi »"),BL(40,"Parcours point 6 ; cahier d'activités pour ceux qui ont fini","p")],
  S19:[BL(5,"Questions flash : la médiatrice d'un segment"),BL(15,"Recherche à deux : les trois villages, sur la vignette du cercle circonscrit"),BL(15,"Cours : le cercle circonscrit, définition, propriété des médiatrices"),BL(15,"Recherche à deux : depuis C, une droite perpendiculaire à [AB] et une droite par le milieu de [AB]"),BL(20,"Cours : vignettes des droites remarquables ; tracer une hauteur, une médiane ; tableau « Pour ne pas les confondre »"),BL(10,"À toi : quelle droite ? (vignette), correction","e"),BL(10,"Billet de sortie n°10 : cercle circonscrit et droites remarquables","b")],
  S20:[BL(45,"Évaluation Triangles","v"),BL(45,"Remédiation à partir des évaluations","e",0)],
+ S21:[BL(10,"Questions flash : tables de multiplication"),BL(20,"Activité : 47 cartes à partager en 6 paquets, en binôme"),BL(20,"Cours : partie 1, définition, vocabulaire, égalité a = b × q + r"),BL(15,"Entraînement : reconnaître le dividende, le diviseur, le quotient et le reste","e"),BL(5,"Bilan, devoirs","e",0)],
+ S22:[BL(10,"Questions flash : vocabulaire de la division"),BL(20,"Cours : poser une division euclidienne et vérifier"),BL(15,"Problème des boîtes d'œufs au tableau"),BL(20,"Entraînement : division euclidienne et problèmes","e"),BL(5,"Bilan, devoirs","e",0)],
+ S23:[BL(10,"Questions flash : tables et multiples"),BL(15,"Recherche : 42 est-il un multiple de 6 ? de 7 ?"),BL(20,"Cours : multiples, diviseurs, tableau des critères"),BL(10,"Jeu du portrait des nombres en binôme"),BL(15,"Entraînement : multiples et critères","e"),BL(5,"Bilan, devoirs","e",0)],
+ S24:[BL(10,"Questions flash : quotient et reste"),BL(15,"Activité : partager 9 m de ruban en 4 morceaux égaux"),BL(20,"Cours : division décimale, placer la virgule, vérifier"),BL(20,"Entraînement : quotients décimaux et encadrements","e"),BL(5,"Bilan, devoirs","e",0)],
+ S25:[BL(10,"Questions flash : 1 h = 60 min, 1 min = 60 s"),BL(15,"Activité : lire un horaire de train, calculer la durée du trajet"),BL(20,"Cours : convertir et calculer avec des durées"),BL(20,"Entraînement : conversions et calculs de durées","e"),BL(5,"Bilan, devoirs","e",0)],
+ S26:[BL(45,"Évaluation Division, durées","v"),BL(45,"Remédiation à partir de l'évaluation","e",0)],
 };
 for(const k in BLOCS)BLOCS[k].forEach(b=>{b.t=bTxt(b.t)});
 /* Trace écrite par étape du déroulé : TRACES[séance][n° d'étape], y = c (à coller), e (au tableau), k (construction dans le cahier).
@@ -677,9 +698,10 @@ const hashStr=str=>{let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(
 const MAT={S1:"ciseaux",S2:"ciseaux, colle",S3:"",S4:"ciseaux, colle",S5:"",S6:"rapporteur",
  S7:"rapporteur",S8:"rapporteur",S9:"rapporteur, règle, feutre",S10:"rapporteur, règle",
  S11:"rapporteur, règle, ciseaux",S12:"rapporteur, règle, équerre",S13:"compas, règle",S14:"compas, rapporteur, règle",S15:"équerre, compas, règle",
-S17:"ciseaux, rapporteur",S18:"rapporteur, règle",S19:"compas, équerre, règle, une tenue pour sortir",S20:"règle, équerre, rapporteur, compas"};
-const CHN={"Opérations":[5,4],"Angles":[6,7],"Triangles":[7,7]};
-const REVISE={S4:1,S11:1,S19:1}; // devoirs « réviser pour l'évaluation » : à donner avant le créneau de l'évaluation
+S17:"ciseaux, rapporteur",S18:"rapporteur, règle",S19:"compas, équerre, règle, une tenue pour sortir",S20:"règle, équerre, rapporteur, compas",
+ S21:"",S22:"",S23:"",S24:"règle graduée",S25:"",S26:""};
+const CHN={"Opérations":[5,4],"Angles":[6,7],"Triangles":[7,7],"Division, durées":[8,6]};
+const REVISE={S4:1,S11:1,S19:1,S25:1}; // devoirs « réviser pour l'évaluation » : à donner avant le créneau de l'évaluation
 const JOURS=["","lundi","mardi","mercredi","jeudi","vendredi"];
 const fmtJ=(s,o)=>pdate(s).toLocaleDateString("fr-FR",o||{weekday:"short",day:"numeric",month:"short"});
 const fmtD=m=>m>=60?(Math.floor(m/60)+"h"+(m%60?String(m%60).padStart(2,"0"):"")):m+" min";
@@ -1820,7 +1842,7 @@ function renderSeances(c){
     ${nx?`<p class="now">On en est à : <b>${esc(nx.k)}</b> · ${esc(nx.t)} <span class="hint">(${nx.id})</span></p><p class="hint">${esc(chapPos(nx))}.${c.edt?" Le suivi se fait dans la vue par créneau.":" Coche la séance quand elle est faite."}</p>`:`<p class="now">Toute la période est faite.</p>`}
     <p class="hint">Les devoirs en gras sont ceux des élèves avec un tiers temps ; les autres font tout.</p>
     ${done?`<div class="row"><button class="btn small" data-passes="1" aria-pressed="${!!ui.passes}">${ui.passes?"Masquer":"Voir"} les séances passées (${done})</button></div>`:""}</div>`;
-  for(const chap of ["Opérations","Angles","Triangles"]){
+  for(const chap of ["Opérations","Angles","Triangles","Division, durées"]){
     const vis=SEANCES.filter(x=>x.chap===chap&&(ui.passes||!seanceFaite(c,x.id)));if(!vis.length)continue;
     html+=`<div class="chap"><h2>${chap}</h2>`;
     for(const s of vis){

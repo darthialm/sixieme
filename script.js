@@ -3871,6 +3871,10 @@ const CTL_COMPS = [
   ['Les angles d\'un triangle', ['t-180', 't-natang']],
   ['Construire un triangle', ['t-3cotes', 't-angles', 't-iso', 't-rect', 't-cercle']],
   ['Hauteur, médiane, médiatrice', ['t-droites', 't-hauteur', 't-mediane']],
+  ['Division euclidienne : quotient et reste', ['v-vocab', 'v-euclid', 'v-pb']],
+  ['Multiples et diviseurs', ['v-mult', 'v-critere']],
+  ['Division décimale', ['v-dec', 'v-encadre']],
+  ['Durées : convertir, calculer', ['v-conv', 'v-duree']],
 ];
 const CTL_MAXN = 9; // questions par compétence (un seul chiffre dans le lien du QR code)
 const ctlSubs = (k) => String(k || '').split('~').filter((s) => GENS[s]);

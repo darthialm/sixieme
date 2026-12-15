@@ -1549,6 +1549,415 @@ function genTriMediane() {
 }
 
 /* =========================================================
+   Chapitre 8 — Division, durées
+   ========================================================= */
+const eucl = (a, b) => ({ q: Math.floor(a / b), r: a % b });
+/** heure (0-23) et minute d'un instant, à partir de minutes depuis minuit */
+function hm(h, m) { const t = ((h * 60 + m) % 1440 + 1440) % 1440; return { h: Math.floor(t / 60), m: t % 60 }; }
+const hmTxt = (h, m) => `${h} h ${m < 10 ? '0' + m : m}`;
+
+/* ---------- Vocabulaire de la division euclidienne ---------- */
+function genDivVocab(hard = false) {
+  const b = rand(4, 9), q = rand(6, 24), r = pick([0, rand(1, b - 1), rand(1, b - 1)]), a = b * q + r;
+  const aide = `Dans l'égalité <b>${fmt(a)} = ${b} × ${fmt(q)} + ${r}</b> : le <b>dividende</b> est le nombre que l'on partage (${fmt(a)}), le <b>diviseur</b> est le nombre de parts (${b}), le <b>quotient</b> est le nombre de parts entières (${fmt(q)}) et le <b>reste</b> est ce qui reste (${r}).`;
+  const hints = [`Relis le vocabulaire de la division euclidienne dans ${ficheLink('division')}.`, aide];
+  if (hard) {
+    const forme = pick(['dividende', 'diviseur']);
+    if (forme === 'dividende') {
+      return {
+        _forme: 'dividende',
+        hints,
+        q: `<p class="statement">Dans une division euclidienne, le <b>diviseur</b> est ${b}, le <b>quotient</b> est ${fmt(q)} et le <b>reste</b> est ${r}.</p><p class="big">Quel est le <b>dividende</b> ? ${inp('num', 'Dividende')}</p>`,
+        check(rt) {
+          const y = val(rt); if (!y) return null;
+          const ok = eq(y.value, a); markInput(rt, 0, ok);
+          return { ok, msg: `Dividende = diviseur × quotient + reste = ${b} × ${fmt(q)} + ${r} = <b>${fmt(a)}</b>.` };
+        },
+      };
+    }
+    return {
+      _forme: 'diviseur',
+      hints,
+      q: `<p class="statement">Dans une division euclidienne, le <b>dividende</b> est ${fmt(a)}, le <b>quotient</b> est ${fmt(q)} et le <b>reste</b> est ${r}.</p><p class="big">Quel est le <b>diviseur</b> ? ${inp('num', 'Diviseur')}</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, b); markInput(rt, 0, ok);
+        return { ok, msg: `Dividende − reste = ${fmt(a)} − ${r} = ${fmt(a - r)}, et ${fmt(a - r)} ÷ ${fmt(q)} = <b>${b}</b> : le diviseur est ${b}.` };
+      },
+    };
+  }
+  const role = rand(0, 3), names = ['dividende', 'diviseur', 'quotient', 'reste'], answers = [a, b, q, r];
+  return {
+    _forme: 'role-' + role,
+    hints,
+    remediate(rt) {
+      const y = val(rt); if (!y) return null;
+      if (eq(y.value, answers[role])) return null;
+      const autre = answers.findIndex((v, i) => i !== role && eq(v, y.value));
+      if (autre >= 0) return `Attention : ${fmt(y.value)} est le <b>${names[autre]}</b>, pas le ${names[role]}.`;
+      return `Relis l'égalité : ${fmt(a)} = ${b} × ${fmt(q)} + ${r}. Le ${names[role]} est ${['le nombre partagé', 'le nombre de parts', 'le nombre de parts entières', 'ce qui reste'][role]}.`;
+    },
+    q: `<p class="statement">Dans la division euclidienne de <b>${fmt(a)}</b> par <b>${b}</b>, on a écrit :<br><b>${fmt(a)} = ${b} × ${fmt(q)} + ${r}</b>.</p><p class="big">Quel est le <b>${names[role]}</b> ? ${inp('num', names[role])}</p>`,
+    check(rt) {
+      const y = val(rt); if (!y) return null;
+      const ok = eq(y.value, answers[role]); markInput(rt, 0, ok);
+      return { ok, msg: `${fmt(a)} = ${b} × ${fmt(q)} + ${r} : le ${names[role]} est <b>${fmt(answers[role])}</b>.` };
+    },
+  };
+}
+
+/* ---------- Quotient et reste d'une division euclidienne ---------- */
+function genDivEuclid(hard = false) {
+  const b = rand(3, 9), q = rand(6, 26), r = rand(1, b - 1), a = b * q + r;
+  const aide = `Cherche le plus grand multiple de ${b} contenu dans ${fmt(a)} : ${b} × ${fmt(q)} = ${fmt(b * q)}, et ${fmt(a)} − ${fmt(b * q)} = ${r}.`;
+  const hints = [`Relis la méthode « Poser une division euclidienne » dans ${ficheLink('division')}.`, aide];
+  if (hard) {
+    const forme = pick(['suivant', 'precedent']);
+    if (forme === 'suivant') {
+      const ans = a + (b - r);
+      return {
+        _forme: 'multiple-suivant',
+        hints,
+        q: `<p class="statement">Le reste de la division euclidienne de <b>${fmt(a)}</b> par <b>${b}</b> est ${r}.</p><p class="big">Quel est le plus petit multiple de ${b} <b>strictement supérieur</b> à ${fmt(a)} ? ${inp('num', 'Multiple')}</p>`,
+        check(rt) {
+          const y = val(rt); if (!y) return null;
+          const ok = eq(y.value, ans); markInput(rt, 0, ok);
+          return { ok, msg: `Il manque ${b - r} pour atteindre le multiple suivant : ${fmt(a)} + ${b - r} = <b>${fmt(ans)}</b> (${b} × ${fmt(q + 1)}).` };
+        },
+      };
+    }
+    const ans = b * q;
+    return {
+      _forme: 'multiple-precedent',
+      hints,
+      q: `<p class="statement">Dans la division euclidienne de <b>${fmt(a)}</b> par <b>${b}</b>, le quotient est ${fmt(q)} et le reste est ${r}.</p><p class="big">Quel est le plus grand multiple de ${b} <b>inférieur ou égal</b> à ${fmt(a)} ? ${inp('num', 'Multiple')}</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, ans); markInput(rt, 0, ok);
+        return { ok, msg: `C'est ${b} × ${fmt(q)} = <b>${fmt(ans)}</b> ; il reste ${r}, donc le multiple suivant (${fmt(a + b - r)}) est trop grand.` };
+      },
+    };
+  }
+  return {
+    _forme: 'quotient-reste',
+    hints,
+    remediate(rt) {
+      const yq = val(rt, 0), yr = val(rt, 1); if (!yq && !yr) return null;
+      if (yq && eq(yq.value, q) && yr && eq(yr.value, r)) return null;
+      if (yr && yr.value >= b) return `Le reste doit être <b>plus petit que le diviseur</b> (${b}) : on peut encore faire une part.`;
+      return null;
+    },
+    q: `<p class="statement">Effectue la division euclidienne de <b>${fmt(a)}</b> par <b>${b}</b>.</p><p class="big">${fmt(a)} = ${b} × ${inp('num', 'Quotient')} + ${inp('num', 'Reste')}</p>`,
+    check(rt) {
+      const yq = val(rt, 0), yr = val(rt, 1);
+      if (!yq || !yr) return { retry: true, msg: 'Écris le quotient <b>et</b> le reste.' };
+      const ok = eq(yq.value, q) && eq(yr.value, r);
+      markInput(rt, 0, eq(yq.value, q)); markInput(rt, 1, eq(yr.value, r));
+      return { ok, msg: `Le plus grand multiple est ${b} × ${fmt(q)} = ${fmt(b * q)} ; ${fmt(a)} − ${fmt(b * q)} = ${r}. Donc ${fmt(a)} = ${b} × <b>${fmt(q)}</b> + <b>${r}</b>.` };
+    },
+  };
+}
+
+/* ---------- Problème de partage avec reste ---------- */
+function genDivPb(hard = false) {
+  const sit = pick([
+    { quoi: 'œufs', b: 12, ou: 'boîtes', un: 'œufs' },
+    { quoi: 'stylos', b: 10, ou: 'paquets', un: 'stylos' },
+    { quoi: 'crayons', b: 8, ou: 'pochettes', un: 'crayons' },
+    { quoi: 'livres', b: 6, ou: 'cartons', un: 'livres' },
+    { quoi: 'bouteilles', b: 15, ou: 'casiers', un: 'bouteilles' },
+  ]);
+  const q = rand(4, 16), r = rand(1, sit.b - 1), a = sit.b * q + r;
+  const hints = [`Relis la méthode « Résoudre un problème avec une division » dans ${ficheLink('division')}.`, `Partage ${fmt(a)} ${sit.quoi} en ${sit.ou} de ${sit.b}. Le quotient est le nombre de ${sit.ou} complètes, le reste est ce qui n'est pas rangé.`];
+  if (hard) {
+    return {
+      _forme: 'combien-faut-il',
+      hints,
+      q: `<p class="statement">Pour la fête de l'école, on a <b>${fmt(a)} ${sit.quoi}</b>. On les range dans des ${sit.ou} de <b>${sit.b}</b>.</p><p class="big">Combien de ${sit.ou} faut-il pour tout ranger ? ${inp('num', 'Nombre de ' + sit.ou)}</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, q + 1); markInput(rt, 0, ok);
+        return { ok, msg: `${fmt(a)} = ${sit.b} × ${fmt(q)} + ${r} : ${fmt(q)} ${sit.ou} sont pleines, mais il reste ${r} ${sit.un}. Il faut donc <b>${q + 1} ${sit.ou}</b> (la dernière n'est pas pleine).` };
+      },
+    };
+  }
+  return {
+    _forme: 'completes-et-reste',
+    hints,
+    q: `<p class="statement">Une fermière a <b>${fmt(a)} ${sit.quoi}</b>. Elle les range dans des ${sit.ou} de <b>${sit.b}</b>.</p><p class="big">Combien de ${sit.ou} peut-elle remplir complètement ? ${inp('num', 'Complètes')}<br>Combien en reste-t-il ? ${inp('num', 'Restants')}</p>`,
+    check(rt) {
+      const yq = val(rt, 0), yr = val(rt, 1);
+      if (!yq || !yr) return { retry: true, msg: 'Réponds aux deux questions.' };
+      const ok = eq(yq.value, q) && eq(yr.value, r);
+      markInput(rt, 0, eq(yq.value, q)); markInput(rt, 1, eq(yr.value, r));
+      return { ok, msg: `${fmt(a)} = ${sit.b} × ${fmt(q)} + ${r} : <b>${fmt(q)} ${sit.ou}</b> complètes, et il reste <b>${r} ${sit.un}</b>.` };
+    },
+  };
+}
+
+/* ---------- Multiples et diviseurs ---------- */
+function genDivMult(hard = false) {
+  const m = rand(3, 9);
+  if (hard) {
+    const p = pick([3, 4, 5]);
+    const lcm = m * p / gcd(m, p);
+    const seuil = pick([30, 40, 50]);
+    const bot = Math.floor(seuil / lcm) + 1, ans = lcm * rand(bot, bot + 4);
+    return {
+      _forme: 'multiple-commun',
+      hints: [`Relis « Multiples et diviseurs » dans ${ficheLink('division')}.`, `Un nombre multiple de ${m} et de ${p} est un multiple de ${lcm} (${m} × ${p} quand ils n'ont pas de facteur commun).`],
+      q: `<p class="statement">Trouve un nombre <b>plus grand que ${seuil}</b> qui soit à la fois <b>multiple de ${m}</b> et <b>multiple de ${p}</b>.</p><p class="big">${inp('num', 'Nombre')}</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const n = y.value, ok = Number.isInteger(n) && n > seuil && n % m === 0 && n % p === 0;
+        markInput(rt, 0, ok);
+        return { ok, msg: ok ? `Oui : ${fmt(n)} = ${m} × ${fmt(n / m)} = ${p} × ${fmt(n / p)}.` : `Il faut un multiple de ${m} <b>et</b> de ${p} : cherche dans la table de ${lcm}. Par exemple <b>${fmt(ans)}</b>.` };
+      },
+    };
+  }
+  if (Math.random() < 0.5) {
+    const b = pick([3, 4, 6, 7, 8, 9]);
+    const good = shuffle([b * rand(2, 9), b * rand(10, 20), b * rand(21, 30)]).slice(0, 3);
+    const bad = [];
+    while (bad.length < 3) { const n = b * rand(2, 25) + pick([-2, -1, 1, 2]); if (n > 0 && !good.includes(n) && !bad.includes(n) && n % b !== 0) bad.push(n); }
+    const items = shuffle([...good.map((n) => ({ html: `<b>${fmt(n)}</b>`, ok: true, kind: 'bon' })), ...bad.map((n) => ({ html: `<b>${fmt(n)}</b>`, ok: false, kind: 'faux', n }))]);
+    return Object.assign(multiQ(`<p class="statement">Coche tous les nombres qui sont des <b>multiples de ${b}</b>.</p>`, items,
+      `Les multiples de ${b} sont dans la table de ${b} : ${good.sort((x, y) => x - y).map((n) => `${fmt(n)} = ${b} × ${n / b}`).join(', ')}.`,
+      (kind, it) => kind === 'faux' ? `${fmt(it.n)} n'est pas dans la table de ${b}. Quel multiple de ${b} est juste avant ? juste après ?` : null, { col: false }), { _forme: 'coche' });
+  }
+  const good = [m * rand(2, 5), m * rand(6, 9), m * rand(10, 12)];
+  return {
+    _forme: 'ecris',
+    hints: [`Relis « Multiples et diviseurs » dans ${ficheLink('division')}.`, `Les multiples de ${m} s'obtiennent en multipliant ${m} par 1, 2, 3… : ${m}, ${m * 2}, ${m * 3}…`],
+    q: `<p class="statement">Écris <b>trois multiples de ${m}</b> (différents de 0).</p><p class="big">${inp('num', 'Multiple 1')} &nbsp; ${inp('num', 'Multiple 2')} &nbsp; ${inp('num', 'Multiple 3')}</p>`,
+    check(rt) {
+      const vs = [0, 1, 2].map((i) => val(rt, i));
+      if (vs.every((v) => !v)) return null;
+      if (vs.some((v) => !v)) return { retry: true, msg: 'Écris trois nombres.' };
+      const oks = vs.map((v) => Number.isInteger(v.value) && v.value > 0 && v.value % m === 0);
+      vs.forEach((v, i) => markInput(rt, i, oks[i]));
+      const ok = oks.every(Boolean);
+      return { ok, msg: ok ? `${vs.map((v) => fmt(v.value)).join(', ')} sont bien des multiples de ${m}.` : `Il faut trois nombres de la table de ${m}. Par exemple ${good.map((n) => fmt(n)).join(', ')}.` };
+    },
+  };
+}
+
+/* ---------- Critères de divisibilité ---------- */
+function genDivCritere(hard = false) {
+  const d = pick([2, 3, 4, 5, 9, 10]);
+  const regle = {
+    2: 'un nombre est divisible par 2 quand son chiffre des unités est 0, 2, 4, 6 ou 8.',
+    3: 'un nombre est divisible par 3 quand la somme de ses chiffres est divisible par 3.',
+    4: 'un nombre est divisible par 4 quand le nombre formé par ses deux derniers chiffres est divisible par 4.',
+    5: 'un nombre est divisible par 5 quand son chiffre des unités est 0 ou 5.',
+    9: 'un nombre est divisible par 9 quand la somme de ses chiffres est divisible par 9.',
+    10: 'un nombre est divisible par 10 quand son chiffre des unités est 0.',
+  }[d];
+  if (hard) {
+    const h = rand(1, 8), u = rand(0, 9), cible = pick([3, 9]);
+    const base = h * 10 + u, somme = h + u;
+    return {
+      _forme: 'chiffre-' + cible,
+      hints: [`Relis le tableau des critères de divisibilité dans ${ficheLink('division')}.`, `La somme des chiffres de ${h}▲${u} sera ${somme} + ▲.`],
+      q: `<p class="statement">Quel chiffre peut-on écrire à la place de ▲ pour que le nombre <b>${h}▲${u}</b> soit divisible par <b>${cible}</b> ?</p><p class="big">▲ = ${inp('num', 'Chiffre')}</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const n = Number.isInteger(y.value) && y.value >= 0 && y.value <= 9;
+        const ok = n && (somme + y.value) % cible === 0;
+        markInput(rt, 0, ok);
+        return { ok, msg: ok ? `Oui : ${h}▲${u} devient ${h}${y.value}${u} et ${somme} + ${y.value} = ${somme + y.value}, divisible par ${cible}.` : `La somme des chiffres doit être divisible par ${cible}. ${somme} + ▲ doit donc valoir ${cible}, ${2 * cible}, ${3 * cible}…` };
+      },
+    };
+  }
+  let n = d * rand(12, 300);
+  const oui = Math.random() < 0.5;
+  if (!oui) { do { n += rand(1, 4); } while (n % d === 0); }
+  const digits = String(n).split('').reduce((s, c) => s + Number(c), 0);
+  const detail = d === 3 || d === 9 ? `La somme des chiffres vaut ${digits}.` : d === 4 ? `Le nombre formé par les deux derniers chiffres est ${String(n).slice(-2)}.` : `Le chiffre des unités est ${String(n).slice(-1)}.`;
+  const o = mcq(`<p class="statement">Le nombre <b>${fmt(n)}</b> est-il divisible par <b>${d}</b> ?</p>`, ['Oui', 'Non'], oui ? 0 : 1,
+    `${detail} ${regle.charAt(0).toUpperCase() + regle.slice(1)} Donc <b>${fmt(n)} ${oui ? 'est' : "n'est pas"}</b> divisible par ${d}.`, { keepOrder: true, col: false });
+  return withHints(withRemed(o, () => `${regle.charAt(0).toUpperCase() + regle.slice(1)} Utilise-le pour ${fmt(n)}.`), [`Relis le tableau des critères de divisibilité dans ${ficheLink('division')}.`, regle]);
+}
+
+/* ---------- Division décimale ---------- */
+function genDivDec(hard = false) {
+  if (hard) {
+    const b = pick([4, 8, 20, 25]), n = rand(1, 9), q = n / b;
+    return {
+      _forme: 'trois-decimales',
+      hints: [`Relis « Division décimale » dans ${ficheLink('division')}.`, `Quand il reste quelque chose après l'unité, on continue : on abaisse un 0 et on place la virgule au quotient.`],
+      q: `<p class="statement">Calcule le quotient exact de <b>${n}</b> par <b>${b}</b>.</p><p class="big">${n} ÷ ${b} = ${inp('num', 'Quotient')}</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, q); markInput(rt, 0, ok);
+        return { ok, msg: `${n} ÷ ${b} = <b>${fmt(q)}</b> (vérification : ${b} × ${fmt(q)} = ${n}).` };
+      },
+    };
+  }
+  const b = rand(2, 9);
+  const dec = pick([1, 1, 2]);
+  const k = dec === 1 ? rand(15, 250) : rand(105, 1450);
+  const q = k / 10 ** dec, a = (k * b) / 10 ** dec;
+  return {
+    _forme: 'dec-' + dec,
+    hints: [`Relis « Division décimale » dans ${ficheLink('division')}.`, `Écris la division, puis continue après la virgule : quand il reste quelque chose, abaisse un 0 et place la virgule au quotient.`],
+    remediate(rt) {
+      const y = val(rt); if (!y) return null;
+      if (eq(y.value, q)) return null;
+      if (eq(y.value, Math.floor(q))) return 'Tu t\'es arrêté au quotient entier : la division n\'est pas finie, il reste quelque chose. Abaisse un 0 et continue après la virgule.';
+      return null;
+    },
+    q: `<p class="statement">Calcule le quotient exact de <b>${fmt(a)}</b> par <b>${b}</b>.</p><p class="big">${fmt(a)} ÷ ${b} = ${inp('num', 'Quotient')}</p>`,
+    check(rt) {
+      const y = val(rt); if (!y) return null;
+      const ok = eq(y.value, q); markInput(rt, 0, ok);
+      return { ok, msg: `${fmt(a)} ÷ ${b} = <b>${fmt(q)}</b> (vérification : ${b} × ${fmt(q)} = ${fmt(a)}).` };
+    },
+  };
+}
+
+/* ---------- Encadrer un quotient ---------- */
+function genDivEncadre() {
+  const b = rand(3, 9), q = rand(5, 24), r = rand(1, b - 1), a = b * q + r;
+  return {
+    _forme: 'encadre',
+    hints: [`Relis « Encadrer un quotient » dans ${ficheLink('division')}.`, `Cherche les deux multiples de ${b} qui entourent ${fmt(a)} : ${b} × ${fmt(q)} = ${fmt(b * q)} et ${b} × ${fmt(q + 1)} = ${fmt(b * (q + 1))}.`],
+    q: `<p class="statement">Sans calculatrice, encadre le quotient de <b>${fmt(a)}</b> par <b>${b}</b> entre deux nombres entiers consécutifs.</p><p class="big">${inp('num', 'Plus petit')} &lt; ${fmt(a)} ÷ ${b} &lt; ${inp('num', 'Plus grand')}</p>`,
+    check(rt) {
+      const y1 = val(rt, 0), y2 = val(rt, 1);
+      if (!y1 || !y2) return { retry: true, msg: 'Écris les deux nombres entiers.' };
+      const ok = eq(y1.value, q) && eq(y2.value, q + 1);
+      markInput(rt, 0, eq(y1.value, q)); markInput(rt, 1, eq(y2.value, q + 1));
+      return { ok, msg: `${b} × ${fmt(q)} = ${fmt(b * q)} et ${b} × ${fmt(q + 1)} = ${fmt(b * (q + 1))}. Comme ${fmt(b * q)} < ${fmt(a)} < ${fmt(b * (q + 1))}, le quotient est entre <b>${fmt(q)}</b> et <b>${fmt(q + 1)}</b>.` };
+    },
+  };
+}
+
+/* ---------- Durées : conversions ---------- */
+function genDureeConv(hard = false) {
+  const hints = [`Relis le tableau des durées dans ${ficheLink('division')}.`, '1 h = 60 min, 1 min = 60 s, 1 jour = 24 h.'];
+  if (hard) {
+    const h = pick([0.25, 0.5, 0.75, 1.5, 2.25]), min = h * 60;
+    return {
+      _forme: 'decimales',
+      hints,
+      q: `<p class="statement">Exprime <b>${fmt(h)} h</b> en minutes.</p><p class="big">${fmt(h)} h = ${inp('num', 'Minutes')} min</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, min); markInput(rt, 0, ok);
+        return { ok, msg: `1 h = 60 min, donc ${fmt(h)} h = ${fmt(h)} × 60 = <b>${fmt(min)} min</b>.` };
+      },
+    };
+  }
+  const v = rand(0, 3);
+  if (v === 0) {
+    const h = rand(1, 5), m = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), tot = 60 * h + m;
+    return {
+      _forme: 'h-min',
+      hints,
+      q: `<p class="statement">Exprime <b>${hmTxt(h, m)}</b> en minutes.</p><p class="big">${hmTxt(h, m)} = ${inp('num', 'Minutes')} min</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, tot); markInput(rt, 0, ok);
+        return { ok, msg: `${h} h = ${h * 60} min, puis ${h * 60} + ${m} = <b>${tot} min</b>.` };
+      },
+    };
+  }
+  if (v === 1) {
+    const m = rand(2, 9), s = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), tot = 60 * m + s;
+    return {
+      _forme: 'min-s',
+      hints,
+      q: `<p class="statement">Exprime <b>${m} min ${s} s</b> en secondes.</p><p class="big">${m} min ${s} s = ${inp('num', 'Secondes')} s</p>`,
+      check(rt) {
+        const y = val(rt); if (!y) return null;
+        const ok = eq(y.value, tot); markInput(rt, 0, ok);
+        return { ok, msg: `${m} min = ${m * 60} s, puis ${m * 60} + ${s} = <b>${tot} s</b>.` };
+      },
+    };
+  }
+  if (v === 2) {
+    const h = rand(1, 6), m = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), tot = 60 * h + m;
+    return {
+      _forme: 'min-vers-h',
+      hints,
+      q: `<p class="statement">Convertis <b>${tot} min</b> en heures et minutes.</p><p class="big">${tot} min = ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+      check(rt) {
+        const yh = val(rt, 0), ym = val(rt, 1);
+        if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
+        const ok = eq(yh.value, h) && eq(ym.value, m);
+        markInput(rt, 0, eq(yh.value, h)); markInput(rt, 1, eq(ym.value, m));
+        return { ok, msg: `${tot} = 60 × ${h} + ${m}, donc <b>${hmTxt(h, m)}</b>.` };
+      },
+    };
+  }
+  const m = rand(2, 6), s = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), tot = 60 * m + s;
+  return {
+    _forme: 's-vers-min',
+    hints,
+    q: `<p class="statement">Convertis <b>${tot} s</b> en minutes et secondes.</p><p class="big">${tot} s = ${inp('num', 'Minutes')} min ${inp('num', 'Secondes')} s</p>`,
+    check(rt) {
+      const ym = val(rt, 0), ys = val(rt, 1);
+      if (!ym || !ys) return { retry: true, msg: 'Écris les minutes et les secondes.' };
+      const ok = eq(ym.value, m) && eq(ys.value, s);
+      markInput(rt, 0, eq(ym.value, m)); markInput(rt, 1, eq(ys.value, s));
+      return { ok, msg: `${tot} = 60 × ${m} + ${s}, donc <b>${m} min ${s} s</b>.` };
+    },
+  };
+}
+
+/* ---------- Durées : calculs ---------- */
+function genDureeCalc(hard = false) {
+  const hints = [`Relis « Calculer avec des durées » dans ${ficheLink('division')}.`, 'Pour ajouter ou soustraire des durées, sépare les heures et les minutes ; 60 min font 1 h.'];
+  if (hard) {
+    const h1 = rand(21, 23), m1 = pick([10, 15, 20, 25, 30, 35, 40, 45, 50]), h2 = rand(0, 3), m2 = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+    const dep = h1 * 60 + m1, arr = h2 * 60 + m2 + (h2 < 12 ? 1440 : 0), dur = arr - dep, dh = Math.floor(dur / 60), dm = dur % 60;
+    return {
+      _forme: 'nuit',
+      hints,
+      q: `<p class="statement">Un train part à <b>${hmTxt(h1, m1)}</b> et arrive le lendemain à <b>${hmTxt(h2, m2)}</b>.</p><p class="big">Combien de temps dure le trajet ? ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+      check(rt) {
+        const yh = val(rt, 0), ym = val(rt, 1);
+        if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
+        const ok = eq(yh.value, dh) && eq(ym.value, dm);
+        markInput(rt, 0, eq(yh.value, dh)); markInput(rt, 1, eq(ym.value, dm));
+        return { ok, msg: `De ${hmTxt(h1, m1)} à minuit : ${24 * 60 - dep} min. Puis ${h2 * 60 + m2} min jusqu'à ${hmTxt(h2, m2)}. Total : ${24 * 60 - dep} + ${h2 * 60 + m2} = ${dur} min = <b>${hmTxt(dh, dm)}</b>.` };
+      },
+    };
+  }
+  if (Math.random() < 0.5) {
+    const h1 = rand(7, 19), m1 = pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), dh = rand(1, 2), dm = pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+    const dur = dh * 60 + dm, end = hm(h1, m1 + dur), h2 = end.h, m2 = end.m;
+    return {
+      _forme: 'fin',
+      hints,
+      q: `<p class="statement">Un film commence à <b>${hmTxt(h1, m1)}</b> et dure <b>${hmTxt(dh, dm)}</b>.</p><p class="big">À quelle heure se termine-t-il ? ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+      check(rt) {
+        const yh = val(rt, 0), ym = val(rt, 1);
+        if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
+        const ok = eq(yh.value, h2) && eq(ym.value, m2);
+        markInput(rt, 0, eq(yh.value, h2)); markInput(rt, 1, eq(ym.value, m2));
+        return { ok, msg: `${hmTxt(h1, m1)} + ${hmTxt(dh, dm)} : ${m1} + ${dm} = ${m1 + dm} min${m1 + dm >= 60 ? ` = 1 h ${m1 + dm - 60} min` : ''}. Il se termine à <b>${hmTxt(h2, m2)}</b>.` };
+      },
+    };
+  }
+  const h1 = rand(7, 13), m1 = pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), h2 = rand(h1 + 1, 18), m2 = pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+  const dur = (h2 * 60 + m2) - (h1 * 60 + m1), dh = Math.floor(dur / 60), dm = dur % 60;
+  return {
+    _forme: 'duree',
+    hints,
+    q: `<p class="statement">Un train part à <b>${hmTxt(h1, m1)}</b> et arrive à <b>${hmTxt(h2, m2)}</b>.</p><p class="big">Combien de temps dure le trajet ? ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+    check(rt) {
+      const yh = val(rt, 0), ym = val(rt, 1);
+      if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
+      const ok = eq(yh.value, dh) && eq(ym.value, dm);
+      markInput(rt, 0, eq(yh.value, dh)); markInput(rt, 1, eq(ym.value, dm));
+      return { ok, msg: `De ${hmTxt(h1, m1)} à ${hmTxt(h2, m2)} : ${h2 - h1} h ${m2 - m1 >= 0 ? '+' : '−'} ${Math.abs(m2 - m1)} min = <b>${hmTxt(dh, dm)}</b>.` };
+    },
+  };
+}
+
+/* =========================================================
    Registre et chapitres
    ========================================================= */
 Object.assign(GENS, {
@@ -1582,11 +1991,22 @@ Object.assign(GENS, {
   't-droites': { ch: 'triangles', f: genTriDroites, label: 'Reconnaître hauteur, médiane, médiatrice' },
   't-hauteur': { ch: 'triangles', f: genTriHauteur, label: 'Tracer une hauteur', slow: true },
   't-mediane': { ch: 'triangles', f: genTriMediane, label: 'Tracer une médiane', slow: true },
+  // Chapitre 8 — Division, durées
+  'v-vocab': { ch: 'division', f: genDivVocab, label: 'Le vocabulaire de la division euclidienne', hard: true, t: 1.5 },
+  'v-euclid': { ch: 'division', f: genDivEuclid, label: 'Quotient et reste d\'une division euclidienne', hard: true, t: 3 },
+  'v-pb': { ch: 'division', f: genDivPb, label: 'Résoudre un problème de partage', hard: true, t: 3.5 },
+  'v-mult': { ch: 'division', f: genDivMult, label: 'Multiples d\'un nombre', hard: true, t: 2 },
+  'v-critere': { ch: 'division', f: genDivCritere, label: 'Critères de divisibilité', hard: true, t: 2 },
+  'v-dec': { ch: 'division', f: genDivDec, label: 'Calculer un quotient décimal exact', hard: true, t: 3 },
+  'v-encadre': { ch: 'division', f: genDivEncadre, label: 'Encadrer un quotient entre deux entiers', t: 2 },
+  'v-conv': { ch: 'division', f: genDureeConv, label: 'Convertir des durées', hard: true, t: 2 },
+  'v-duree': { ch: 'division', f: genDureeCalc, label: 'Calculer avec des durées', hard: true, t: 3 },
 });
 CHAPTERS.push(
   { id: 'operations', num: 5, title: 'Additionner, soustraire, multiplier', symbol: '×', desc: 'Vocabulaire, règles de calcul avec parenthèses, opérations posées avec des décimaux, problèmes.' },
   { id: 'angles', num: 6, title: 'Les angles', symbol: '∠', desc: 'Nommer, mesurer et construire un angle, relations entre angles, bissectrice.' },
   { id: 'triangles', num: 7, title: 'Les triangles', symbol: '△', desc: 'Construire un triangle, triangles particuliers, règle des 180°, cercle circonscrit, hauteurs, médianes, médiatrices.' },
+  { id: 'division', num: 8, title: 'Division, durées', symbol: '÷', desc: 'Division euclidienne, multiples et diviseurs, division décimale, conversions et calculs de durées.' },
 );
 
 /* =========================================================
