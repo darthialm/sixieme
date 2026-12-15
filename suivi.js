@@ -393,6 +393,7 @@
 .sv-small{font-size:13px;color:#5a6478;background:none;border:0;padding:0;margin-top:12px;cursor:pointer;text-decoration:underline}
 .sv-prof{display:block;margin-top:14px;padding-top:10px;border-top:1px solid #e3e7ee;font-size:13px;color:#5a6478;text-align:right;text-decoration:none}
 .sv-prof:hover{color:#1a2233;text-decoration:underline}
+.sv-sans-ia .ia-q,.sv-sans-ia .ia-e,.sv-sans-ia .ia-panel,.sv-sans-video .ex-video{display:none!important}
 .sv-pill{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99990;background:#1a2233;color:#fff;font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
 .sv-badge{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 `;
@@ -511,6 +512,10 @@
     ensureCss();
     document.getElementById('sv-lock')?.remove();
     document.getElementById('sv-pill')?.remove();
+    const coupe = !!(SE && SE.active && SE.eleve) && !exempt();           // IA et vidéos coupées pour la séance (CSS ci-dessous)
+    document.documentElement.classList.toggle('sv-sans-ia', coupe && SE.ia === false);
+    document.documentElement.classList.toggle('sv-sans-video', coupe && SE.video === false);
+    if (coupe && SE.video === false) document.querySelector('.vid-back')?.remove();
     if (!SE || !SE.active || exempt()) return;
     if (location.hash.replace(/^#\/?/, '') === 'prof') return;         // l'Espace professeur (protégé par son code)
     const lock = (html) => {

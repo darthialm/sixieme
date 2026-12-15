@@ -2310,6 +2310,7 @@ function makeExercise(root, gen, opts = {}) {
     t0 = Date.now(); rep1 = null; remed = null;
     root.classList.remove('done');
     delete qEl.dataset.sel; delete qEl.dataset.order;
+    root.dataset.cle = cur.key || opts.key || '';   // type de la question : fiche-cible.js ouvre la bonne partie du cours
     qEl.innerHTML = cur.q;
     hEl.innerHTML = ''; aEl.innerHTML = '';
     fb.className = 'ex-fb'; fb.innerHTML = '';

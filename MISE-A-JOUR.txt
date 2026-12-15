@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-15.2 : indices qui ouvrent la bonne partie du cours ; IA et vidéos coupées en séance
+
+À DÉPOSER : index.html, script.js, fiche-cible.js (nouveau), suivi.js, et les pages qui chargent suivi.js (?v= monté).
+Envoyer d'abord le serveur : suivi/envoyer.ps1 (nouveaux : private/prof-bilan.php, prof-bilan.js).
+
+- Indices : un clic sur « la fiche » ouvre le cours par-dessus l'exercice, directement à la partie utile (encadrée).
+  « ← Retour à l'exercice » : la question en cours est gardée. Réglage : CIBLES dans fiche-cible.js (identique dans les
+  deux sites). Après avoir renommé un titre de fiche : FicheCible.verifier() dans la console.
+- Mode séance : l'aide de l'IA et les vidéos sont coupées, sauf si le prof coche le contraire au démarrage.
+
 MISE À JOUR 2026-12-15.1 : chapitre 8 « Division, durées » (fermé aux élèves), nouveau cours dans le classeur
 
 À DÉPOSER : classeur.html, documents.bin, index.html, script.js, chapitres-p2.js, chapitres-p2.css, ouverture.js.
