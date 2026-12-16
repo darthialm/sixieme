@@ -2933,7 +2933,9 @@ function psMerge(local, remote, mine) {
       [...A, ...B].forEach((c) => {
         if (!c || seen.has(c.id)) return; seen.add(c.id);
         const x = A.find((z) => z.id === c.id), y = B.find((z) => z.id === c.id);
-        m.push(!x ? y : !y ? x : at(x) !== at(y) ? (at(x) > at(y) ? x : y) : (mine ? x : y));
+        if (!x || !y) { m.push(x || y); return; }
+        const w = at(x) !== at(y) ? (at(x) > at(y) ? x : y) : (mine ? x : y), sl = { ...ctlSalts(x), ...ctlSalts(y), ...ctlSalts(w) };
+        m.push(Object.keys(sl).length ? { ...w, r: { ...sl, ...w.r } } : w); // tirages perdus sur un appareil : repris de l'autre
       });
       const gone = new Set([...J(local['revisions6e-ctl-suppr'] || '[]', []), ...J(remote['revisions6e-ctl-suppr'] || '[]', [])]);
       out[k] = JSON.stringify(m.filter((c) => !gone.has(c.id)).sort((x, y) => (y.d || 0) - (x.d || 0)).slice(0, 40));
@@ -2961,10 +2963,10 @@ async function profSync() {
     if (remoteChanged) {
       const u = psU8(remote.file.data);
       const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12))));
-      keys = psMerge(local, d.keys || {}, localChanged && !!st.sha);
+      keys = psMerge(psSnapshot(), d.keys || {}, localChanged && !!st.sha); // relu maintenant : un contrôle a pu être créé pendant le téléchargement
       Object.entries(keys).forEach(([k, v]) => { if (psSynced(k) && localStorage.getItem(k) !== v) { localStorage.setItem(k, v); applied = true; } });
       if (await psHash(keys) === await psHash(Object.fromEntries(Object.entries(d.keys || {}).filter(([k]) => psSynced(k))))) {
-        psSetState({ sha: remote.sha, hash: await psHash(psSnapshot()), last: Date.now() });
+        psSetState({ sha: remote.sha, hash: await psHash(keys), last: Date.now() });
         psStatus('Sauvegarde en ligne : version la plus récente récupérée (' + new Date(remote.file.date).toLocaleString('fr-FR') + ').');
         return applied;
       }
@@ -2978,7 +2980,8 @@ async function profSync() {
       if (remote) body.sha = remote.sha;
       const r = await psFetch(cfg, '/contents/' + PSYNC_FILE, { method: 'PUT', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
       if (!r.ok) throw new Error(r.status === 409 || r.status === 422 ? 'conflit, nouvel essai bientôt' : 'GitHub ' + r.status);
-      psSetState({ sha: (await r.json()).content.sha, hash: await psHash(psSnapshot()), last: Date.now() });
+      // empreinte de ce qui a été ENVOYÉ (pas de ce qu'il y a maintenant) : un contrôle créé pendant l'envoi partira au tour suivant
+      psSetState({ sha: (await r.json()).content.sha, hash: await psHash(keys), last: Date.now() });
       if (applied) { psStatus('Sauvegarde en ligne : modifications des autres appareils ajoutées.'); return true; }
     }
     psStatus('Sauvegardé en ligne (dépôt privé, chiffré) · ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
@@ -4075,6 +4078,9 @@ function ctlBestPerm(c, i, box) {
   return best === 1 ? 0 : best; // p = 1 : l'ordre normal
 }
 const ctlSalt = (c, n) => Number(c.r?.[n]) || 0;
+/** Les tirages des copies (c.r[n° de copie]) : à garder quand on enregistre les résultats dans c.r, sinon le corrigé
+    en ligne ne correspond plus à la copie imprimée. */
+const ctlSalts = (c) => Object.fromEntries(Object.entries(c?.r || {}).filter(([k, v]) => /^\d+$/.test(k) && Number(v)));
 const ctlCode = (id, n) => `${id}-${String(n).padStart(2, '0')}`;
 const newCtlId = () => { let s = ''; for (let i = 0; i < 3; i++) s += B32[Math.floor(Math.random() * 32)]; return s; };
 
@@ -5347,7 +5353,7 @@ function setupControles() {
     const ed = {}; Object.keys(edits).filter((k) => k.startsWith(c.id)).forEach((k) => { ed[k.slice(c.id.length)] = edits[k]; });
     const txt = $('ctl-res').value;
     if (JSON.stringify([txt, ed]) !== JSON.stringify([c.r?.txt || '', c.r?.ed || {}]) || (!c.r && rows.some((r) => r.lv.some(Boolean)))) {
-      c.r = { txt, ed, lv: rows.map((r) => r.lv), notes: rows.map((r) => r.note || ''), at: Date.now() };
+      c.r = { ...ctlSalts(c), txt, ed, lv: rows.map((r) => r.lv), notes: rows.map((r) => r.note || ''), at: Date.now() };
       ctlSave(c);
     }
     host.innerHTML = `<div class="table-wrap"><table class="voc res-tab ctl-res"><thead><tr><th>Élève</th><th>Code</th>${c.k.map((k, i) => `<th title="${esc(ctlLabel(k))}">C${i + 1}</th>`).join('')}<th>Remarque</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}</td><td>${ctlCode(c.id, r.n)}</td>${r.lv.map((l, ci) => l === null ? '<td class="small muted" title="Pas sur cette copie">·</td>' : `<td class="${r.doubt[ci] ? 'doubt' : ''}"><select data-n="${r.n}" data-ci="${ci}" class="lv-${l}"><option value="">—</option>${LEVELS.map((x) => `<option${x === l ? ' selected' : ''}>${x}</option>`).join('')}<option value="NN"${l === 'NN' ? ' selected' : ''}>non noté</option></select>${r.bits[ci] ? `<span class="small muted"> ${r.bits[ci]}</span>` : ''}</td>`).join('')}<td class="small">${esc(r.note || '')}</td></tr>`).join('')}</tbody></table></div>

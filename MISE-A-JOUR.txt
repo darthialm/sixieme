@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-16.3 : contrôles, sauvegarde plus sûre et corrigés en ligne réparés
+
+À DÉPOSER : index.html, script.js, resultats/ (5XC, XM7, CS0, 04P, JE0, BMG).
+
+- Un contrôle créé pendant un envoi en ligne n'est plus oublié (c'était arrivé à 5XC).
+- Coller des résultats ne fait plus perdre l'ordre des questions de chaque copie (c.r garde les tirages).
+- Corrigés de XM7, CS0, 04P, JE0 et BMG republiés avec l'ordre des copies imprimées.
+
 MISE À JOUR 2026-12-16.2 : contrôles, compétence « non notée »
 
 À DÉPOSER : index.html, script.js.
