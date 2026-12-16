@@ -34,6 +34,11 @@ Quand le professeur donne un PDF de copies « Contrôle » (code de copie en hau
      opérations à chaque étape, même avec des erreurs de calcul, ou problème presque fini (dernière étape
      manquante) MS ; au moins une étape juste (bonne opération ou calcul juste), ou juste avec les nombres de
      l'élève, MF ; aucune MI.
+   - **Tracés (hauteur, médiane, médiatrice, triangle, cercle…)** : ne pas trop sanctionner une erreur de vocabulaire.
+     En partie juste (½) : une **autre droite bien tracée** (médiane au lieu de médiatrice) ; bon tracé mais
+     au mauvais sommet ; angle droit ou milieu oublié, ou un peu décalé ; une longueur ou un angle juste sur deux.
+     Faux : toutes les données fausses, tracé sans rapport, vide. La remarque dit toujours **avec quoi l'élève a
+     confondu** (« médiane au lieu de hauteur ») ou **ce qu'il a oublié** (« angle droit oublié »).
    - Le niveau écrit dans la ligne l'emporte sur les chiffres : le site le lit tel quel.
 
 4. **Répondre en 4 parties** :
@@ -43,8 +48,8 @@ Quand le professeur donne un PDF de copies « Contrôle » (code de copie en hau
       `BMG-03 C1=MF(100) C2=MF(00001) C3=MS(0)`
    3. **À écrire sur les copies** : **une fiche par élève**, affichée avec l'outil de visuel interactif
       (`show_widget`), avec des flèches ← → (boutons et clavier) pour passer d'un élève à l'autre, dans l'**ordre des
-      pages du scan**. Ne pas répéter les fiches en texte. Si l'outil n'est pas disponible : un tableau, une ligne
-      par copie. Chaque fiche : prénom (lu sur la bande ; sinon le code), n° de page, code, niveaux C1 C2 C3,
+      pages du scan**. Ne pas répéter les fiches en texte. Si l'outil n'est pas disponible : en texte, une
+      ligne par question. Chaque fiche : prénom (lu sur la bande ; sinon le code), n° de page, code, niveaux C1 C2 C3,
       Q1, Q2… avec ✓ (juste), ½ (en partie juste) ou ✗ (faux ou vide), puis la Remarque. Une question à plusieurs calculs (ex. priorités D, C, E) : marquer chaque
       calcul dans l'ordre de la copie (« D✓ C✗ E✓ ») pour que le professeur valide ou barre chacun. Le problème :
       marquer chaque étape (« Dépense✗ Reçue✓ Finale✓* », ✓* = calcul juste avec les nombres de l'élève), puis
@@ -52,6 +57,11 @@ Quand le professeur donne un PDF de copies « Contrôle » (code de copie en hau
       (si tout est juste : un mot sur le travail). La remarque : 1 ou 2 phrases courtes et didactiques qui
       réengagent l'élève : ce qui est réussi, une piste pour trouver soi-même l'erreur (question à se poser, ordre de
       grandeur, vérification), ou un renvoi au corrigé en ligne. Pas de correction toute faite.
+      **Présentation** (le professeur recopie vite) : un élève par écran, niveaux C1, C2… en haut, puis **une ligne par
+      question**, même juste : numéro, signe bien visible (✓ vert, ½ jaune, ✗ rouge), quelques mots si ½ ou ✗ ; la
+      Remarque encadrée en bas. Jamais les questions collées dans un paragraphe ou une case de tableau. Donner aussi
+      les fiches en page HTML autonome dans Téléchargements (`fiches-…-classe.html`, liste déroulante des élèves),
+      ouverte dans le navigateur ; jamais dans le dossier du site (prénoms).
    4. **Bilan pour la classe** (à dire en rendant les copies, sans nommer personne) : ce qui est réussi par la
       plupart ; 2 ou 3 erreurs fréquentes avec la question, le nombre de copies et une piste à reprendre ensemble ;
       un mot d'encouragement.

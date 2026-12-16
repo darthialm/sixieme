@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-16.1 : contrôles, règle de correction des tracés et présentation des fiches
+
+À DÉPOSER : index.html, script.js.
+
+- Fichier de correction : une autre droite bien tracée (médiane au lieu de médiatrice), un angle droit ou un milieu
+  oublié = en partie juste (1/2). La remarque dit avec quoi l'élève a confondu ou ce qu'il a oublié.
+- Fiches à recopier : un élève par écran, une ligne par question.
+
 MISE À JOUR 2026-12-15.6 : L'Atlas perdu retiré de la salle de jeux (jeu en travaux)
 
 À DÉPOSER : index.html. Le dossier jeu-atlas/ reste en place, sans lien depuis le site.
