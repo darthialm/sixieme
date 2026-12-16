@@ -39,6 +39,8 @@ Quand le professeur donne un PDF de copies « Contrôle » (code de copie en hau
      au mauvais sommet ; angle droit ou milieu oublié, ou un peu décalé ; une longueur ou un angle juste sur deux.
      Faux : toutes les données fausses, tracé sans rapport, vide. La remarque dit toujours **avec quoi l'élève a
      confondu** (« médiane au lieu de hauteur ») ou **ce qu'il a oublié** (« angle droit oublié »).
+   - Compétence entièrement vide (dos oublié, pas eu le temps) : demander au professeur s'il la note ; sinon `C4=NN`
+     (non noté), jamais MI.
    - Le niveau écrit dans la ligne l'emporte sur les chiffres : le site le lit tel quel.
 
 4. **Répondre en 4 parties** :

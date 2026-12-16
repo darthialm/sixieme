@@ -1,3 +1,10 @@
+MISE À JOUR 2026-12-16.2 : contrôles, compétence « non notée »
+
+À DÉPOSER : index.html, script.js.
+
+- Résultats : écrire C4=NN dans la ligne, ou choisir « non noté » dans le tableau. La copie est publiée quand même ;
+  l'élève lit « Pas noté cette fois » et garde le corrigé. Rien n'est compté faux dans le suivi.
+
 MISE À JOUR 2026-12-16.1 : contrôles, règle de correction des tracés et présentation des fiches
 
 À DÉPOSER : index.html, script.js.

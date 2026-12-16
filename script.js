@@ -4735,6 +4735,7 @@ function aiText(c) {
   L.push(`   ${ctlCode(c.id, 1)} ${c.k.map((k, i) => (ps.n[i] ? `C${i + 1}=TB(${'1'.repeat(ps.n[i])})` : '')).filter(Boolean).join(' ')}`);
   if (c.rt) L.push("   RATTRAPAGE : chaque copie n'a que les compétences que l'élève repasse (voir les [C…] de chaque copie plus bas). Ne mettre dans sa ligne que ces compétences, avec leurs numéros (C2, C4…), jamais les autres.");
   L.push('   (un chiffre par question, dans l\'ordre des questions de la compétence ; la version aménagée a une question de moins par compétence, sauf pour les tracés, et garde une question de chaque type : vérifier le nombre de questions de chaque copie plus bas)');
+  L.push('   Compétence entièrement vide (dos de la feuille oublié, pas eu le temps…) : demander au professeur s\'il la note. S\'il ne la note pas, écrire NN à la place du niveau (ex. C4=NN), jamais MI.');
   L.push('3. À ÉCRIRE SUR LES COPIES : UNE FICHE PAR ÉLÈVE, dans l\'ordre des pages du scan (pas des codes). Si tu peux afficher une page interactive, montre une fiche à la fois avec des flèches ← → (boutons et clavier) pour passer à l\'élève suivant ; sinon, écris-les en texte, une ligne par question. Chaque fiche : prénom (s\'il est lisible sur la bande, sinon le code), n° de page, code, niveaux C1 C2…, chaque question (Q1, Q2…) avec ✓ (juste), ½ (en partie juste) ou ✗ (faux ou vide), puis la Remarque.');
   L.push('   PRÉSENTATION (le professeur recopie vite) : un élève par écran, niveaux en haut, puis UNE LIGNE PAR QUESTION, même juste : numéro, signe bien visible (✓ vert, ½ jaune, ✗ rouge), quelques mots si ½ ou ✗ ; la Remarque encadrée en bas. Jamais les questions collées dans un paragraphe ou une case de tableau. Si tu peux créer un fichier, donne aussi les fiches en page HTML autonome (flèches ← → et liste déroulante des élèves), hors du dossier du site car elle contient des prénoms.');
   L.push('   Question à plusieurs calculs (ex. priorités D, C, E) : marquer CHAQUE calcul dans l\'ordre de la copie (ex. « D✓ C✗ E✓ »), pour que le professeur valide ou barre chacun. Le problème : marquer CHAQUE étape (ex. « Dépense✗ Reçue✓ Finale✓* », ✓* = calcul juste avec les nombres de l\'élève), puis le niveau. Question à cases : préciser la case fausse (ex. « ½ 3e case »). AU MOINS une remarque par copie (si tout est juste : un mot sur le travail).');
@@ -4769,7 +4770,7 @@ function ctlSuiviPayload(c) {
     const n = i + 1, r = res[n] || { lv: [], bits: [] }, e = ed[n] || {};
     return { n, name, lv: c.k.map((_, ci) => (ctlHas(c, n, ci) ? e[ci] || r.lv[ci] || '' : null)), bits: r.bits };
   });
-  const done = rows.filter((r) => r.lv.every((l) => l !== ''));
+  const done = ctlDone(rows);
   return {
     niveau: '6', id: c.id, titre: c.t, date: c.d, classe: c.c || '', keys: c.k, chs: c.k.map((k) => (GENS[k] && GENS[k].ch) || null),
     labels: c.k.map((k) => ctlLabel(k)), de: c.rt?.de || '',
@@ -4777,6 +4778,10 @@ function ctlSuiviPayload(c) {
     copies: done.map((r) => ({ n: r.n, name: r.name, lv: r.lv, bits: r.bits, lien: retourURL(c, r.n, r.lv, r.bits, profDest()), ...(c.rt?.src?.[r.n] ? { de: c.rt.src[r.n] } : {}) })),
   };
 }
+/** Copies prêtes à envoyer : chaque compétence a un niveau ou est « non notée » (NN : page oubliée, pas eu le temps…).
+    Une compétence NN part vide : ni niveau, ni réponses fausses. */
+const ctlDone = (rows) => rows.filter((r) => r.lv.every((l) => l !== '') && r.lv.some((l) => l && l !== 'NN'))
+  .map((r) => ({ ...r, lv: r.lv.map((l) => (l === 'NN' ? null : l)), bits: r.lv.map((l, i) => (l === 'NN' ? '' : r.bits[i])) }));
 function parseCtlResults(text, c) {
   const res = {};
   for (const line of String(text).split(/\r?\n/)) {
@@ -4786,7 +4791,7 @@ function parseCtlResults(text, c) {
     const r = res[n] = res[n] || { lv: [], bits: [], doubt: [], note: '' };
     const body = line.slice(line.toUpperCase().indexOf(m[0]) + m[0].length);
     const [main, note] = body.split('//');
-    for (const x of main.toUpperCase().matchAll(/C\s*(\d+)\s*=\s*(TB|MS|MF|MI)?\s*(\?)?\s*(?:\(\s*([01\s]+)\s*\))?/g)) {
+    for (const x of main.toUpperCase().matchAll(/C\s*(\d+)\s*=\s*(TB|MS|MF|MI|NN)?\s*(\?)?\s*(?:\(\s*([01\s]+)\s*\))?/g)) {
       const ci = Number(x[1]) - 1; if (ci < 0 || ci >= c.k.length) continue;
       const bits = (x[4] || '').replace(/\s/g, '');
       r.bits[ci] = bits; r.lv[ci] = x[2] || levelFromBits(bits); r.doubt[ci] = !!x[3];
@@ -5337,7 +5342,7 @@ function setupControles() {
       // null : compétence absente de cette copie (feuille de rattrapage)
       return { n, name, ver, lv: c.k.map((_, ci) => (ctlHas(c, n, ci) ? e[ci] || r.lv[ci] || '' : null)), bits: r.bits, doubt: r.doubt, note: r.note };
     });
-    const done = rows.filter((r) => r.lv.every((l) => l !== ''));
+    const done = ctlDone(rows);
     // Résultats enregistrés avec le contrôle (synchronisés avec l'Espace professeur, lus par l'API pour saisir les notes)
     const ed = {}; Object.keys(edits).filter((k) => k.startsWith(c.id)).forEach((k) => { ed[k.slice(c.id.length)] = edits[k]; });
     const txt = $('ctl-res').value;
@@ -5345,12 +5350,12 @@ function setupControles() {
       c.r = { txt, ed, lv: rows.map((r) => r.lv), notes: rows.map((r) => r.note || ''), at: Date.now() };
       ctlSave(c);
     }
-    host.innerHTML = `<div class="table-wrap"><table class="voc res-tab ctl-res"><thead><tr><th>Élève</th><th>Code</th>${c.k.map((k, i) => `<th title="${esc(ctlLabel(k))}">C${i + 1}</th>`).join('')}<th>Remarque</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}</td><td>${ctlCode(c.id, r.n)}</td>${r.lv.map((l, ci) => l === null ? '<td class="small muted" title="Pas sur cette copie">·</td>' : `<td class="${r.doubt[ci] ? 'doubt' : ''}"><select data-n="${r.n}" data-ci="${ci}" class="lv-${l}"><option value="">—</option>${LEVELS.map((x) => `<option${x === l ? ' selected' : ''}>${x}</option>`).join('')}</select>${r.bits[ci] ? `<span class="small muted"> ${r.bits[ci]}</span>` : ''}</td>`).join('')}<td class="small">${esc(r.note || '')}</td></tr>`).join('')}</tbody></table></div>
+    host.innerHTML = `<div class="table-wrap"><table class="voc res-tab ctl-res"><thead><tr><th>Élève</th><th>Code</th>${c.k.map((k, i) => `<th title="${esc(ctlLabel(k))}">C${i + 1}</th>`).join('')}<th>Remarque</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.ver === 'a' ? ' <span class="small muted">(am.)</span>' : ''}</td><td>${ctlCode(c.id, r.n)}</td>${r.lv.map((l, ci) => l === null ? '<td class="small muted" title="Pas sur cette copie">·</td>' : `<td class="${r.doubt[ci] ? 'doubt' : ''}"><select data-n="${r.n}" data-ci="${ci}" class="lv-${l}"><option value="">—</option>${LEVELS.map((x) => `<option${x === l ? ' selected' : ''}>${x}</option>`).join('')}<option value="NN"${l === 'NN' ? ' selected' : ''}>non noté</option></select>${r.bits[ci] ? `<span class="small muted"> ${r.bits[ci]}</span>` : ''}</td>`).join('')}<td class="small">${esc(r.note || '')}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted">Cases orangées : Claude a un doute, vérifie la copie. Tu peux changer chaque niveau.</p>
       <p><button type="button" class="btn primary" id="ctl-publish"${done.length ? '' : ' disabled'}>🌐 Mettre ${done.length} résultat${done.length > 1 ? 's' : ''} en ligne</button> <button type="button" class="btn" id="ctl-print-lbl"${done.length ? '' : ' disabled'}>🏷️ Imprimer ${done.length} étiquette${done.length > 1 ? 's' : ''}</button> <button type="button" class="btn" id="ctl-copy">Copier le tableau</button>${window.Suivi ? ` <button type="button" class="btn" id="ctl-suivi"${done.length ? '' : ' disabled'} title="Range les résultats question par question sur le compte de chaque élève (suivi des élèves)">📊 Envoyer au suivi</button>` : ''}</p>
       <p id="ctl-suivi-st"></p>
       ${window.Suivi ? '<div id="ctl-rt"><p><button type="button" class="btn" id="ctl-rt-go" title="Pour une classe : qui a retravaillé ses compétences sur le site, qui le savait avant, et la feuille de rattrapage (compétences de tous ses contrôles)">🔁 Retravail et rattrapage de la classe</button></p></div>' : ''}
-      <p class="small muted" id="ctl-publish-st">En ligne : l'élève scanne le QR de sa copie, ou tape son code sur <b>${esc(siteURL())}#/m</b> (sans prénom : seulement le code, les niveaux et le détail ✓/✗). Plus besoin d'étiquettes. Seuls les élèves dont toutes les compétences ont un niveau sont publiés.</p>`;
+      <p class="small muted" id="ctl-publish-st">En ligne : l'élève scanne le QR de sa copie, ou tape son code sur <b>${esc(siteURL())}#/m</b> (sans prénom : seulement le code, les niveaux et le détail ✓/✗). Plus besoin d'étiquettes. Seuls les élèves dont toutes les compétences ont un niveau, ou « non noté », sont publiés.</p>`;
     $('ctl-publish')?.addEventListener('click', async (ev) => {
       const b = ev.currentTarget, st = $('ctl-publish-st'); b.disabled = true; st.className = 'small'; st.textContent = '⏳ Publication…';
       const how = await publishResults(c, done, profDest());
@@ -5367,7 +5372,7 @@ function setupControles() {
     // suivi des élèves : chaque question, juste ou fausse, sur le compte de l'élève (les prénoms restent sur le serveur du suivi)
     $('ctl-suivi')?.addEventListener('click', () => Suivi.envoyerControle($('ctl-suivi-st'), ctlSuiviPayload(c)));
     $('ctl-copy').addEventListener('click', async (ev) => {
-      const tsv = [['Élève', 'Code', ...c.k.map((k, i) => `C${i + 1} ${ctlLabel(k)}`)].join('\t'), ...rows.map((r) => [r.name, ctlCode(c.id, r.n), ...r.lv].join('\t'))].join('\n');
+      const tsv = [['Élève', 'Code', ...c.k.map((k, i) => `C${i + 1} ${ctlLabel(k)}`)].join('\t'), ...rows.map((r) => [r.name, ctlCode(c.id, r.n), ...r.lv.map((l) => (l === 'NN' ? 'non noté' : l))].join('\t'))].join('\n');
       try { await navigator.clipboard.writeText(tsv); ev.target.textContent = '✔ Copié'; } catch (_) { ev.target.textContent = 'Copie impossible'; }
     });
   }
@@ -5442,8 +5447,8 @@ function routeRetour(spec) {
       // compétence à plusieurs types : on refait ceux qui étaient faux (tous si les réponses ne sont pas connues)
       const wrong = [...new Set(qs.filter((x) => x.ci === i && bitOf(x) === '0').map((x) => x.k))];
       const link = subs.length ? `#/devoir/${[...new Set((wrong.length ? wrong : subs).flatMap((x) => CTL_MERGE[x] || x))].join(',')}/5/r${extra}` : ''; // r : remédiation (rangée à part dans le bilan Grist)
-      const act = !subs.length || !l ? '' : l === 'TB' ? '<span class="ok-t">✔ Bravo !</span>' : `<a class="btn${l === 'MS' ? '' : ' primary'}" href="${link}">${l === 'MS' ? '💪 Je m\'entraîne encore' : '🔁 Je refais ces exercices'}</a>`;
-      return `<li><span class="lv lv-${tone[l] || 'none'}">${l || '?'}</span> <b>${esc(lab)}</b> <span class="small muted">${l ? LEVEL_TXT[l] : ''}</span> ${act}</li>`;
+      const act = !subs.length ? '' : !l ? `<a class="btn" href="${link}">💪 Je m\'entraîne</a>` : l === 'TB' ? '<span class="ok-t">✔ Bravo !</span>' : `<a class="btn${l === 'MS' ? '' : ' primary'}" href="${link}">${l === 'MS' ? '💪 Je m\'entraîne encore' : '🔁 Je refais ces exercices'}</a>`;
+      return `<li><span class="lv lv-${tone[l] || 'none'}">${l || '–'}</span> <b>${esc(lab)}</b> <span class="small muted">${l ? LEVEL_TXT[l] : 'Pas noté cette fois'}</span> ${act}</li>`;
     }).join('')}</ul>
     <p class="small muted">Les exercices s'ouvrent comme un devoir : écris ton prénom au début, ton professeur verra que tu les as faits.</p></div>
     <div class="card"><h2>Le corrigé de ton sujet</h2><div class="rq-sum"></div><div class="ctl-ret"></div></div>`;
