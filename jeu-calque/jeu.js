@@ -8,6 +8,7 @@
      à la maison, un élève héberge et joue.
    - Modes : « Programme » (la chaîne ci-dessus, à partir d'une figure tirée au sort) et « Mémoire » (tout le monde voit la
      même figure 15, 30 ou 45 s, avec plus de mesures qu'il n'en faut, puis la retrace sans modèle ; on superpose).
+   - Pas de points : à la fin, SEUL L'HÔTE fait défiler les rendus (tout le monde voit la même chose), puis il ouvre un vote.
      L'hôte coche les familles de figures (FAM) que la classe sait tracer.
    - Les tracés se font avec la planche du site (../planche.js) : règle, compas, équerre, rapporteur…
    Serveur : ../../calque-serveur (alwaysdata). Dossier IDENTIQUE dans « site 6eme » et « site 5eme ».
@@ -29,7 +30,7 @@
   let V = null;          // dernière vue reçue du serveur
   let off = 0;           // heure du serveur − heure de l'appareil (s)
   let pollT = 0;
-  const ui = { cle: '', tr: -1, entree: undefined, board: null, prog: null, envoye: -1, cv: -1, chaines: null, envoiEnCours: false, mem: null, bil: null, sel: null };
+  const ui = { cle: '', tr: -1, entree: undefined, board: null, prog: null, envoye: -1, cv: -1, chaines: null, envoiEnCours: false, mem: null, garde: null };
 
   /* ---------- serveur ---------- */
   async function api(a, data = {}) {
@@ -206,10 +207,11 @@
     const phaseAvant = V && V.phase;
     V = v;
     if (phaseAvant === 'revele' && v.phase === 'jeu') { // nouvelle manche, ou nouvelle partie lancée très vite
-      ui.envoye = -1; ui.cle = ''; ui.trRecu = -2; ui.entree = null;
+      ui.envoye = -1; ui.cle = ''; ui.trRecu = -2; ui.entree = null; ui.garde = null;
       if (ui.tr === v.r && v.tache) { ui.tr = -1; poll(); return; }
     }
-    if (v.mem) { ui.mem = v.mem; ui.cv = v.cv; ui.bil = null; ui.sel = null; }
+    if (v.phase !== 'jeu') ui.garde = null;
+    if (v.mem) { ui.mem = v.mem; ui.cv = v.cv; }
     if (v.chaines) { ui.chaines = v.chaines; ui.cv = v.cv; }
     if (v.tache && 'entree' in v.tache) { ui.entree = v.tache.entree; ui.trRecu = v.r; }
     if (phaseAvant !== v.phase) ui.cle = '';
@@ -262,16 +264,35 @@
           <section class="calque" id="tache"></section>`;
       } else {
         corps = `<section class="calque"><div class="barre"><div class="etape"><span class="ico">${T ? '✅' : '🕰️'}</span><div><h2>${T ? 'Envoyé !' : 'La partie est en cours'}</h2><div class="small muted" id="faits"></div></div></div><div class="chrono" id="chrono"></div></div>${tours}
-          <p class="attente" style="margin-top:12px">${T ? 'On attend les autres joueurs…' : 'Les joueurs travaillent.'}</p></section>`;
+          <p class="attente" style="margin-top:12px">${T ? 'On attend les autres joueurs…' : 'Les joueurs travaillent.'}</p>${T ? repriseHTML(r) : ''}</section>`;
       }
       if (hote) corps += bordHTML(true);
       ecran(corps);
       if (T && !fait) monterTache(T, r);
+      brancherReprise(r);
       if (hote) brancherBord();
     }
     // parties qui bougent à chaque nouvelle vue
-    const f = $('#faits'); if (f) f.textContent = `${V.faits} sur ${V.total} maillons rendus`;
+    const f = $('#faits'); if (f) f.textContent = V.faits === V.total ? 'Tout le monde a rendu : la suite arrive…' : `${V.faits} sur ${V.total} maillons rendus`;
     remplirBord(`Tour <b>${r + 1}</b> sur ${V.R}`);
+  }
+  /* annuler son envoi avant la fin du temps : le travail (ui.garde) est gardé tel quel, on le remet en place */
+  const repriseHTML = (r) => (ui.garde && ui.garde.r === r ? '<div class="row" style="margin-top:12px"><button type="button" class="bt" data-reprendre>↩ Annuler mon envoi</button></div>' : '');
+  function brancherReprise(r) {
+    const b = $('[data-reprendre]'); if (!b) return;
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const x = await api('reprendre', { ...moi(), r });
+        if (!x.trop_tard && V && V.r === r && V.tache) { ui.envoye = -1; V.tache.rendu = false; ui.cle = ''; if (V.mode === 'memoire') jeuMemoire(); else jeu(); }
+        poll();
+      } catch (e) { b.disabled = false; alert(e.message); }
+    });
+  }
+  function remettre(r) {
+    const g = ui.garde; if (!g || g.r !== r) return false;
+    $('#tache').replaceWith(g.node); ui.board = g.board; ui.prog = g.prog; ui.garde = null;
+    return true;
   }
   /* tableau de bord de l'hôte */
   function bordHTML(chaine) {
@@ -309,10 +330,12 @@
       if (T && m === 'voir') corps += `<section class="calque modele">${F ? sceneSVG([[F, 'mes']]) + infosHTML(F) : '<p class="casse-msg">La figure n\'est pas arrivée à temps. Tu pourras jouer la prochaine.</p>'}</section>`;
       if (T && m === 'tracer' && !fait) corps += `<section class="calque" id="tache"><div class="planche"></div>
         <div class="row between" style="margin-top:12px"><span class="compte" id="compte"></span><button type="button" class="bt go" data-envoyer>Envoyer ma figure ✓</button></div></section>`;
+      if (T && m === 'tracer' && fait && repriseHTML(r)) corps += `<section class="calque">${repriseHTML(r)}</section>`;
       if (hote) corps += bordHTML(false);
       ecran(corps);
       ui.board = null; ui.prog = null;
-      if ($('#tache')) {
+      brancherReprise(r);
+      if ($('#tache') && !remettre(r)) {
         ui.board = createBoard($('.planche'), { prot: true, names: T.noms, tool: 'seg', onChange: compte });
         compte(); $('[data-envoyer]').addEventListener('click', () => envoyer(false));
       }
@@ -335,7 +358,9 @@
   }, 250);
 
   function monterTache(T, r) {
-    ui.tr = r; ui.board = null; ui.prog = null;
+    ui.tr = r;
+    if (remettre(r)) return;
+    ui.board = null; ui.prog = null;
     const box = $('#tache'), E = ui.trRecu === r ? ui.entree : null;
     if (T.type === 'dessin') {
       const lettres = E ? lettresDe(E) : [];
@@ -349,7 +374,7 @@
         <h3 style="margin-top:14px">📝 Ton programme de construction</h3>
         <div id="atelier"></div>
         <div class="row end" style="margin-top:12px"><button type="button" class="bt go" data-envoyer>Envoyer mon programme ✓</button></div>`;
-      ui.board = createBoard($('.planche', box), { prot: true, names: [], tool: 'seg', fig: E || { pts: [], objs: [] } });
+      ui.board = createBoard($('.planche', box), { measure: true, tools: ['seg', 'prot', 'pan'], names: [], tool: 'seg', fig: E || { pts: [], objs: [] } });
       ui.prog = { l: [[]], cur: 0 };
       atelier(E);
     }
@@ -372,7 +397,8 @@
       if (!auto && !c.l.length && !confirm('Ton programme est vide. L\'envoyer quand même ?')) return;
     }
     ui.envoiEnCours = true;
-    try { await api('rendre', { ...moi(), r, c }); ui.envoye = r; ui.cle = ''; poll(); }
+    const garde = { r, node: $('#tache'), board: ui.board, prog: ui.prog };
+    try { await api('rendre', { ...moi(), r, c }); ui.garde = garde; ui.envoye = r; ui.cle = ''; poll(); }
     catch (e) { if (!auto) alert(e.message); }
     finally { ui.envoiEnCours = false; }
   }
@@ -574,7 +600,7 @@
   const angleEn = (S, A, B) => { const u = sub(A, S), v = sub(B, S); return (Math.acos(Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / ((Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y)) || 1)))) * 180) / Math.PI; };
   /** compare F1 à la figure de départ F0 : écart des points, et tracés de F0 qu'on ne retrouve pas dans F1 */
   function bilan(F0, F1) {
-    const vide = { K: null, ecart: null, manque: [], note: null, pts: 0 };
+    const vide = { K: null, ecart: null, manque: [], note: null };
     if (!F0 || !F1) return vide;
     const K = caler(F0, F1); if (K.ecart === null) return { ...vide, K };
     const F = deplacer(F1, K), P0 = ptsMap(F0), P1 = ptsMap(F), N1 = nommes(F1), tol = Math.min(1.5, Math.max(0.6, K.ecart * 1.5 + 0.3));
@@ -586,7 +612,6 @@
     };
     const L1 = F.objs.map((o) => droit(o, P1)).filter(Boolean);
     const loin = (q, L, inf) => { let t = (q.x - L.P.x) * L.d.x + (q.y - L.P.y) * L.d.y; if (!inf) t = Math.max(L.t0, Math.min(L.t1, t)); return dist(q, add(L.P, mul(L.d, t))); };
-    const total = Object.keys(nommes(F0)).length + F0.objs.length;
     const manque = Object.keys(nommes(F0)).filter((n) => !N1[n]).map((n) => `le point ${n}`);
     F0.objs.forEach((o) => {
       const nom = (id) => (P0[id] ? P0[id].n : '?');
@@ -604,7 +629,7 @@
         manque.push(o.k === 'line' ? `la droite (${nom(o.a)}${nom(o.b)})` : `la ${o.k === 'par' ? 'parallèle' : 'perpendiculaire'} passant par ${nom(o.p)}`);
       }
     });
-    return { K, ecart: K.ecart, manque, note: K.ecart + 0.7 * manque.length, pts: Math.round(Math.max(0, 100 - 60 * Math.max(0, K.ecart - 0.1)) * (1 - manque.length / total) ** 1.5) };
+    return { K, ecart: K.ecart, manque, note: K.ecart + 0.7 * manque.length };
   }
   const manqueHTML = (b) => (b.manque.length ? `<p class="casse-msg">Pas retrouvé : <b>${b.manque.map(esc).join(', ')}</b>.</p>` : '');
   function verdict(e, manque = 0) {
@@ -638,7 +663,8 @@
   function revele() {
     if (!ui.chaines) return;
     const hote = suisHote(), C = ui.chaines, rv = V.rv, R = V.R;
-    const cle = `rev|${ui.cv}|${rv.ch}|${rv.et}|${hote}`;
+    if (rv.vt) { ecranVote(); return; }
+    const cle = `rev|${ui.cv}|${rv.ch}|${rv.et}|${hote}|${V.vote.etat}`;
     if (cle === ui.cle) return; ui.cle = cle;
     const ch = C[rv.ch], E = etapes(ch), A = analyse(ch);
     const nomEt = (i) => (i === 0 ? 'Départ' : `${i + 1}. ${E[i] ? (E[i].type === 'dessin' ? '✏️' : '📝') : ''} ${E[i] && E[i].pid ? esc(nomDe(E[i].pid)) : ''}`);
@@ -667,11 +693,11 @@
     }
     ecran(`<section class="calque"><div class="rev-tete"><h2>🔍 La révélation</h2>${hote ? '<span class="small muted">Touche les étapes (ou ← →) : tout le monde voit la même chose.</span>' : '<span class="small muted">L\'hôte fait défiler les étapes.</span>'}</div>${nav}${fil}</section>
       <section class="calque">${scene}</section>
-      ${hote ? '<div class="row end"><button type="button" class="bt go" data-rejouer>🔁 Nouvelle partie (mêmes joueurs)</button></div>' : ''}`);
+      ${hote ? `<div class="row end">${BT_REJOUER}${btVote()}</div>` : ''}`);
     if (hote) {
+      brancherHote();
       $$('[data-et]').forEach((b) => b.addEventListener('click', () => montrer(rv.ch, Number(b.dataset.et))));
       $$('[data-ch]').forEach((b) => b.addEventListener('click', () => montrer(Number(b.dataset.ch), 0)));
-      $('[data-rejouer]').addEventListener('click', async () => { try { await api('rejouer', moi()); poll(); } catch (e) { alert(e.message); } });
     }
   }
   function superposition(ch, A) {
@@ -694,47 +720,92 @@
       ${sceneSVG([[F0, 'bleu'], [F1, 'orange']])}${manqueHTML(B)}${tab}${casse}`;
   }
 
-  /* ---------- résultats d'une manche (mode Mémoire) : chacun regarde le calque qu'il veut ---------- */
-  const VMEM = { '✨': 'Quelle mémoire !', '👍': 'Très proche du modèle.', '😬': 'Une mesure a dû t\'échapper.', '😱': 'La figure a beaucoup changé.', '🧩': 'Il manque des tracés.', '🤷': 'Les points n\'ont pas les mêmes noms que sur le modèle, ou rien n\'a été envoyé.' };
+  /* ---------- résultats d'une manche (mode Mémoire) : l'hôte montre les calques un par un, sans prénom jusqu'au vote ---------- */
+  const nomCalque = (i) => { const x = ui.mem.rendus[i]; return x.pid === S.pid ? `Calque ${i + 1} (le tien)` : x.pid ? `Calque de ${nomDe(x.pid)}` : `Calque ${i + 1}`; };
   function reveleMemoire() {
     if (!ui.mem) return;
-    const M = ui.mem, hote = suisHote(), derniere = V.r + 1 >= V.R;
-    if (!ui.bil) {
-      ui.bil = M.rendus.map((x) => ({ ...x, nom: nomDe(x.pid), b: bilan(M.fig, x.c) }));
-      ui.bil.forEach((x) => { x.total = ((V.pts || {})[x.pid] || 0) + x.b.pts; });
-      ui.sel = ui.bil.some((x) => x.pid === S.pid) ? S.pid : 'modele';
-    }
-    const cle = `mrev|${ui.cv}|${ui.sel}|${hote}`; if (cle === ui.cle) return; ui.cle = cle;
-    const rang = (x) => ui.bil.filter((y) => y.total > x.total).length;
-    const podium = ui.bil.filter((x) => rang(x) < 3 && x.total > 0).sort((x, y) => y.total - x.total).slice(0, 5);
-    const chip = (k, t) => `<button type="button" data-sel="${k}" class="${String(ui.sel) === String(k) ? 'on' : ''}">${t}</button>`;
+    const M = ui.mem, hote = suisHote(), derniere = V.r + 1 >= V.R, rv = V.rv;
+    if (rv.vt) { ecranVote(); return; }
+    const cle = `mrev|${ui.cv}|${rv.et}|${hote}|${V.vote.etat}`; if (cle === ui.cle) return; ui.cle = cle;
+    const fil = ['📐 Le modèle', ...M.rendus.map((x, i) => esc(nomCalque(i)))];
     let scene = '';
-    if (ui.sel === 'modele') {
+    if (rv.et === 0) {
       scene = `<div class="duo"><div class="recu"><div class="de">🧠 Ce qu'il suffisait de retenir</div><p class="cle">${esc(M.fig.cle || '')}</p></div><div>${sceneSVG([[M.fig, 'mes']])}${infosHTML(M.fig)}</div></div>`;
     } else {
-      const x = ui.bil.find((y) => y.pid === ui.sel), b = x.b, [emo, t] = verdict(b.ecart, b.manque.length);
-      const calque = b.K && b.ecart !== null ? [[M.fig, 'bleu'], [deplacer(x.c, b.K), 'orange']] : x.c ? [[x.c, 'orange']] : [[M.fig, 'bleu']];
-      scene = `<div class="duo"><div><div class="verdict">${emo} ${t}<small>${VMEM[emo]}${b.ecart !== null ? ` Écart moyen : ${fr(b.ecart, 2)} cm.` : ''}</small></div>
-        <p class="score">${b.pts}<small> / 100</small></p>${manqueHTML(b)}<div class="recu"><div class="de">🧠 Ce qu'il suffisait de retenir</div><p class="cle petite">${esc(M.fig.cle || '')}</p></div></div>
-        <div><div class="legende"><span class="b">━ Le modèle</span><span class="o">╍ Calque de ${esc(x.nom)}${b.K && b.K.miroir ? ', retourné' : ''}</span></div>${sceneSVG(calque)}</div></div>`;
+      const C = superposer(M.fig, M.rendus[rv.et - 1].c);
+      scene = `<div class="legende"><span class="b">━ Le modèle</span><span class="o">╍ ${fil[rv.et]}${C.miroir ? ', retourné' : ''}</span></div>${C.vue}
+        ${C.seul ? '<p class="casse-msg">Les points n\'ont pas les mêmes noms que sur le modèle : impossible de superposer.</p>' : ''}`;
     }
-    ecran(`<section class="calque"><div class="rev-tete"><h2>🔍 Figure ${V.r + 1} sur ${V.R}${derniere ? ' : classement final' : ''}</h2><span class="small muted">Touche un prénom pour voir son calque.</span></div>
-        ${podium.length ? `<div class="podium">${podium.map((x) => `<span>${['🥇', '🥈', '🥉'][rang(x)]} <b>${esc(x.nom)}</b> ${x.total} pts</span>`).join('')}</div>` : ''}
-        <div class="chaine-nav">${chip('modele', '📐 Le modèle')}${[...ui.bil].sort((x, y) => x.nom.localeCompare(y.nom)).map((x) => chip(x.pid, esc(x.nom))).join('')}</div></section>
+    ecran(`<section class="calque"><div class="rev-tete"><h2>🔍 Figure ${V.r + 1} sur ${V.R}</h2><span class="small muted">${hote ? 'Touche un calque (ou ← →) : tout le monde voit la même chose.' : 'L\'hôte fait défiler les calques.'}</span></div>
+        <div class="chaine-nav">${fil.map((t, i) => `<button type="button" data-et="${i}" class="${i === rv.et ? 'on' : ''}"${hote ? '' : ' disabled'}>${t}</button>`).join('')}</div>${M.rendus.length ? '' : '<p class="casse-msg">Aucun calque reçu pour cette figure.</p>'}</section>
       <section class="calque">${scene}</section>
-      ${hote ? `<div class="row end"><button type="button" class="bt${derniere ? ' go' : ''}" data-rejouer>🔁 Nouvelle partie</button>${derniere ? '' : '<button type="button" class="bt go" data-suivante>▶ Figure suivante</button>'}</div>` : `<p class="attente">${derniere ? 'L\'hôte peut relancer une partie.' : 'L\'hôte va lancer la figure suivante…'}</p>`}`);
-    $$('[data-sel]').forEach((b) => b.addEventListener('click', () => { ui.sel = b.dataset.sel === 'modele' ? 'modele' : Number(b.dataset.sel); reveleMemoire(); }));
+      ${hote ? `<div class="row end">${BT_REJOUER}${derniere ? '' : BT_SUIVANTE}${btVote()}</div>` : ''}`);
     if (!hote) return;
+    brancherHote();
+    $$('[data-et]').forEach((b) => b.addEventListener('click', () => montrer(0, Number(b.dataset.et))));
+  }
+  /** le calque F1 posé sur F0 (ou les deux figures côte à côte si les noms des points ne correspondent pas) */
+  function superposer(F0, F1) {
+    const K = caler(F0, F1);
+    return K.ecart === null ? { vue: `<div class="cote">${sceneSVG([[F0, 'bleu']])}${sceneSVG([[F1, 'orange']])}</div>`, seul: true } : { vue: sceneSVG([[F0, 'bleu'], [deplacer(F1, K), 'orange']]), miroir: K.miroir };
+  }
+
+  /* ---------- le vote (les deux modes) : l'hôte l'ouvre et le ferme, les joueurs choisissent ---------- */
+  const BT_REJOUER = '<button type="button" class="bt" data-rejouer>🔁 Nouvelle partie</button>';
+  const BT_SUIVANTE = '<button type="button" class="bt" data-suivante>▶ Figure suivante</button>';
+  const btVote = () => {
+    if (!choixVote().some((x) => x.vue)) return '';
+    const e = V.vote.etat;
+    return `<button type="button" class="bt go" data-vote>${e === 'ferme' ? '🏆 Résultat du vote' : e ? '🗳️ Retour au vote' : '🗳️ Ouvrir le vote'}</button>`;
+  };
+  function brancherHote() {
     const agir = (sel, f) => { const b = $(sel); if (b) b.addEventListener('click', async () => { b.disabled = true; try { await f(); poll(); } catch (e) { b.disabled = false; alert(e.message); } }); };
-    agir('[data-suivante]', () => api('suivante', { ...moi(), r: V.r, pts: Object.fromEntries(ui.bil.map((x) => [x.pid, x.b.pts])) }));
+    agir('[data-vote]', () => (V.vote.etat ? api('montrer', { ...moi(), ...V.rv, vt: 1 }) : api('vote', { ...moi(), op: 'ouvrir' })));
+    agir('[data-fermer]', () => api('vote', { ...moi(), op: 'fermer' }));
+    agir('[data-revoir]', () => api('montrer', { ...moi(), ...V.rv, vt: 0 }));
+    agir('[data-suivante]', () => api('suivante', { ...moi(), r: V.r }));
     agir('[data-rejouer]', () => api('rejouer', moi()));
+  }
+  /** ce qu'on peut choisir : [{ nom, vue (null : rien à voir), mien }] */
+  function choixVote() {
+    if (V.mode === 'memoire') return ui.mem.rendus.map((x, i) => ({ nom: nomCalque(i), vue: superposer(ui.mem.fig, x.c).vue, mien: x.pid === S.pid }));
+    return ui.chaines.map((ch) => {
+      const F0 = premiereFig(ch), D = derniereFig(ch);
+      return { nom: `Chaîne de ${nomDe(depart(ch))}`, vue: F0 && D ? superposer(F0, D.fig).vue : null };
+    });
+  }
+  function ecranVote() {
+    const o = V.vote, hote = suisHote(), ouvert = o.etat === 'ouvert', mem = V.mode === 'memoire';
+    const cle = `vote|${ui.cv}|${o.etat}|${o.moi}|${hote}`;
+    if (cle !== ui.cle) {
+      ui.cle = cle;
+      const C = choixVote(), peut = ouvert && V.moi.joue;
+      const actions = hote ? `<div class="row end"><button type="button" class="bt" data-revoir>← Revoir les rendus</button>${ouvert ? '<button type="button" class="bt go" data-fermer>Fermer le vote</button>' : BT_REJOUER + (mem && V.r + 1 < V.R ? BT_SUIVANTE : '')}</div>` : '';
+      let corps;
+      if (ouvert) {
+        corps = `<section class="calque"><div class="rev-tete"><h2>🗳️ ${mem ? 'Quel calque est le plus fidèle ?' : 'Quelle chaîne a le mieux gardé sa figure ?'}</h2><b id="nvotes"></b></div>
+          <div class="legende"><span class="b">━ ${mem ? 'Le modèle' : 'Premier calque'}</span><span class="o">╍ ${mem ? 'Le calque' : 'Dernier calque'}</span></div>
+          <div class="votes">${C.map((x, i) => `<button type="button" class="voix${o.moi === i ? ' on' : ''}" data-i="${i}" aria-pressed="${o.moi === i}"${peut && x.vue && !x.mien ? '' : ' disabled'}>${x.vue || '<p class="muted">Figure perdue en route</p>'}<b>${o.moi === i ? '✓ ' : ''}${esc(x.nom)}</b></button>`).join('')}</div></section>`;
+      } else {
+        const max = Math.max(0, ...(o.res || [])), G = max ? C.filter((x, i) => o.res[i] === max) : [];
+        corps = `<section class="calque"><h2>🏆 ${!max ? 'Personne n\'a voté' : G.length > 1 ? 'Égalité !' : 'Le choix du vote'}</h2>
+          <div class="votes${G.length === 1 ? ' seul' : ''}">${G.map((x) => `<div class="voix gagnant">${x.vue || ''}<b>🏆 ${esc(x.nom)}</b><span>${max} voix</span></div>`).join('')}</div></section>`;
+      }
+      ecran(corps + actions);
+      brancherHote();
+      $$('.voix[data-i]').forEach((b) => b.addEventListener('click', async () => {
+        try { await api('voter', { ...moi(), i: Number(b.dataset.i) }); poll(); } catch (e) { alert(e.message); }
+      }));
+    }
+    const n = $('#nvotes'); if (n) n.textContent = `${o.n} sur ${o.total} ${o.n > 1 ? 'ont' : 'a'} voté`;
   }
   async function montrer(ch, et) {
     try { await api('montrer', { ...moi(), ch, et }); poll(); } catch (e) { alert(e.message); }
   }
   document.addEventListener('keydown', (e) => {
-    if (!V || V.phase !== 'revele' || V.mode === 'memoire' || !suisHote() || e.target.closest('input')) return;
-    if (e.key === 'ArrowRight') montrer(V.rv.ch, Math.min(V.R, V.rv.et + 1));
+    if (!V || V.phase !== 'revele' || V.rv.vt || !suisHote() || e.target.closest('input')) return;
+    const max = V.mode === 'memoire' ? ui.mem.rendus.length : V.R;
+    if (e.key === 'ArrowRight') montrer(V.rv.ch, Math.min(max, V.rv.et + 1));
     else if (e.key === 'ArrowLeft') montrer(V.rv.ch, Math.max(0, V.rv.et - 1));
   });
 

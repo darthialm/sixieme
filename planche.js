@@ -214,6 +214,11 @@ function codSVG(cod, P) {
     return s;
   }).join('');
 }
+/* opts.measure (jeu Calque, manche d'écriture) : on mesure à la règle et au rapporteur, mais rien ne se dessine sur la feuille */
+const HELP_MESURE = {
+  seg: ['Clique sur un point.', 'Va jusqu\'à un autre point : la longueur s\'affiche. Clique pour la garder.'],
+  prot: 'Vise <b>le long du bord</b>, en face de l\'autre côté de l\'angle : la mesure s\'affiche. Touche pour la garder.',
+};
 /** instruments de la carte des constructions, à choisir avant de construire (opts.choose) */
 const PICK = [['seg', '📏', 'Règle'], ['circle', '◯', 'Compas'], ['perp', '⊥', 'Équerre'], ['prot', '◠', 'Rapporteur']];
 function createBoard(host, opts = {}) {
@@ -229,9 +234,9 @@ function createBoard(host, opts = {}) {
     <div class="geo-tools" role="toolbar" aria-label="Instruments"${opts.choose ? ' hidden' : ''}>
       ${tools.map((t) => `<button type="button" class="tool" data-t="${t.id}">${t.icon}<span>${t.label}</span></button>`).join('')}
       ${opts.choose ? '<button type="button" class="tool" data-a="pick">🧰<span>Mes instruments</span></button>' : ''}
-      <span class="sep"></span>
+      ${opts.measure ? '' : `<span class="sep"></span>
       <button type="button" class="tool" data-a="undo">↶<span>Annuler</span></button>
-      <button type="button" class="tool" data-a="clear">✕<span>Effacer</span></button>
+      <button type="button" class="tool" data-a="clear">✕<span>Effacer</span></button>`}
     </div>
     <div class="geo-names"></div>
     <div class="geo-help"><b class="geo-ht"></b><ol class="geo-steps"></ol></div>
@@ -406,7 +411,8 @@ function createBoard(host, opts = {}) {
     const prot = st.tool === 'prot', h = prot ? { t: '◠ Rapporteur', s: PROT_STEPS } : HELP[st.tool], now = prot ? protNow() : st.step;
     // seulement la consigne de l'étape en cours (toute la liste était illisible, surtout sur téléphone)
     elHt.textContent = '';
-    elSteps.innerHTML = `<li class="now">${h.s[Math.min(now, h.s.length - 1)]}</li>`;
+    const aMesurer = opts.measure && (prot ? (now >= 3 ? HELP_MESURE.prot : null) : (HELP_MESURE[st.tool] || [])[now]);
+    elSteps.innerHTML = `<li class="now">${aMesurer || h.s[Math.min(now, h.s.length - 1)]}</li>`;
     if (st.warn) { msg(st.warn, true); st.warn = null; }
   }
   function commit(ids) {
@@ -433,7 +439,7 @@ function createBoard(host, opts = {}) {
   }
   function startPoint(s) {
     if (s.pid) return s.pid;
-    return addPoint(s.x, s.y, st.tmp.created).id;
+    return addPoint(s.x, s.y, st.tmp.created, false, null, !!opts.measure).id;   // mesure : point de départ invisible, retiré ensuite
   }
 
   /* ----- rapporteur à manipuler (voir prSVG) ----- */
@@ -468,6 +474,10 @@ function createBoard(host, opts = {}) {
     const k = prAngleOf(P, p), r = G.dist(p, P.c);
     if (k === null || r < P.R - 1.7 || r > P.R + 0.9) return null;
     let kk = Math.round(k);
+    if (opts.measure) { // on mesure : pas d'aimant sur les multiples de 5 (44° se lirait 45°), mais sur le côté de l'angle
+      const c = P.on ? dirsAt(P.on).map((d) => prAngleOf(P, G.add(P.c, G.mul(d, P.R)))).find((x) => x !== null && Math.abs(x - k) <= 2.5) : null;
+      return Math.round(c ?? k);
+    }
     const rd = prRead(P, kk), r5 = Math.round(rd / 5) * 5;
     if (Math.abs(rd - r5) <= 2) kk = P.z === 'in' ? 180 - r5 : r5;
     return kk;
@@ -506,6 +516,7 @@ function createBoard(host, opts = {}) {
     if (!P.on || !P.side) { msg('Place d\'abord le rapporteur : la croix sur le sommet, la ligne du 0 sur le côté de départ.', true); return; }
     if (!P.z) { msg('Avant de faire ta marque, clique sur le 0 qui est sur ton côté de départ.', true); return; }
     const kk = protAim(P, p) ?? Math.round(k), m = prPt(P, kk, P.R + 0.15);
+    if (opts.measure) { st.meas = `angle ${prRead(P, kk)}°`; help(); msg('Touche 📌 Noter pour t\'en souvenir.'); render(); return; }
     const q = { id: st.uid++, x: m.x, y: m.y, name: '', tick: true };
     st.points.push(q); commit([q.id]);
     st.adj = { kind: 'ang', q, k: kk, P: { ...P, c: { ...P.c } } };
@@ -529,6 +540,10 @@ function createBoard(host, opts = {}) {
       if (st.step === 0) { st.tmp = { created: [] }; st.tmp.a = startPoint(snap(p)); st.step = 1; help(); render(); return; }
       const e = t === 'seg' ? rulerEnd(p) : snap(p, { exclude: st.tmp.a });
       if (e.pid === st.tmp.a || G.dist(e, pt(st.tmp.a)) < 0.05) { msg('Choisis un autre point.', true); return; }
+      if (opts.measure) {
+        const A = pt(st.tmp.a), B = e.pid ? pt(e.pid) : null, nom = B && !A.hidden && A.name && B.name ? `${A.name}${B.name} = ` : '';
+        st.meas = nom + cm(round1(G.dist(A, e))); cancel(); help(); msg('Touche 📌 Noter pour t\'en souvenir.'); render(); return;
+      }
       if (t === 'seg' && e.pid && st.objs.some((o) => o.kind === 'seg' && ((o.a === st.tmp.a && o.b === e.pid) || (o.b === st.tmp.a && o.a === e.pid)))) {
         const A = pt(st.tmp.a), B = pt(e.pid), L = round1(G.dist(A, B));
         cancel(); st.meas = `${A.name}${B.name} = ${cm(L)}`;
@@ -673,8 +688,8 @@ function createBoard(host, opts = {}) {
         s += L2(A, e, 'pv') + `<circle cx="${e.x}" cy="${e.y}" r="0.09" class="snap"/>`;
         const m = G.mid(A, e), n = G.norm(G.perp(G.sub(e, A)));
         const lp = G.add(m, G.mul(n, -0.45));
-        s += `<text x="${lp.x}" y="${lp.y}" class="pv-txt">${cm(e.L)}</text>`;
-        elRead.textContent = `Longueur : ${cm(e.L)}`;
+        s += `<text x="${lp.x}" y="${lp.y}" class="pv-txt">${cm(opts.measure ? round1(e.L) : e.L)}</text>`;
+        elRead.textContent = `Longueur : ${cm(opts.measure ? round1(e.L) : e.L)}`;
       } else {
         const e = snap(p, { exclude: st.tmp.a });
         if (G.dist(A, e) > 0.05) s += L2(t === 'hray' ? A : far(A, G.sub(e, A), -40), far(A, G.sub(e, A), 40), 'pv-dash');
