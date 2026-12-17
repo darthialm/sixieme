@@ -1,3 +1,9 @@
+MISE À JOUR 2026-12-17.1 : diapos « Détectives des maths » (à projeter)
+
+À DÉPOSER : detectives/index.html.
+
+- Page à projeter en classe, sans lien depuis le site. Source : Claude outputs/Seance_Erreurs/gen.js (diapos.html à recopier).
+
 MISE À JOUR 2026-12-16.3 : contrôles, sauvegarde plus sûre et corrigés en ligne réparés
 
 À DÉPOSER : index.html, script.js, resultats/ (5XC, XM7, CS0, 04P, JE0, BMG).
