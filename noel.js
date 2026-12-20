@@ -55,6 +55,19 @@
         : '<span>🎁</span><b>Calendrier de l\'Avent</b> Rejoue les 24 énigmes de décembre.<i>→</i>';
       hero.appendChild(p);
     }
+    // du 25 décembre à fin janvier : les 3 premiers de chaque classe voient sur l'accueil qu'ils ont gagné (le serveur le dit)
+    if (hero && ((m === 11 && j >= 25) || m === 0) && window.Suivi && Suivi.connecte() && !document.getElementById('noel-gagne')) {
+      Suivi.appel('avent_etat', {}).then((r) => {
+        const g = r && r.gagne;
+        if (!(r && r.serre) && (!g || g.lot)) return;
+        if (document.getElementById('noel-gagne')) return;
+        const p = document.createElement('a');
+        p.id = 'noel-gagne'; p.href = 'avent/'; p.className = 'noel-bandeau noel-gagne';
+        p.innerHTML = r.serre ? '<span>🏁</span><b>Calendrier de l\'Avent</b> Les résultats de ta classe sont serrés : le podium sera annoncé demain !<i>→</i>' : `<span>🏆</span><b>Bravo, tu as gagné !</b> ${g.attend ? 'Tu es sur le podium du calendrier de l\'Avent. Ton lot t\'attend : tu choisiras juste après le ' + (g.attend === 1 ? '1er' : g.attend + 'e') + '.' : 'Tu es sur le podium du calendrier de l\'Avent : viens choisir ton lot !'}<i>→</i>`;
+        const b = document.getElementById('noel-bandeau');
+        if (b) b.replaceWith(p); else hero.appendChild(p);
+      }).catch(() => { /* hors ligne : rien */ });
+    }
     // interrupteur dans le pied de page
     const foot = document.querySelector('.foot');
     if (foot && !document.getElementById('noel-switch')) {

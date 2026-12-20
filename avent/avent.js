@@ -17,6 +17,15 @@
   const PTS = { 1: 3, 2: 4, 3: 5 };
   const ORDRE = [13, 6, 21, 2, 17, 9, 24, 4, 11, 19, 1, 15, 8, 22, 5, 12, 18, 3, 20, 10, 7, 23, 14, 16];
   const LOCAL = 'avent-local';
+  /* les lots (mêmes noms que sur la page et dans suivi/private/avent-lib.php) */
+  const LOTS = {
+    memoire: { ic: '🧠', nom: 'Le défi mémoire du prof', txt: 'Le prof retient de tête ton nombre de 100 chiffres… et le récite devant la classe !' },
+    musique: { ic: '🎵', nom: 'La musique de la séance', txt: 'Une musique calme ou instrumentale (validée par le prof) pendant un temps d\'exercices.' },
+    place: { ic: '🪑', nom: 'Ta place pour une semaine', txt: 'Tu choisis ta place dans le plan de classe pendant une semaine.' },
+    jeu: { ic: '🎮', nom: 'Le jeu de ton choix', txt: 'Le prof crée sur le site un jeu de maths sur ton idée.' },
+  };
+  const PI100 = '1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679';
+  const par10 = (n) => String(n).replace(/(\d{10})(?=\d)/g, '$1 ');
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const getJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const setJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* rien */ } };
@@ -199,6 +208,112 @@
     bd.innerHTML = html;
     const co = $('#av-co'); if (co) co.onclick = () => Suivi.ouvrir();
     const po = $('#av-prof-out'); if (po) po.onclick = () => { try { sessionStorage.removeItem('suivi-ptoken'); } catch (e) { /* rien */ } dessinerCalendrier(); };
+    dessinerGagne();
+  }
+
+  /* ---------- à partir du 25 décembre : les 3 premiers de la classe gagnent et choisissent leur lot, chacun à son tour ---------- */
+  function dessinerGagne() {
+    const box = $('#av-gagne');
+    if (!box) return;
+    const vu = ETAT && Suivi.connecte() && !ptoken();
+    const g = vu ? ETAT.gagne : null;
+    /* le 25, si le rattrapage de la case 24 peut encore changer le podium de la classe : on attend demain */
+    if (vu && ETAT.serre) {
+      box.hidden = false; box.classList.add('av-serre');
+      box.innerHTML = `<div class="av-g-titre"><span class="av-g-coupe">🏁</span><div><h2>Les résultats sont serrés !</h2>
+        <p>Dans ta classe, les écarts sont si petits que le rattrapage de la case 24 peut encore changer le podium. <b>On l'annonce demain !</b></p></div></div>`;
+      return;
+    }
+    box.classList.remove('av-serre');
+    box.hidden = !g;
+    if (!g) { box.innerHTML = ''; return; }
+    const place = g.rang === 1 ? '1<sup>re</sup>' : g.rang + '<sup>e</sup>';
+    let corps;
+    if (g.lot) {
+      const l = LOTS[g.lot] || { ic: '🎁', nom: g.lot };
+      corps = `<p class="av-g-lot"><span>${l.ic}</span><span>Ton lot : <b>${esc(l.nom)}</b></span></p>
+        ${g.detail ? `<p class="av-g-detail ${g.lot === 'memoire' ? 'av-g-nb' : ''}">${esc(g.lot === 'memoire' ? par10(g.detail) : g.detail)}</p>` : ''}
+        <p class="av-mut">C'est noté : le prof a reçu ton choix.</p>`;
+    } else if (g.attend) {
+      corps = `<p class="av-g-attend">⏳ Le ${g.attend === 1 ? '1<sup>er</sup>' : g.attend + '<sup>e</sup>'} de ta classe n'a pas encore choisi son lot. Reviens un peu plus tard : tu choisiras dès que ce sera ton tour.</p>
+        ${lotsHtml(g, false)}
+        <div class="av-row"><button type="button" class="av-btn av-sec" data-maj>Actualiser</button></div>`;
+    } else {
+      corps = `<p><b>C'est à toi de choisir ton lot !</b> Attention : ton choix est définitif.</p>${lotsHtml(g, true)}`;
+    }
+    box.innerHTML = `<div class="av-g-titre"><span class="av-g-coupe">🏆</span><div><h2>Bravo, tu as gagné !</h2>
+      <p>Tu termines à la <b>${place} place</b> de ta classe au calendrier de l'Avent.</p></div></div>${corps}`;
+    box.querySelectorAll('[data-lot]').forEach((b) => (b.onclick = () => choisirLot(b.dataset.lot)));
+    const maj = $('[data-maj]', box);
+    if (maj) maj.onclick = async () => { maj.disabled = true; await charger(); dessinerCalendrier(); };
+    if (!box.dataset.fete) { box.dataset.fete = '1'; confettis(); }
+  }
+  function lotsHtml(g, actif) {
+    return `<div class="av-g-lots">${Object.keys(LOTS).map((k) => {
+      const l = LOTS[k], pris = g.pris.includes(k);
+      return `<button type="button" class="av-g-choix" ${actif && !pris ? `data-lot="${k}"` : 'disabled'}><span>${l.ic}</span><b>${esc(l.nom)}</b><small>${pris ? 'déjà pris' : esc(l.txt)}</small></button>`;
+    }).join('')}</div>`;
+  }
+  function confettis() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.createElement('div'); c.className = 'av-confettis'; c.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('i');
+      s.style.left = (i * 37) % 100 + '%'; s.style.animationDelay = (i % 10) * 0.12 + 's';
+      s.style.background = ['#e9c46a', '#c8312f', '#1f7a4d', '#fff', '#2d5a9c'][i % 5];
+      s.style.transform = `rotate(${i * 47}deg)`;
+      c.appendChild(s);
+    }
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4500);
+  }
+  function choisirLot(k) {
+    const l = LOTS[k], ov = calque();
+    ov.veil.classList.remove('nocopy');   // on peut coller son nombre
+    let champ = '';
+    if (k === 'memoire') champ = `<p>Écris un nombre de <b>100 chiffres pile</b>. Le prof devra le retenir de tête et le réciter devant la classe !</p>
+      <textarea class="av-g-saisie av-g-nbs" rows="4" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Tape tes 100 chiffres ici"></textarea>
+      <p class="av-g-compte"></p>
+      <p><button type="button" class="av-lien" data-pi>💡 Pas d'idée ? Prends les 100 premières décimales de π</button></p>`;
+    else if (k === 'musique') champ = `<p>Quelle musique aimerais-tu ? (calme ou instrumentale ; tu pourras en reparler avec le prof)</p>
+      <input class="av-g-saisie" maxlength="200" placeholder="Titre, artiste… (facultatif)">`;
+    else if (k === 'jeu') champ = `<p>Quelle est ton idée de jeu de maths ? (tu pourras en reparler avec le prof)</p>
+      <textarea class="av-g-saisie" rows="3" maxlength="200" placeholder="Ton idée… (facultatif)"></textarea>`;
+    else champ = `<p>${esc(l.txt)} Si tu restes efficace et concentré (le prof peut l'annuler sinon).</p>`;
+    ov.box.innerHTML = `<div class="av-intro av-g-fen"><div class="av-g-ic">${l.ic}</div><h2>${esc(l.nom)}</h2>${champ}
+      <p class="av-ko av-perr"></p>
+      <div class="av-row"><button type="button" class="av-btn av-sec" data-x>Retour</button><button type="button" class="av-btn" data-go>Je choisis ce lot</button></div></div>`;
+    const saisie = $('.av-g-saisie', ov.box), go = $('[data-go]', ov.box), err = $('.av-perr', ov.box);
+    $('[data-x]', ov.box).onclick = ov.fermer;
+    if (k === 'memoire') {
+      const compte = $('.av-g-compte', ov.box);
+      const maj = () => {
+        const v = saisie.value.replace(/\D/g, '');
+        if (v !== saisie.value) saisie.value = v;   // seulement des chiffres
+        const n = v.length;
+        compte.innerHTML = n === 100 ? (v[0] === '0' ? '⚠ 100 chiffres, mais un nombre ne commence pas par 0.' : '✔ <b>100 chiffres pile !</b>')
+          : `<b>${n}</b> / 100 chiffres${n > 100 ? ` : enlève-en ${n - 100}` : n ? ` : encore ${100 - n}` : ''}`;
+        compte.className = 'av-g-compte' + (n === 100 && v[0] !== '0' ? ' ok' : n > 100 ? ' trop' : '');
+        go.disabled = !(n === 100 && v[0] !== '0');
+      };
+      saisie.oninput = maj;
+      $('[data-pi]', ov.box).onclick = () => { saisie.value = PI100; maj(); };
+      maj();
+    }
+    setTimeout(() => saisie && saisie.focus(), 50);
+    go.onclick = async () => {
+      const detail = saisie ? saisie.value.trim() : '';
+      if (!confirm(`Choisir « ${l.nom} » ? Ton choix est définitif.`)) return;
+      go.disabled = true; err.textContent = '';
+      try {
+        const r = await Suivi.appel('avent_choisir', { lot: k, detail });
+        if (ETAT) ETAT.gagne = r.gagne;
+        ov.fermer();
+        toast('🎁 Lot choisi !');
+      } catch (e) {
+        err.textContent = e.message; go.disabled = false;
+        await charger(); dessinerGagne();   // un lot vient peut-être d'être pris, ou ce n'est pas encore ton tour
+      }
+    };
   }
 
   /* ---------- ouvrir une case ---------- */
@@ -416,7 +531,9 @@
     corrigerEnAttente();
     Suivi.onChange(() => charger().then(dessinerCalendrier));
     // une nouvelle case peut s'ouvrir à minuit, page restée ouverte
-    setInterval(async () => { const avant = etat().ouvertes; await charger(); if (etat().ouvertes !== avant) dessinerCalendrier(); }, 10 * 60 * 1000);
+    setInterval(async () => { const avant = etat().ouvertes; await charger(); if (etat().ouvertes !== avant) dessinerCalendrier(); else dessinerGagne(); }, 10 * 60 * 1000);
+    // un des 3 premiers attend son tour pour choisir son lot : on regarde souvent si c'est à lui
+    setInterval(async () => { if (ETAT && ETAT.gagne && ETAT.gagne.attend && !document.hidden && !document.body.classList.contains('av-ouvert')) { await charger(); dessinerGagne(); } }, 30 * 1000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })();

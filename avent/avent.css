@@ -76,6 +76,43 @@ h1 small { display: block; font-size: clamp(1.1rem, 3vw, 1.5rem); color: var(--n
 .av-lot-ic { font-size: 2rem; }
 .av-lot h3 { font-family: Fredoka, sans-serif; margin: 4px 0; font-size: 1.1rem; }
 .av-lot p { margin: 0; font-size: .92rem; color: var(--ink-mut); }
+/* gagnant (à partir du 25 décembre) */
+.av-gagne { max-width: 760px; margin: 0 auto 22px; padding: 18px 20px; border-radius: 20px; background: linear-gradient(160deg, #fff8e1, var(--papier)); color: var(--ink);
+  border: 3px solid var(--or); box-shadow: 0 0 0 6px rgba(233,196,106,.18), 0 12px 40px rgba(0,0,0,.35); }
+.av-gagne[hidden] { display: none; }
+.av-gagne.av-serre { border-color: #9fb3d1; box-shadow: 0 0 0 6px rgba(159,179,209,.18), 0 12px 40px rgba(0,0,0,.35); }
+.av-serre .av-g-titre h2 { color: #2d5a9c; }
+.av-gagne p { margin: 6px 0; }
+.av-gagne .av-mut { color: var(--ink-mut); }
+.av-gagne sup { font-size: .65em; }
+.av-g-titre { display: flex; gap: 14px; align-items: center; }
+.av-g-titre h2 { font-family: Fredoka, sans-serif; margin: 0; color: var(--rouge); font-size: 1.6rem; }
+.av-g-coupe { font-size: 3rem; line-height: 1; animation: av-sautille 1.6s ease-in-out infinite; }
+@keyframes av-sautille { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-6deg); } }
+.av-g-attend { background: #fff; border-left: 4px solid var(--or2); border-radius: 10px; padding: 10px 12px; }
+.av-g-lots { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+.av-g-choix { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; border: 2px solid #e2d6b4; background: #fff; color: var(--ink); cursor: pointer; transition: transform .15s; }
+.av-g-choix span { font-size: 1.8rem; }
+.av-g-choix b { font-family: Fredoka, sans-serif; }
+.av-g-choix small { color: var(--ink-mut); font-size: .82rem; line-height: 1.25; }
+.av-g-choix:not(:disabled):hover { transform: translateY(-3px); border-color: var(--or2); box-shadow: 0 6px 18px rgba(201,151,28,.25); }
+.av-g-choix:disabled { cursor: default; opacity: .5; }
+.av-g-choix:disabled small { font-weight: 700; }
+.av-g-lot { display: flex; gap: 10px; align-items: center; font-size: 1.15rem; }
+.av-g-lot span:first-child { font-size: 2rem; }
+.av-g-detail { background: #fff; border-radius: 10px; padding: 8px 12px; word-break: break-word; }
+.av-g-nb, .av-g-nbs { font: 600 1.05rem/1.6 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+.av-g-fen .av-g-ic { font-size: 2.6rem; }
+.av-g-saisie { display: block; width: 100%; font: inherit; padding: 8px 12px; border: 2px solid #c5ccd8; border-radius: 10px; resize: vertical; background: #fff; color: var(--ink); color-scheme: light; -webkit-user-select: text; user-select: text; }
+.av-g-fen .av-lien { color: #8a5d00; font-weight: 700; }
+.av-g-nbs { word-break: break-all; }
+.av-g-compte { font-weight: 700; color: var(--ink-mut); }
+.av-g-compte.ok { color: var(--sapin); } .av-g-compte.trop { color: var(--rouge); }
+.av-confettis { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+.av-confettis i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: av-confetti 3.6s ease-in forwards; }
+@keyframes av-confetti { to { top: 105%; margin-left: 40px; transform: rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .av-g-coupe { animation: none; } }
+
 .av-foot { position: relative; z-index: 1; text-align: center; padding: 10px 16px 30px; }
 
 /* fenêtre d'une case */

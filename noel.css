@@ -73,3 +73,6 @@ html.noel .chapter-card.locked::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .noel-neige { display: none; } }
 @media print { .noel-neige, .noel-bandeau, .noel-foot { display: none !important; } html.noel .top::after { display: none; } }
 body.projo-mode .noel-neige { display: none; }
+/* gagnant du calendrier de l'Avent (à partir du 25 décembre) : visible même thème désactivé */
+.noel-gagne { background: linear-gradient(135deg, #fff3c4, #ffe08a) !important; color: #5a3d00 !important; border: 2px solid #c9971c !important; }
+.noel-gagne b { color: #8a1f1c !important; }
