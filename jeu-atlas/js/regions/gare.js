@@ -46,7 +46,7 @@
   function station(svg, P, label, color = '#1c7ed6') {
     const g = S.el('g', {}, svg);
     S.el('circle', { cx: P.x, cy: P.y, r: 9, fill: color, stroke: '#fff', 'stroke-width': 3 }, g);
-    S.el('text', { x: P.x + 13, y: P.y - 10, 'font-size': 22, 'font-weight': 800, fill: color, text: label, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, g);
+    S.el('text', { x: P.x > VW - 45 ? P.x - 27 : P.x + 13, y: P.y < 32 ? P.y + 28 : P.y - 10, 'font-size': 22, 'font-weight': 800, fill: color, text: label, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, g);
     return g;
   }
   function rightAngle(svg, V, u, n, size = 14, color = '#e8590c') {
@@ -474,7 +474,7 @@
     lesson: [
       {
         text: 'Deux droites <b>perpendiculaires</b> se coupent en formant un <b>angle droit</b>. On le vérifie avec l\'équerre et on le code avec un petit carré.',
-        svg: `<svg viewBox="0 0 400 220"><line x1="40" y1="150" x2="360" y2="150" stroke="#1c7ed6" stroke-width="4"/><line x1="200" y1="20" x2="200" y2="210" stroke="#e8590c" stroke-width="4"/><path d="M216,150 L216,134 L200,134" fill="none" stroke="#2b1d0e" stroke-width="3"/><text x="365" y="145" font-size="20" fill="#1c7ed6" font-weight="800">(d)</text><text x="208" y="35" font-size="20" fill="#e8590c" font-weight="800">(p)</text><text x="120" y="200" font-size="20" font-weight="800">(d) ⊥ (p)</text></svg>`,
+        svg: `<svg viewBox="0 0 400 220"><line x1="40" y1="150" x2="360" y2="150" stroke="#1c7ed6" stroke-width="4"/><line x1="200" y1="20" x2="200" y2="210" stroke="#e8590c" stroke-width="4"/><path d="M216,150 L216,134 L200,134" fill="none" stroke="#2b1d0e" stroke-width="3"/><text x="365" y="145" font-size="20" fill="#1c7ed6" font-weight="800">(d)</text><text x="208" y="35" font-size="20" fill="#e8590c" font-weight="800">(p)</text><text x="50" y="200" font-size="20" font-weight="800">(d) ⊥ (p)</text></svg>`,
       },
       {
         text: 'Deux droites <b>parallèles</b> ne se coupent jamais, même si on les prolonge très, très loin. On écrit (d) ⫽ (d′).',
@@ -482,11 +482,11 @@
       },
       {
         text: 'Une propriété très utile : si deux droites sont <b>perpendiculaires à la même droite</b>, alors elles sont <b>parallèles</b> entre elles.',
-        svg: `<svg viewBox="0 0 400 220"><line x1="20" y1="110" x2="380" y2="110" stroke="#2b1d0e" stroke-width="4"/><line x1="120" y1="15" x2="120" y2="205" stroke="#1c7ed6" stroke-width="4"/><line x1="280" y1="15" x2="280" y2="205" stroke="#2f9e44" stroke-width="4"/><path d="M136,110 L136,94 L120,94" fill="none" stroke="#e8590c" stroke-width="3"/><path d="M296,110 L296,94 L280,94" fill="none" stroke="#e8590c" stroke-width="3"/><text x="345" y="100" font-size="18" font-weight="800">(d)</text><text x="128" y="30" font-size="18" fill="#1c7ed6" font-weight="800">(a)</text><text x="288" y="30" font-size="18" fill="#2f9e44" font-weight="800">(b)</text><text x="20" y="200" font-size="16" font-weight="700">(a) ⊥ (d) et (b) ⊥ (d), donc (a) ⫽ (b)</text></svg>`,
+        svg: `<svg viewBox="0 0 400 250"><line x1="20" y1="110" x2="380" y2="110" stroke="#2b1d0e" stroke-width="4"/><line x1="120" y1="15" x2="120" y2="205" stroke="#1c7ed6" stroke-width="4"/><line x1="280" y1="15" x2="280" y2="205" stroke="#2f9e44" stroke-width="4"/><path d="M136,110 L136,94 L120,94" fill="none" stroke="#e8590c" stroke-width="3"/><path d="M296,110 L296,94 L280,94" fill="none" stroke="#e8590c" stroke-width="3"/><text x="345" y="100" font-size="18" font-weight="800">(d)</text><text x="128" y="30" font-size="18" fill="#1c7ed6" font-weight="800">(a)</text><text x="288" y="30" font-size="18" fill="#2f9e44" font-weight="800">(b)</text><text x="200" y="236" text-anchor="middle" font-size="16" font-weight="700">(a) ⊥ (d) et (b) ⊥ (d), donc (a) ⫽ (b)</text></svg>`,
       },
       {
         text: 'Et l\'inverse : si deux droites sont <b>parallèles</b>, toute droite <b>perpendiculaire à l\'une</b> est <b>perpendiculaire à l\'autre</b>.',
-        svg: `<svg viewBox="0 0 400 220"><line x1="20" y1="70" x2="380" y2="70" stroke="#1c7ed6" stroke-width="4"/><line x1="20" y1="150" x2="380" y2="150" stroke="#2f9e44" stroke-width="4"/><line x1="200" y1="10" x2="200" y2="210" stroke="#e8590c" stroke-width="4"/><path d="M216,70 L216,54 L200,54" fill="none" stroke="#2b1d0e" stroke-width="3"/><path d="M216,150 L216,134 L200,134" fill="none" stroke="#e8590c" stroke-width="3" stroke-dasharray="4 3"/><text x="20" y="62" font-size="18" fill="#1c7ed6" font-weight="800">(a)</text><text x="20" y="142" font-size="18" fill="#2f9e44" font-weight="800">(b)</text><text x="208" y="25" font-size="18" fill="#e8590c" font-weight="800">(p)</text><text x="225" y="200" font-size="15" font-weight="700">(a) ⫽ (b) et (p) ⊥ (a), donc (p) ⊥ (b)</text></svg>`,
+        svg: `<svg viewBox="0 0 400 250"><line x1="20" y1="70" x2="380" y2="70" stroke="#1c7ed6" stroke-width="4"/><line x1="20" y1="150" x2="380" y2="150" stroke="#2f9e44" stroke-width="4"/><line x1="200" y1="10" x2="200" y2="210" stroke="#e8590c" stroke-width="4"/><path d="M216,70 L216,54 L200,54" fill="none" stroke="#2b1d0e" stroke-width="3"/><path d="M216,150 L216,134 L200,134" fill="none" stroke="#e8590c" stroke-width="3" stroke-dasharray="4 3"/><text x="20" y="62" font-size="18" fill="#1c7ed6" font-weight="800">(a)</text><text x="20" y="142" font-size="18" fill="#2f9e44" font-weight="800">(b)</text><text x="208" y="25" font-size="18" fill="#e8590c" font-weight="800">(p)</text><text x="200" y="236" text-anchor="middle" font-size="16" font-weight="700">(a) ⫽ (b) et (p) ⊥ (a), donc (p) ⊥ (b)</text></svg>`,
       },
       {
         text: 'Un <b>crochet</b> arrête le trait au point. Une <b>parenthèse</b> le laisse continuer : segment <b>[AB]</b>, demi-droite <b>[AB)</b>, droite <b>(AB)</b>.',

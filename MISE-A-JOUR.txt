@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-26.3 : L'Atlas perdu, nouvelle version (18 régions), dans la salle de jeux
+
+À DÉPOSER : index.html, jeux-img/atlas.jpg, jeu-atlas/.
+
+- Nouveaux graphismes et régions 8 à 18. Connexion obligatoire, même règle de temps que Mathcraft (réserve de minutes commune).
+- Les parties commencées dans l'ancienne version sont gardées. Prof : ouvrir l'Espace professeur sur l'appareil, tout est ouvert.
+- Les régions s'ouvrent dans l'ordre : 1 à 7 au départ, la 8 avec les 7 premières pages.
+
 MISE À JOUR 2026-12-26.1 : jeu Mathcraft et temps de jeu à gagner
 
 À DÉPOSER : index.html, jeux-img/mathcraft.svg, jeu-mathcraft/. Avant : le dossier suivi sur alwaysdata (envoyer.ps1).

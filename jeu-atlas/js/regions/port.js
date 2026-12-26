@@ -724,8 +724,8 @@
     m.rect(9, 3, 10, 5, '=');            // plage nord
     m.rect(10, 8, 19, 9, '_');           // grand quai
     m.rect(18, 4, 19, 13, '_');          // quai transversal
-    m.rect(13, 4, 17, 4, '_');           // ponton nord
-    m.rect(13, 13, 17, 13, '_');         // ponton sud
+    m.rect(13, 4, 17, 5, '_');           // ponton nord
+    m.rect(13, 12, 17, 13, '_');         // ponton sud
     m.sprinkle(',', 9, 3);
     m.sprinkle('*', 25, 7);
     [[2, 4], [3, 14], [5, 16], [1, 2], [8, 1], [2, 11]].forEach(([x, y], i) => m.set(x, y, ['a', 'B', 'T', 'A', 'B', 'a'][i]));
@@ -733,7 +733,7 @@
     m.set(9, 7, 'S');
     m.set(7, 11, 'k'); m.set(8, 11, 'b'); m.set(9, 11, 'b');
     m.set(15, 8, 'b'); m.set(12, 9, 'k');
-    m.set(19, 5, 'b');
+    m.set(13, 5, 'b');
   });
 
   const lou = { top: '#1d4e89', bottom: '#22223b', hair: '#8b4513', style: 'queue', hat: 'kepi', hatColor: '#f8f9fa', scale: 1.04 };
@@ -758,13 +758,13 @@
           : ['Les passages entre les récifs sont de plus en plus étroits… Mes bateaux ne savent plus par où passer.', 'La carte des récifs est au bout du ponton.'],
       },
       {
-        id: 'pia', x: 19, y: 7, t: 'dungeon:99', name: 'Pia, la cartographe',
+        id: 'pia', x: 19, y: 8, t: 'dungeon:99', name: 'Pia, la cartographe',
         talk: (A) => A.done('routes')
           ? ['Parfait ! Centre sur le sommet, zéro sur un côté : voilà la bonne pose.', 'Et si deux nombres hésitent, l\'angle est-il plus petit ou plus grand qu\'un droit ?']
           : ['Je dois relever les routes des bateaux, mais je mélange toujours les deux graduations du rapporteur…', 'Le poste de mesure est sur le quai.'],
       },
       {
-        id: 'gus', x: 14, y: 12, t: 'dungeon:98', name: 'Gus, le vieux loup de mer',
+        id: 'gus', x: 16, y: 12, t: 'dungeon:98', name: 'Gus, le vieux loup de mer',
         talk: (A) => A.done('cap')
           ? ['Droit sur l\'île ! Mon cap était toujours à dix degrés près.', 'Un bon marin vérifie toujours : le centre sur le sommet !']
           : ['De mon temps, on trouvait son cap au flair… et on finissait au fond de l\'eau.', 'La balise de cap est au bout du ponton sud.'],

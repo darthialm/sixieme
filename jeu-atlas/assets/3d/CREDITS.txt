@@ -1,0 +1,3 @@
+Corps, coiffure, tenue et animations du héros : Quaternius (quaternius.com), licence CC0 1.0 — Universal Base Characters,
+Modular Character Outfits - Fantasy, Universal Animation Library. Couleurs, proportions, cape, foulard et bandeau : L'Atlas perdu.
+Maisons, végétation, puits, barrière et Pi : modélisés pour L'Atlas perdu (sources : jeu-aventure-6e/blender).

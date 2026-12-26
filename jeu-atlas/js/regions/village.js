@@ -82,7 +82,8 @@
       pan.body.append(h('p', { class: 'consigne' }, 'Des tenues pour ton aventurier ! Tu as ', h('b', {}, String(P.coins)), ' ', h('span', { class: 'coin' }), '.'));
       const grid = h('div', { class: 'hero-pick' });
       Atlas.OUTFITS.forEach((O, i) => {
-        const owned = P.outfits.includes(i);
+        if (O.secret && !Atlas.hasPage('chateau')) return;
+        const owned = O.secret || P.outfits.includes(i);
         const worn = (P.outfit || 0) === i;
         grid.append(h('button', {
           class: 'hero-btn' + (worn ? ' on' : ''),

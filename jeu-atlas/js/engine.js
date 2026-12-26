@@ -25,6 +25,9 @@
   // Ordre fixe : sert au code de sauvegarde (ne jamais réordonner, seulement ajouter à la fin).
   const ORDER = ['gare', 'marche', 'tour', 'mine', 'forge', 'port', 'chantier',
     'relais', 'jardin', 'boulangerie', 'auberge', 'lac', 'ecluse', 'enclos', 'bazar', 'champs', 'foire', 'chateau'];
+  // Ordre du parcours (progression 6e 2026-27) : numéros affichés, déblocage, chemins de la carte. Celui-ci peut changer.
+  const PARCOURS = ['gare', 'marche', 'tour', 'mine', 'forge', 'port', 'chantier',
+    'relais', 'boulangerie', 'ecluse', 'lac', 'jardin', 'auberge', 'bazar', 'enclos', 'champs', 'foire', 'chateau'];
   const META = {
     gare: [1, 'La Gare du Brouillard', 'Parallèles et perpendiculaires'],
     marche: [2, 'Le Marché aux Cristaux', 'Nombres entiers et décimaux (1)'],
@@ -34,13 +37,13 @@
     port: [6, 'Le Port des Voiles', 'Angles'],
     chantier: [7, 'Le Chantier des Charpentiers', 'Triangles'],
     relais: [8, 'Le Relais des Messagers', 'Division, durées'],
-    jardin: [9, 'Le Jardin aux Dalles', 'Quadrilatères'],
-    boulangerie: [10, 'La Boulangerie', 'Fractions (1)'],
-    auberge: [11, "L'Auberge", 'Proportionnalité'],
-    lac: [12, 'Le Lac Miroir', 'Symétrie axiale'],
-    ecluse: [13, "L'Écluse", 'Fractions (2)'],
-    enclos: [14, 'Les Enclos', 'Périmètres'],
-    bazar: [15, 'Le Bazar', 'Pourcentages'],
+    boulangerie: [9, 'La Boulangerie', 'Fractions (1)'],
+    ecluse: [10, "L'Écluse", 'Fractions (2)'],
+    lac: [11, 'Le Lac Miroir', 'Symétrie axiale'],
+    jardin: [12, 'Le Jardin aux Dalles', 'Quadrilatères'],
+    auberge: [13, "L'Auberge", 'Proportionnalité'],
+    bazar: [14, 'Le Bazar', 'Pourcentages'],
+    enclos: [15, 'Les Enclos', 'Périmètres'],
     champs: [16, 'Les Champs', 'Aires'],
     foire: [17, 'La Foire', 'Données, probabilités'],
     chateau: [18, 'Le Château', 'Solides et volumes'],
@@ -48,7 +51,7 @@
   const REG = {};
 
   const Atlas = (window.Atlas = {
-    TILE, ORDER, META, REG,
+    TILE, ORDER, PARCOURS, META, REG,
     region(def) {
       def.enigmes = def.enigmes || {};
       def.npcs = def.npcs || [];
@@ -208,10 +211,10 @@
     const n = META[id] ? META[id][0] : 99;
     if (n <= 7) return true;
     if (n === 8) return ORDER.slice(0, 7).every((r) => Atlas.hasPage(r));
-    return Atlas.hasPage(ORDER[n - 2]);
+    return Atlas.hasPage(PARCOURS[n - 2]);
   };
   Atlas.tools = function () {
-    return ORDER.filter((id) => REG[id] && REG[id].tool && Atlas.hasPage(id)).map((id) => REG[id].tool);
+    return PARCOURS.filter((id) => REG[id] && REG[id].tool && Atlas.hasPage(id)).map((id) => REG[id].tool);
   };
   Atlas.hasTool = (toolId) => Atlas.allUnlocked || Atlas.tools().some((t) => t.id === toolId);
   Atlas.stars = function (id) {
@@ -515,7 +518,9 @@
     const def = REG[regionId];
     if (!def || !def.lesson) return Promise.resolve();
     return new Promise((resolve) => {
-      const P = UI.panel(`Leçon de Pi · ${def.name}`, { cls: 'lesson', onClose: () => { Atlas.rs(regionId).lesson = true; Atlas.save(); resolve(); } });
+      const P = UI.panel(`Leçon de Pi · ${def.name}`, { cls: 'lesson', onClose: () => { if (K) K.fin(); Atlas.rs(regionId).lesson = true; Atlas.save(); resolve(); } });
+      let K = null;
+      try { K = Atlas.cadre ? Atlas.cadre(P, { regionId, kind: 'lecon', def }) : null; } catch (e) { if (window.Solide) Solide.note('Habillage', e.message); }
       let i = 0;
       const render = () => {
         const sl = def.lesson[i];
@@ -545,7 +550,7 @@
   /* Énigme ou gardien. kind = 'enigme' | 'gardien' | 'tresor' */
   /* Suivi des élèves (suivi.js) : chaque énigme réussie ou chaque cœur perdu va sur le compte de l'élève connecté.
      Le n° de la région est celui du chapitre du site (1 = droites, 2 = decimaux1…). */
-  const CH6 = ['droites', 'decimaux1', 'cercle', 'decimaux2', 'operations', 'angles', 'triangles'];
+  const CH6 = ['droites', 'decimaux1', 'cercle', 'decimaux2', 'operations', 'angles', 'triangles', 'division', 'fractions', 'fractions']; // 11 et après : chapitres pas encore sur le site, rangés dans « atlas »
   const suivi = (ev) => { if (window.Suivi) Suivi.jeu(Object.assign({ jeu: 'atlas' }, ev)); };
   Atlas.playEnigme = function (regionId, key, kind = 'enigme') {
     const def = REG[regionId];
@@ -558,8 +563,10 @@
       let finished = false;
       const P = UI.panel((kind === 'gardien' ? '👑 ' : kind === 'tresor' ? '💎 ' : '') + E.title, {
         cls: 'enigme',
-        onClose: () => { cleanup(); if (!finished) resolve(false); },
+        onClose: () => { cleanup(); if (K) K.fin(); Atlas.relance = Atlas.enCours = null; if (!finished) resolve(false); },
       });
+      let K = null; // habillage du lieu (cadre.js) : jamais indispensable
+      try { K = Atlas.cadre ? Atlas.cadre(P, { regionId, key, kind, def }) : null; } catch (e) { if (window.Solide) Solide.note('Habillage', e.message); }
       const heartsEl = h('div', { class: 'hearts' });
       P.head.insertBefore(heartsEl, P.head.lastChild);
       /* Aide qui ne laisse jamais bloqué : indices gradués (gratuits), leçon, puis « Pi te montre » quand les cœurs sont épuisés */
@@ -604,7 +611,13 @@
         try { d(end); } catch (e) { end(); }
         setTimeout(end, 25000);
       };
-      let hearts = MAX, lost = 0, cleanups = [], attempt = 0;
+      let hearts = MAX, lost = 0, cleanups = [], attempt = 0, rates = 0;
+      /* Une erreur pendant l'épreuve (voir solide.js) : elle est peut-être figée, on propose de la recommencer. */
+      const relance = () => {
+        if (finished || P.body.querySelector('.relance')) return;
+        P.body.append(h('div', { class: 'win-bar relance' }, h('span', {}, 'L\'épreuve ne répond plus ?'), h('button', { class: 'btn btn-go', onclick: () => { attempt++; build(); } }, '🔄 La recommencer')));
+      };
+      Atlas.relance = relance; Atlas.enCours = kind === 'enigme' ? key : kind;
       const cleanup = () => { cleanups.forEach((f) => { try { f(); } catch (e) { /* */ } }); cleanups = []; };
       const drawHearts = () => {
         heartsEl.innerHTML = '';
@@ -641,6 +654,7 @@
             hearts--;
             lost++;
             drawHearts();
+            if (K) K.rate(hearts);
             P.el.querySelector('.panel').classList.remove('shake');
             void P.el.offsetWidth;
             P.el.querySelector('.panel').classList.add('shake');
@@ -669,7 +683,7 @@
             finished = true;
             trace(true);
             ctx.pi(text || 'Bravo !', 'good');
-            UI.confetti();
+            if (K) K.gagne(); else UI.confetti();
             const r = Atlas.rs(regionId);
             let reward = 0;
             if (kind === 'enigme') {
@@ -685,7 +699,7 @@
             }
             if (reward) Atlas.addCoins(reward);
             Atlas.save();
-            const bar = h('div', { class: 'win-bar' },
+            const bar = h('div', { class: 'win-bar' }, K ? K.sceau() : null,
               reward ? h('span', {}, `+${reward} `, h('span', { class: 'coin' })) : null,
               h('button', { class: 'btn btn-go', onclick: () => { P.close(); resolve(true); } }, 'Continuer ▶'));
             P.body.append(bar);
@@ -696,8 +710,16 @@
         };
         curCtx = ctx;
         ctx.pi(E.pi || 'Prends ton temps. Si tu bloques, touche 💡 Indice : ça ne coûte rien.');
-        const ret = E.build(ctx);
-        if (typeof ret === 'function') cleanups.push(ret);
+        try {
+          const ret = E.build(ctx);
+          if (typeof ret === 'function') cleanups.push(ret);
+          rates = 0;
+          if (K) K.debut();
+        } catch (e) { // tirage impossible : on en essaie un autre, sans que l'élève s'en aperçoive
+          if (window.Solide) Solide.note('Épreuve non construite', e.message);
+          if (++rates < 4) { attempt++; return build(); }
+          content.innerHTML = ''; ctx.pi('Cette épreuve a un souci. Ferme-la et réessaie : tu n\'as rien perdu.', 'bad');
+        }
       };
       build();
     });
@@ -768,8 +790,8 @@
   // Positions des régions sur la carte de l'Atlas (en % de la largeur/hauteur)
   const MAP_POS = {
     village: [27, 55], gare: [12, 30], tour: [27, 22], port: [42, 30], marche: [10, 55], mine: [44, 55], forge: [14, 80], chantier: [40, 80],
-    relais: [58, 12], jardin: [70, 12], boulangerie: [82, 12], auberge: [93, 25], lac: [93, 42], ecluse: [80, 42], enclos: [67, 42],
-    bazar: [67, 62], champs: [80, 62], foire: [93, 62], chateau: [86, 84],
+    relais: [56, 12], boulangerie: [69, 12], ecluse: [83, 19], lac: [93, 37], jardin: [80, 42], auberge: [67, 47],
+    bazar: [60, 66], enclos: [74, 66], champs: [88, 66], foire: [92, 86], chateau: [75, 88],
   };
   Atlas.openAtlas = function () {
     const P = Atlas.profile();
@@ -782,8 +804,8 @@
       S.el('line', { x1: MAP_POS.village[0], y1: MAP_POS.village[1], x2: MAP_POS[id][0], y2: MAP_POS[id][1], class: 'road' }, svg);
     });
     S.el('line', { x1: MAP_POS.port[0], y1: MAP_POS.port[1], x2: MAP_POS.relais[0], y2: MAP_POS.relais[1], class: 'road gate' }, svg);
-    for (let i = 7; i < ORDER.length - 1; i++) {
-      const a = MAP_POS[ORDER[i]], b = MAP_POS[ORDER[i + 1]];
+    for (let i = 7; i < PARCOURS.length - 1; i++) {
+      const a = MAP_POS[PARCOURS[i]], b = MAP_POS[PARCOURS[i + 1]];
       S.el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'road' }, svg);
     }
     void chain;
@@ -829,7 +851,7 @@
         ? h('div', { class: 'bag-tools' }, tools.map((t) => h('div', { class: 'bag-tool' }, h('span', { class: 'bag-icon', html: t.icon || '🔧' }), h('span', {}, t.name))))
         : h('p', { class: 'muted' }, 'Aucun outil pour le moment. Bats le gardien d\'une région pour gagner son outil.'),
       h('h3', {}, 'Revoir une leçon de Pi'),
-      h('div', { class: 'bag-lessons' }, ORDER.filter((id) => REG[id] && REG[id].lesson && P.regions[id] && P.regions[id].lesson)
+      h('div', { class: 'bag-lessons' }, PARCOURS.filter((id) => REG[id] && REG[id].lesson && P.regions[id] && P.regions[id].lesson)
         .map((id) => h('button', { class: 'btn', onclick: () => { pan.close(); Atlas.playLesson(id, { replay: true }); } }, `${META[id][0]}. ${META[id][2]}`))),
       h('p', { class: 'muted' }, `Pièces : ${P.coins}`));
   };
@@ -964,6 +986,13 @@
           start(p.id);
         } }, 'Continuer ▶'));
     }
+  };
+
+  Atlas.reprendre = function (pid) {
+    if (!DB.profiles.some((p) => p.id === pid)) return;
+    DB.current = pid; store.write(DB);
+    const t = document.querySelector('.title-screen'); if (t) t.remove();
+    Atlas.startGame();
   };
 
   Atlas.startGame = function () {
