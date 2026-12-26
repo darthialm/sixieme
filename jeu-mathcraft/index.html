@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mathcraft</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <meta name="msapplication-TileColor" content="#da532c" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      property="description"
+      content="Un monde de blocs où l'on construit grâce aux mathématiques de 6e"
+    />
+    <meta
+      property="og:title"
+      content="Mathcraft – construire avec les maths de 6e"
+    />
+    <meta
+      property="og:description"
+      content="Un monde de blocs où l'on construit grâce aux mathématiques de 6e"
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="Mathcraft – construire avec les maths de 6e"
+    />
+    <meta
+      name="twitter:description"
+      content="Un monde de blocs où l'on construit grâce aux mathématiques de 6e"
+    />
+    <script type="module" crossorigin src="./assets/index-Ei-WcBQ-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-KTgkV-9F.css">
+    <script src="../suivi.js?v=2026-12-15.2"></script>
+    <script>if (window.Suivi) Suivi.init();</script>
+  </head>
+  <body>
+    <div id="debug">
+      <div class="stat" id="player-pos-x"></div>
+      <div class="stat" id="player-pos-y"></div>
+      <div class="stat" id="player-pos-z"></div>
+      <div class="stat" id="triangle-count"></div>
+      <div class="stat" id="render-calls"></div>
+      <div class="stat" id="world-seed"></div>
+    </div>
+    <div id="ui">
+      <svg
+        id="cursor"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path d="M3 12H21M12 3L12 21" stroke="white" stroke-width="2" />
+      </svg>
+      <div id="toolbar">
+        <img id="toolbar-bg" src="gui/toolbar.png" />
+        <img id="toolbar-active-border" src="gui/toolbar_active.png" />
+        <div class="toolbar-slot" id="toolbar-slot-1"></div>
+        <div class="toolbar-slot" id="toolbar-slot-2"></div>
+        <div class="toolbar-slot" id="toolbar-slot-3"></div>
+        <div class="toolbar-slot" id="toolbar-slot-4"></div>
+        <div class="toolbar-slot" id="toolbar-slot-5"></div>
+        <div class="toolbar-slot" id="toolbar-slot-6"></div>
+        <div class="toolbar-slot" id="toolbar-slot-7"></div>
+        <div class="toolbar-slot" id="toolbar-slot-8"></div>
+        <div class="toolbar-slot" id="toolbar-slot-9"></div>
+      </div>
+    </div>
+    <div id="menu">
+      <div id="loading">
+        <p>Chargement du niveau</p>
+        <p>Génération du terrain</p>
+        <div id="loading-progress">
+          <div id="loading-progress-bar"></div>
+        </div>
+      </div>
+    </div>
+    <div id="pause">
+      <div id="main-menu">
+        <h1 id="logo-text">MATH<span>CRAFT</span></h1>
+        <div>
+          <div id="buttons">
+            <div class="mc-button full" tabindex="0" role="button">
+              <div id="resume" class="title">Retour au jeu</div>
+            </div>
+            <div class="mc-button full" tabindex="0" role="button">
+              <div id="render-distance" class="title">
+                Distance d'affichage : 18 tronçons
+              </div>
+              <input
+                id="render-distance-slider"
+                type="range"
+                min="2"
+                max="32"
+                step="1"
+                value="18"
+                aria-label="Distance d'affichage"
+              />
+            </div>
+            <div class="mc-button full" tabindex="0" role="button">
+              <div id="music-volume" class="title">Musique : 50 %</div>
+              <input
+                id="music-volume-slider"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="50"
+                aria-label="Volume de la musique"
+              />
+            </div>
+            <div class="mc-button full" tabindex="0" role="button">
+              <div id="new-world" class="title">Nouveau monde</div>
+            </div>
+            <div class="mc-button full" tabindex="0" role="button">
+              <div id="atelier" class="title">Atelier de maths (E)</div>
+            </div>
+            <div class="mc-button full" tabindex="0" role="button">
+              <div id="help" class="title">Règles et commandes</div>
+            </div>
+          </div>
+          <p id="seed-label"></p>
+          <p class="subtitle">
+            Mathcraft · les maths de 6e pour bâtir ton monde
+          </p>
+          <p class="credits">
+            d'après Minicraft de Kelvin Zhang · jeu indépendant, non affilié à
+            Mojang ni à Microsoft
+          </p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
