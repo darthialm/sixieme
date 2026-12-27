@@ -37,7 +37,11 @@
       't-180': 'Les angles d\'un triangle', 't-natang': 'Les angles d\'un triangle', 't-cercle': 'Le cercle circonscrit',
       't-droites': [[/confondre/, 'Pour ne pas les confondre'], 'Les droites remarquables'], 't-hauteur': 'Tracer une hauteur', 't-mediane': 'Tracer une médiane',
       'v-vocab': 'La division euclidienne', 'v-euclid': 'Poser la division', 'v-pb': 'La division euclidienne', 'v-mult': 'Multiples et diviseurs',
-      'v-critere': 'Les critères de divisibilité', 'v-dec': 'La division décimale', 'v-encadre': 'La division euclidienne', 'v-conv': 'Convertir', 'v-duree': 'Calculer',
+      'v-critere': 'Les critères de divisibilité', 'v-dec': 'La division décimale', 'v-encadre': 'La division décimale', 'v-conv': 'Convertir', 'v-duree': 'Calculer',
+      'fr-bande': 'La fraction pour mesurer', 'fr-entier': 'La fraction est un nombre', 'fr-lire': 'La fraction est un nombre', 'fr-placer': 'La fraction est un nombre',
+      'fr-robot': 'Les deux sens', 'fr-quotient': 'Le quotient', 'fr-famille': 'Le quotient', 'fr-egales': 'Fractions égales', 'fr-simplifier': 'Fractions égales',
+      'fr-comparer': 'Comparer des fractions', 'fr-ranger': 'Comparer des fractions', 'fr-add': 'Additionner et soustraire', 'fr-add2': 'Additionner et soustraire',
+      'fr-nombre': 'Fraction d\'un nombre', 'fr-fois': 'Fraction d\'un nombre', 'fr-pb': 'Résoudre un problème',
     },
     5: {
       'c-sans': 'Sans priorité', 'c-prio': 'Avec priorité', 'c-par': 'Parenthèses simples', 'c-imb': 'Parenthèses imbriquées', 'c-first': 'À retenir',

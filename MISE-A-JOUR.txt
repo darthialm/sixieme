@@ -1,3 +1,31 @@
+MISE À JOUR 2026-12-27.1 : Division et Fractions (classeur, contrôles) et jeu « Les robots »
+
+À DÉPOSER : classeur.html, index.html, chapitre-fractions.js, chapitres-p2.js, script.js, fiche-cible.js, ouverture.js, jeux-img/robots.svg, jeu-fractions/, fractions/ (8 PDF), documents.bin (après maj-documents.js).
+
+- Classeur prolongé jusqu'au 19 février 2027. Novembre-décembre ne change pas ; janvier repart de la séance choisie
+  dans « À la rentrée, on reprend à » (Division, durées · séance 2 par défaut).
+- Division et Fractions : plus de feuille de séance à photocopier. Recherches et exercices projetés depuis le classeur, faits au cahier,
+  avec « Déjà fini ? » pour les rapides (FINI et EXOS à la fin de Cours_Fractions/seances.js). Feuilles gardées en PDF, facultatives.
+- Chapitre 8, exercices et contrôle papier accordés aux séances : critères par 2, 5 et 10 seulement (programme 2025), tous les diviseurs,
+  arrondir un quotient, diviseurs à un chiffre, cadres pour poser. Contrôle : cocher « 8 · Division, durées », ≈ 30 min. Fiche mise à jour.
+- Division, durées, séances 2 à 5 (S22 à S25) et évaluation refaites, 90 min, même trame que Fractions : feuilles, billets, parcours
+  (points 20 à 22), jeu « Le duel des diviseurs ». Séance 1 et page 1 du cours inchangées (déjà distribuées).
+  Source : Claude outputs/Cours_Division/ (rendre.sh ; seances.js, inséré par Cours_Fractions/maj_classeur.py).
+- Fractions : 12 séances et 2 évaluations (S27 à S40), l'objectif de chaque étape est écrit dessous.
+- Cours à trous de 9 pages (parties 1 à 7), chaque page renvoie à son activité. Problèmes (séance 11) : pas de leçon.
+- Chapitre 9 « Les fractions » sur le site : fiche, 16 types d'exercices (chapitre-fractions.js, clés fr-…), contrôle blanc. Fermé aux
+  élèves au départ (ouverture.js) ; les liens de devoir marchent quand même.
+- Devoirs de Fractions : liens du site dans le classeur (résultats dans Grist), plus de verso « à la maison » (feuilles : 12 pages).
+- Temps de recherche raccourcis (5 à 15 min ; 20 min pour le problème du self), plus de temps pour le cours et les exercices.
+- Trame des séances : rappel, parcours A/B/C (d'après le billet du cours précédent) ou jeu, recherche, cours, exercices, billet.
+  Billets à toutes les séances de notion sauf la 6 (bataille) ; points 11 à 19 de l'onglet Groupes. Séance 12 : à sauter si retard.
+- Lien de devoir : si aucun formulaire n'est réglé sur l'appareil, il envoie vers le Grist du site (/g=1). Bouton « Résultats (Grist) ».
+- Jeu « Les robots » (#/jeux/robots), variante du Pont des Fractions : jeu-fractions/index.html?jeu=robots, 7 niveaux tous
+  ouverts ; &niveau=3 ouvre un niveau, &a=4&b=3 ouvre « 4 en 3 sauts ». Le Pont accepte aussi ?niveau=4.
+  Source : jeu-fractions-src/src/robots/. La copie du site de 5e n'a pas été refaite.
+- Corrigés et billets : node "Claude outputs/Cours_Fractions/maj-documents.js" (demande le code), jamais en clair sur le site.
+- Sources : Claude outputs/Cours_Fractions/ (rendre.sh pour les PDF ; seances.js puis maj_classeur.py pour les séances).
+
 MISE À JOUR 2026-12-26.3 : L'Atlas perdu, nouvelle version (18 régions), dans la salle de jeux
 
 À DÉPOSER : index.html, jeux-img/atlas.jpg, jeu-atlas/.

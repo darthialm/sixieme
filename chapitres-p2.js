@@ -1586,6 +1586,16 @@ function genDivVocab(hard = false) {
       },
     };
   }
+  if (CTL_PAPER) {
+    // contrôle papier : lire une égalité, puis le piège du cours (un « reste » plus grand que le diviseur)
+    const r1 = rand(1, b - 1), a1 = b * q + r1, b2 = pick([4, 5, 6, 7].filter((x) => x !== b)), q2 = rand(6, 12), r2 = b2 + rand(1, b2 - 1), a2 = b2 * q2 + r2;
+    return {
+      _forme: 'papier-' + b2,
+      q: `<p class="statement"><b>a)</b> ${a1} = ${b} × ${q} + ${r1}. Dans la division euclidienne de ${a1} par ${b} :</p><p>quotient : ${inp('num', 'Quotient')} reste : ${inp('num', 'Reste')}</p><p class="statement"><b>b)</b> ${a2} = ${b2} × ${q2} + ${r2}. Est-ce que ${r2} est le reste de la division euclidienne de ${a2} par ${b2} ? Pourquoi ?</p><p><span class="blank long" style="min-width:16em"></span></p>`,
+      reveal: () => ({ ok: false, msg: `a) Quotient : <b>${q}</b>, reste : <b>${r1}</b>. b) <b>Non</b> : le reste doit être plus petit que le diviseur, et ${r2} est plus grand que ${b2}. (${a2} = ${b2} × ${q2 + 1} + ${r2 - b2}.)` }),
+      check: () => null,
+    };
+  }
   const role = rand(0, 3), names = ['dividende', 'diviseur', 'quotient', 'reste'], answers = [a, b, q, r];
   return {
     _forme: 'role-' + role,
@@ -1608,7 +1618,7 @@ function genDivVocab(hard = false) {
 
 /* ---------- Quotient et reste d'une division euclidienne ---------- */
 function genDivEuclid(hard = false) {
-  const b = rand(3, 9), q = rand(6, 26), r = rand(1, b - 1), a = b * q + r;
+  const b = rand(3, 9), q = CTL_PAPER ? rand(34, 109) : rand(6, 26), r = rand(1, b - 1), a = b * q + r;
   const aide = `Cherche le plus grand multiple de ${b} contenu dans ${fmt(a)} : ${b} × ${fmt(q)} = ${fmt(b * q)}, et ${fmt(a)} − ${fmt(b * q)} = ${r}.`;
   const hints = [`Relis la méthode « Poser une division euclidienne » dans ${ficheLink('division')}.`, aide];
   if (hard) {
@@ -1647,7 +1657,7 @@ function genDivEuclid(hard = false) {
       if (yr && yr.value >= b) return `Le reste doit être <b>plus petit que le diviseur</b> (${b}) : on peut encore faire une part.`;
       return null;
     },
-    q: `<p class="statement">Effectue la division euclidienne de <b>${fmt(a)}</b> par <b>${b}</b>.</p><p class="big">${fmt(a)} = ${b} × ${inp('num', 'Quotient')} + ${inp('num', 'Reste')}</p>`,
+    q: `<p class="statement">Effectue la division euclidienne de <b>${fmt(a)}</b> par <b>${b}</b>.</p><p class="big">${fmt(a)} = ${b} × ${inp('num', 'Quotient')} + ${inp('num', 'Reste')}</p>${cadreDiv()}`,
     check(rt) {
       const yq = val(rt, 0), yr = val(rt, 1);
       if (!yq || !yr) return { retry: true, msg: 'Écris le quotient <b>et</b> le reste.' };
@@ -1661,19 +1671,19 @@ function genDivEuclid(hard = false) {
 /* ---------- Problème de partage avec reste ---------- */
 function genDivPb(hard = false) {
   const sit = pick([
-    { quoi: 'œufs', b: 12, ou: 'boîtes', un: 'œufs' },
-    { quoi: 'stylos', b: 10, ou: 'paquets', un: 'stylos' },
+    { quoi: 'œufs', b: 6, ou: 'boîtes', un: 'œufs' },
+    { quoi: 'stylos', b: 9, ou: 'paquets', un: 'stylos' },
     { quoi: 'crayons', b: 8, ou: 'pochettes', un: 'crayons' },
-    { quoi: 'livres', b: 6, ou: 'cartons', un: 'livres' },
-    { quoi: 'bouteilles', b: 15, ou: 'casiers', un: 'bouteilles' },
+    { quoi: 'livres', b: 7, ou: 'cartons', un: 'livres' },
+    { quoi: 'bouteilles', b: 4, ou: 'casiers', un: 'bouteilles' },
   ]);
-  const q = rand(4, 16), r = rand(1, sit.b - 1), a = sit.b * q + r;
+  const q = rand(12, 28), r = rand(1, sit.b - 1), a = sit.b * q + r;
   const hints = [`Relis la méthode « Résoudre un problème avec une division » dans ${ficheLink('division')}.`, `Partage ${fmt(a)} ${sit.quoi} en ${sit.ou} de ${sit.b}. Le quotient est le nombre de ${sit.ou} complètes, le reste est ce qui n'est pas rangé.`];
   if (hard) {
     return {
       _forme: 'combien-faut-il',
       hints,
-      q: `<p class="statement">Pour la fête de l'école, on a <b>${fmt(a)} ${sit.quoi}</b>. On les range dans des ${sit.ou} de <b>${sit.b}</b>.</p><p class="big">Combien de ${sit.ou} faut-il pour tout ranger ? ${inp('num', 'Nombre de ' + sit.ou)}</p>`,
+      q: `<p class="statement">Pour la fête de l'école, on a <b>${fmt(a)} ${sit.quoi}</b>. On les range dans des ${sit.ou} de <b>${sit.b}</b>.</p><p class="big">Combien de ${sit.ou} faut-il pour tout ranger&nbsp;? ${inp('num', 'Nombre de ' + sit.ou)}</p>${cadreDiv()}`,
       check(rt) {
         const y = val(rt); if (!y) return null;
         const ok = eq(y.value, q + 1); markInput(rt, 0, ok);
@@ -1684,7 +1694,7 @@ function genDivPb(hard = false) {
   return {
     _forme: 'completes-et-reste',
     hints,
-    q: `<p class="statement">Une fermière a <b>${fmt(a)} ${sit.quoi}</b>. Elle les range dans des ${sit.ou} de <b>${sit.b}</b>.</p><p class="big">Combien de ${sit.ou} peut-elle remplir complètement ? ${inp('num', 'Complètes')}<br>Combien en reste-t-il ? ${inp('num', 'Restants')}</p>`,
+    q: `<p class="statement">On a <b>${fmt(a)} ${sit.quoi}</b>. On les range dans des ${sit.ou} de <b>${sit.b}</b>.</p><p class="big">Combien de ${sit.ou} peut-on remplir complètement ? ${inp('num', 'Complètes')}<br>Combien en reste-t-il ? ${inp('num', 'Restants')}</p>${cadreDiv()}`,
     check(rt) {
       const yq = val(rt, 0), yr = val(rt, 1);
       if (!yq || !yr) return { retry: true, msg: 'Réponds aux deux questions.' };
@@ -1695,7 +1705,39 @@ function genDivPb(hard = false) {
   };
 }
 
+/* Cadre quadrillé pour poser une division ou écrire un calcul : seulement sur le papier (contrôles) */
+const cadreDiv = (cls = 'tall') => (CTL_PAPER ? `<div class="work ${cls}"></div>` : '');
+
 /* ---------- Multiples et diviseurs ---------- */
+const diviseurs = (n) => Array.from({ length: n }, (_, i) => i + 1).filter((k) => n % k === 0);
+const produitsDe = (n) => diviseurs(n).filter((k) => k * k <= n).map((k) => `${k} × ${n / k}`).join(' ; ');
+function genDiviseurs() {
+  const n = pick([12, 14, 15, 16, 18, 20, 24, 27, 28, 30]), D = diviseurs(n), mid = D.slice(1, -1);
+  const msg = `Je cherche tous les produits égaux à ${n} : ${produitsDe(n)}. Les diviseurs de ${n} sont <b>${D.join(' ; ')}</b>.`;
+  return {
+    _forme: 'diviseurs',
+    hints: [`Relis « Multiples et diviseurs » dans ${ficheLink('division')}.`, `Cherche dans l'ordre : 1 × … = ${n}, 2 × … = ${n}, 3 × … = ${n}… Chaque produit donne deux diviseurs.`],
+    q: `<p class="statement">Complète la liste de <b>tous les diviseurs de ${n}</b>.</p><p class="big">1 ; ${mid.map((_, i) => inp('num', `Diviseur ${i + 2}`)).join(' ; ')} ; ${n}</p>`,
+    check(rt) {
+      const v = mid.map((_, i) => val(rt, i));
+      if (v.every((y) => !y)) return null;
+      if (v.some((y) => !y)) return { retry: true, msg: 'Complète toutes les cases.' };
+      const vu = new Set(), oks = v.map((y) => { const k = mid.includes(y.value) && !vu.has(y.value); vu.add(y.value); return k; });
+      oks.forEach((o, i) => markInput(rt, i, o));
+      return { ok: oks.every(Boolean), msg };
+    },
+  };
+}
+/* Contrôle papier : tous les diviseurs d'un nombre, puis « est-il un multiple ? » avec un calcul */
+function genDivMultPapier() {
+  const n = pick([12, 16, 18, 20, 24, 28, 30]), m = pick([3, 4, 6, 7, 8, 9]), q = rand(12, 19), r = pick([0, rand(1, m - 1), rand(1, m - 1)]), a = m * q + r;
+  return {
+    _forme: 'papier-' + n,
+    q: `<p class="statement"><b>a)</b> Écris <b>tous les diviseurs de ${n}</b> :</p><p><span class="blank long" style="min-width:16em"></span></p><p class="statement"><b>b)</b> ${a} est-il un multiple de ${m} ? Justifie par un calcul.</p><div class="work"></div>`,
+    reveal: () => ({ ok: false, msg: `a) <b>${diviseurs(n).join(' ; ')}</b> (${produitsDe(n)}). b) ${a} = ${m} × ${q}${r ? ` + ${r} : le reste n'est pas 0, donc <b>non</b>` : ` : le reste est 0, donc <b>oui</b>`}.` }),
+    check: () => null,
+  };
+}
 function genDivMult(hard = false) {
   const m = rand(3, 9);
   if (hard) {
@@ -1715,6 +1757,8 @@ function genDivMult(hard = false) {
       },
     };
   }
+  if (CTL_PAPER) return genDivMultPapier();
+  if (Math.random() < 0.4) return genDiviseurs();
   if (Math.random() < 0.5) {
     const b = pick([3, 4, 6, 7, 8, 9]);
     const good = shuffle([b * rand(2, 9), b * rand(10, 20), b * rand(21, 30)]).slice(0, 3);
@@ -1744,49 +1788,61 @@ function genDivMult(hard = false) {
 
 /* ---------- Critères de divisibilité ---------- */
 function genDivCritere(hard = false) {
-  const d = pick([2, 3, 4, 5, 9, 10]);
+  const d = pick([2, 5, 10]); // seuls critères du programme de 6e (BO 2025) et du cours
   const regle = {
     2: 'un nombre est divisible par 2 quand son chiffre des unités est 0, 2, 4, 6 ou 8.',
-    3: 'un nombre est divisible par 3 quand la somme de ses chiffres est divisible par 3.',
-    4: 'un nombre est divisible par 4 quand le nombre formé par ses deux derniers chiffres est divisible par 4.',
     5: 'un nombre est divisible par 5 quand son chiffre des unités est 0 ou 5.',
-    9: 'un nombre est divisible par 9 quand la somme de ses chiffres est divisible par 9.',
     10: 'un nombre est divisible par 10 quand son chiffre des unités est 0.',
   }[d];
+  const relis = `Relis le tableau des critères de divisibilité dans ${ficheLink('division')}.`;
   if (hard) {
-    const h = rand(1, 8), u = rand(0, 9), cible = pick([3, 9]);
-    const base = h * 10 + u, somme = h + u;
+    const h = rand(11, 98);
+    const [forme, txt, ans, why] = pick([
+      ['5-pas-10', 'divisible par <b>5</b>, mais pas par <b>10</b>', 5, 'Divisible par 5 : il finit par 0 ou 5. Pas divisible par 10 : il ne finit pas par 0.'],
+      ['2-et-5', 'divisible par <b>2</b> et par <b>5</b>', 0, 'Divisible par 2 : il finit par 0, 2, 4, 6 ou 8. Divisible par 5 : il finit par 0 ou 5. Les deux à la fois : il finit par 0.'],
+    ]);
     return {
-      _forme: 'chiffre-' + cible,
-      hints: [`Relis le tableau des critères de divisibilité dans ${ficheLink('division')}.`, `La somme des chiffres de ${h}▲${u} sera ${somme} + ▲.`],
-      q: `<p class="statement">Quel chiffre peut-on écrire à la place de ▲ pour que le nombre <b>${h}▲${u}</b> soit divisible par <b>${cible}</b> ?</p><p class="big">▲ = ${inp('num', 'Chiffre')}</p>`,
+      _forme: 'chiffre-' + forme,
+      hints: [relis, 'Écris les chiffres des unités possibles pour chaque nombre, puis cherche celui qui convient.'],
+      q: `<p class="statement">Quel chiffre faut-il écrire à la place de ▲ pour que le nombre <b>${h}▲</b> soit ${txt} ?</p><p class="big">▲ = ${inp('num', 'Chiffre')}</p>`,
       check(rt) {
         const y = val(rt); if (!y) return null;
-        const n = Number.isInteger(y.value) && y.value >= 0 && y.value <= 9;
-        const ok = n && (somme + y.value) % cible === 0;
-        markInput(rt, 0, ok);
-        return { ok, msg: ok ? `Oui : ${h}▲${u} devient ${h}${y.value}${u} et ${somme} + ${y.value} = ${somme + y.value}, divisible par ${cible}.` : `La somme des chiffres doit être divisible par ${cible}. ${somme} + ▲ doit donc valoir ${cible}, ${2 * cible}, ${3 * cible}…` };
+        const ok = eq(y.value, ans); markInput(rt, 0, ok);
+        return { ok, msg: `${why} Donc ▲ = <b>${ans}</b>.` };
+      },
+    };
+  }
+  if (CTL_PAPER) {
+    // contrôle papier : pas de « Oui / Non » à cocher, on trie quatre nombres
+    const n10 = 10 * rand(13, 98), n5 = 10 * rand(12, 97) + 5, n2 = 10 * rand(11, 96) + pick([2, 4, 6, 8]), n0 = 10 * rand(14, 95) + pick([1, 3, 7, 9]);
+    return {
+      _forme: 'trier',
+      hints: [relis, 'Regarde seulement le chiffre des unités.'],
+      q: `<p class="statement">Voici quatre nombres : <b>${shuffle([n10, n5, n2, n0]).join(' ; ')}</b>.</p><p>Divisible par 10 : ${inp('num', 'Divisible par 10')}</p><p>Divisible par 5, mais pas par 10 : ${inp('num', 'Divisible par 5')}</p><p>Divisible par 2, mais pas par 10 : ${inp('num', 'Divisible par 2')}</p>`,
+      check(rt) {
+        const v = [0, 1, 2].map((k) => val(rt, k)), g = [n10, n5, n2];
+        if (v.some((y) => !y)) return { retry: true, msg: 'Réponds aux trois questions.' };
+        const oks = v.map((y, k) => eq(y.value, g[k])); oks.forEach((o, k) => markInput(rt, k, o));
+        return { ok: oks.every(Boolean), msg: `Par 10 : <b>${n10}</b> (il finit par 0). Par 5, pas par 10 : <b>${n5}</b> (il finit par 5). Par 2, pas par 10 : <b>${n2}</b> (il finit par ${n2 % 10}).` };
       },
     };
   }
   let n = d * rand(12, 300);
   const oui = Math.random() < 0.5;
   if (!oui) { do { n += rand(1, 4); } while (n % d === 0); }
-  const digits = String(n).split('').reduce((s, c) => s + Number(c), 0);
-  const detail = d === 3 || d === 9 ? `La somme des chiffres vaut ${digits}.` : d === 4 ? `Le nombre formé par les deux derniers chiffres est ${String(n).slice(-2)}.` : `Le chiffre des unités est ${String(n).slice(-1)}.`;
   const o = mcq(`<p class="statement">Le nombre <b>${fmt(n)}</b> est-il divisible par <b>${d}</b> ?</p>`, ['Oui', 'Non'], oui ? 0 : 1,
-    `${detail} ${regle.charAt(0).toUpperCase() + regle.slice(1)} Donc <b>${fmt(n)} ${oui ? 'est' : "n'est pas"}</b> divisible par ${d}.`, { keepOrder: true, col: false });
-  return withHints(withRemed(o, () => `${regle.charAt(0).toUpperCase() + regle.slice(1)} Utilise-le pour ${fmt(n)}.`), [`Relis le tableau des critères de divisibilité dans ${ficheLink('division')}.`, regle]);
+    `Le chiffre des unités est ${n % 10}. ${regle.charAt(0).toUpperCase() + regle.slice(1)} Donc <b>${fmt(n)} ${oui ? 'est' : "n'est pas"}</b> divisible par ${d}.`, { keepOrder: true, col: false });
+  return withHints(withRemed(o, () => `${regle.charAt(0).toUpperCase() + regle.slice(1)} Utilise-le pour ${fmt(n)}.`), [relis, regle]);
 }
 
 /* ---------- Division décimale ---------- */
 function genDivDec(hard = false) {
   if (hard) {
-    const b = pick([4, 8, 20, 25]), n = rand(1, 9), q = n / b;
+    const b = pick([4, 8]), n = 2 * rand(b === 4 ? 4 : 5, 22) + 1, q = n / b; // diviseur à un chiffre, comme en classe
     return {
       _forme: 'trois-decimales',
       hints: [`Relis « Division décimale » dans ${ficheLink('division')}.`, `Quand il reste quelque chose après l'unité, on continue : on abaisse un 0 et on place la virgule au quotient.`],
-      q: `<p class="statement">Calcule le quotient exact de <b>${n}</b> par <b>${b}</b>.</p><p class="big">${n} ÷ ${b} = ${inp('num', 'Quotient')}</p>`,
+      q: `<p class="statement">Calcule le quotient exact de <b>${n}</b> par <b>${b}</b>.</p><p class="big">${n} ÷ ${b} = ${inp('num', 'Quotient')}</p>${cadreDiv()}`,
       check(rt) {
         const y = val(rt); if (!y) return null;
         const ok = eq(y.value, q); markInput(rt, 0, ok);
@@ -1807,7 +1863,7 @@ function genDivDec(hard = false) {
       if (eq(y.value, Math.floor(q))) return 'Tu t\'es arrêté au quotient entier : la division n\'est pas finie, il reste quelque chose. Abaisse un 0 et continue après la virgule.';
       return null;
     },
-    q: `<p class="statement">Calcule le quotient exact de <b>${fmt(a)}</b> par <b>${b}</b>.</p><p class="big">${fmt(a)} ÷ ${b} = ${inp('num', 'Quotient')}</p>`,
+    q: CTL_PAPER ? `<p class="statement">Pose et calcule : <b>${fmt(a)} ÷ ${b}</b></p>${cadreDiv()}<p>${fmt(a)} ÷ ${b} = ${inp('num', 'Quotient')}</p>` : `<p class="statement">Calcule le quotient exact de <b>${fmt(a)}</b> par <b>${b}</b>.</p><p class="big">${fmt(a)} ÷ ${b} = ${inp('num', 'Quotient')}</p>`,
     check(rt) {
       const y = val(rt); if (!y) return null;
       const ok = eq(y.value, q); markInput(rt, 0, ok);
@@ -1817,7 +1873,27 @@ function genDivDec(hard = false) {
 }
 
 /* ---------- Encadrer un quotient ---------- */
+function genDivArrondi() {
+  let a, b; do { b = pick([3, 6, 7, 9]); a = rand(10, 65); } while (!(a * 1000 % b) || a / gcd(a, b) < 5);
+  const c = Math.floor(a * 100 / b), q = Math.round(a * 10 / b) / 10, ch = c % 10;
+  return {
+    _forme: 'arrondi',
+    hints: [`Relis « Division décimale » dans ${ficheLink('division')}.`, 'Pour arrondir au dixième, calcule le quotient jusqu\'au centième.'],
+    remediate(rt) {
+      const y = val(rt); if (!y || eq(y.value, q)) return null;
+      if (eq(y.value, c / 100)) return 'C\'est le quotient jusqu\'au centième. Il reste à l\'<b>arrondir au dixième</b>.';
+      return null;
+    },
+    q: `<p class="statement">Calcule <b>${a} ÷ ${b}</b>, puis arrondis le quotient <b>au dixième</b>.</p>${cadreDiv()}<p class="big">${a} ÷ ${b} ≈ ${inp('num', 'Quotient arrondi')}</p>`,
+    check(rt) {
+      const y = val(rt); if (!y) return null;
+      const ok = eq(y.value, q); markInput(rt, 0, ok);
+      return { ok, msg: `${a} ÷ ${b} = ${fmt(c / 100)}… Le chiffre des centièmes est ${ch}, donc on arrondit à <b>${fmt(q)}</b>.` };
+    },
+  };
+}
 function genDivEncadre() {
+  if (CTL_PAPER || Math.random() < 0.5) return genDivArrondi();
   const b = rand(3, 9), q = rand(5, 24), r = rand(1, b - 1), a = b * q + r;
   return {
     _forme: 'encadre',
@@ -1915,7 +1991,7 @@ function genDureeCalc(hard = false) {
     return {
       _forme: 'nuit',
       hints,
-      q: `<p class="statement">Un train part à <b>${hmTxt(h1, m1)}</b> et arrive le lendemain à <b>${hmTxt(h2, m2)}</b>.</p><p class="big">Combien de temps dure le trajet ? ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+      q: `<p class="statement">Un train part à <b>${hmTxt(h1, m1)}</b> et arrive le lendemain à <b>${hmTxt(h2, m2)}</b>.</p><p class="big">Le trajet dure ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>${cadreDiv('')}`,
       check(rt) {
         const yh = val(rt, 0), ym = val(rt, 1);
         if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
@@ -1931,7 +2007,7 @@ function genDureeCalc(hard = false) {
     return {
       _forme: 'fin',
       hints,
-      q: `<p class="statement">Un film commence à <b>${hmTxt(h1, m1)}</b> et dure <b>${hmTxt(dh, dm)}</b>.</p><p class="big">À quelle heure se termine-t-il ? ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+      q: `<p class="statement">Un film commence à <b>${hmTxt(h1, m1)}</b> et dure <b>${hmTxt(dh, dm)}</b>.</p><p class="big">Il se termine à ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>${cadreDiv('')}`,
       check(rt) {
         const yh = val(rt, 0), ym = val(rt, 1);
         if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
@@ -1946,7 +2022,7 @@ function genDureeCalc(hard = false) {
   return {
     _forme: 'duree',
     hints,
-    q: `<p class="statement">Un train part à <b>${hmTxt(h1, m1)}</b> et arrive à <b>${hmTxt(h2, m2)}</b>.</p><p class="big">Combien de temps dure le trajet ? ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>`,
+    q: `<p class="statement">Un train part à <b>${hmTxt(h1, m1)}</b> et arrive à <b>${hmTxt(h2, m2)}</b>.</p><p class="big">Le trajet dure ${inp('num', 'Heures')} h ${inp('num', 'Minutes')} min</p>${cadreDiv('')}`,
     check(rt) {
       const yh = val(rt, 0), ym = val(rt, 1);
       if (!yh || !ym) return { retry: true, msg: 'Écris les heures et les minutes.' };
@@ -1992,13 +2068,13 @@ Object.assign(GENS, {
   't-hauteur': { ch: 'triangles', f: genTriHauteur, label: 'Tracer une hauteur', slow: true },
   't-mediane': { ch: 'triangles', f: genTriMediane, label: 'Tracer une médiane', slow: true },
   // Chapitre 8 — Division, durées
-  'v-vocab': { ch: 'division', f: genDivVocab, label: 'Le vocabulaire de la division euclidienne', hard: true, t: 1.5 },
-  'v-euclid': { ch: 'division', f: genDivEuclid, label: 'Quotient et reste d\'une division euclidienne', hard: true, t: 3 },
+  'v-vocab': { ch: 'division', f: genDivVocab, label: 'Le vocabulaire de la division euclidienne', hard: true, t: 2.5 },
+  'v-euclid': { ch: 'division', f: genDivEuclid, label: 'Quotient et reste d\'une division euclidienne', hard: true, t: 4 },
   'v-pb': { ch: 'division', f: genDivPb, label: 'Résoudre un problème de partage', hard: true, t: 3.5 },
-  'v-mult': { ch: 'division', f: genDivMult, label: 'Multiples d\'un nombre', hard: true, t: 2 },
+  'v-mult': { ch: 'division', f: genDivMult, label: 'Multiples et diviseurs d\'un nombre', hard: true, t: 3.5 },
   'v-critere': { ch: 'division', f: genDivCritere, label: 'Critères de divisibilité', hard: true, t: 2 },
-  'v-dec': { ch: 'division', f: genDivDec, label: 'Calculer un quotient décimal exact', hard: true, t: 3 },
-  'v-encadre': { ch: 'division', f: genDivEncadre, label: 'Encadrer un quotient entre deux entiers', t: 2 },
+  'v-dec': { ch: 'division', f: genDivDec, label: 'Calculer un quotient décimal exact', hard: true, t: 4 },
+  'v-encadre': { ch: 'division', f: genDivEncadre, label: 'Encadrer ou arrondir un quotient', t: 4 },
   'v-conv': { ch: 'division', f: genDureeConv, label: 'Convertir des durées', hard: true, t: 2 },
   'v-duree': { ch: 'division', f: genDureeCalc, label: 'Calculer avec des durées', hard: true, t: 3 },
 });
@@ -2007,6 +2083,7 @@ CHAPTERS.push(
   { id: 'angles', num: 6, title: 'Les angles', symbol: '∠', desc: 'Nommer, mesurer et construire un angle, relations entre angles, bissectrice.' },
   { id: 'triangles', num: 7, title: 'Les triangles', symbol: '△', desc: 'Construire un triangle, triangles particuliers, règle des 180°, cercle circonscrit, hauteurs, médianes, médiatrices.' },
   { id: 'division', num: 8, title: 'Division, durées', symbol: '÷', desc: 'Division euclidienne, multiples et diviseurs, division décimale, conversions et calculs de durées.' },
+  { id: 'fractions', num: 9, title: 'Les fractions', symbol: '¾', desc: 'Mesurer, placer, comparer des fractions, quotient, additionner, prendre une fraction d\'un nombre.' }, // exercices : chapitre-fractions.js
 );
 
 /* =========================================================

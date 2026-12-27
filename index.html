@@ -69,6 +69,20 @@
     </div>
   </section>
 
+  <section class="page" data-ch="_" data-p="robots" data-game="1" data-game-name="Les robots" data-game-img="jeux-img/robots.svg" data-game-desc="Des sauts égaux pour arriver pile : combien mesure un saut ?">
+    <p><a class="chap-pill" href="#/jeux">Tous les jeux</a></p>
+    <h1>🤖 Les robots</h1>
+    <p class="lead">Le robot fait des sauts égaux et doit arriver pile sur la borne. Coupe les unités, règle le saut, et regarde où il se pose.</p>
+    <div class="game-frame" data-frame="jeu-fractions/index.html?jeu=robots&amp;v=2026-12-23.1">
+      <div class="game-frame-bar">
+        <button type="button" class="btn game-full">⛶ Plein écran</button>
+        <a class="btn" href="jeu-fractions/index.html?jeu=robots&amp;v=2026-12-23.1" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet ↗</a>
+      </div>
+      <iframe title="Les robots" allow="fullscreen" allowfullscreen></iframe>
+    </div>
+    <p class="small muted">Tous les niveaux sont ouverts. Clavier : ← → pour régler, ↑ ↓ pour couper les unités, Entrée pour sauter.</p>
+  </section>
+
   <section class="page" data-ch="_" data-p="atlas" data-game="1" data-game-name="L'Atlas perdu" data-game-img="jeux-img/atlas.jpg" data-game-desc="La grande aventure de la 6e : 18 régions à réparer avec les maths.">
     <p><a class="chap-pill" href="#/jeux">Tous les jeux</a></p>
     <h1>🗺️ L'Atlas perdu</h1>
@@ -859,10 +873,10 @@
   <section class="page" data-ch="decimaux2" data-p="jeux" data-title="🎮 Jeux" data-game="1" data-game-name="Le Pont des Fractions" data-game-img="jeux-img/pont-des-fractions.jpg" data-game-desc="Place des fractions sur la droite graduée, puis zoome à la loupe pour trouver leur écriture décimale… ou dis « pas possible ».">
     <h1>Jeux — Nombres décimaux</h1>
     <p class="lead">Le Pont des Fractions : aide le petit renard à atteindre le drapeau. Place la fraction sur la droite graduée ; dans les derniers niveaux, zoome ensuite à la loupe pour trouver son écriture décimale… ou dis « pas possible » !</p>
-    <div class="game-frame" data-frame="jeu-fractions/index.html?v=2026-11-16.3">
+    <div class="game-frame" data-frame="jeu-fractions/index.html?v=2026-12-27.1">
       <div class="game-frame-bar">
         <button type="button" class="btn game-full">⛶ Plein écran</button>
-        <a class="btn" href="jeu-fractions/index.html?v=2026-11-16.3" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet ↗</a>
+        <a class="btn" href="jeu-fractions/index.html?v=2026-12-27.1" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet ↗</a>
       </div>
       <iframe title="Le Pont des Fractions" allow="fullscreen" allowfullscreen></iframe>
     </div>
@@ -1531,15 +1545,14 @@
           <thead><tr><th>Divisible par</th><th>Je regarde…</th><th>Exemple</th></tr></thead>
           <tbody>
             <tr><td><b>2</b></td><td>le chiffre des unités : 0, 2, 4, 6 ou 8</td><td>4 578 est pair</td></tr>
-            <tr><td><b>4</b></td><td>le nombre formé par les deux derniers chiffres</td><td>3 716 : 16 = 4 × 4</td></tr>
-            <tr><td><b>3</b></td><td>la somme des chiffres</td><td>4 572 : 4 + 5 + 7 + 2 = 18 = 3 × 6</td></tr>
-            <tr><td><b>9</b></td><td>la somme des chiffres</td><td>4 572 : 18 = 9 × 2</td></tr>
             <tr><td><b>5</b></td><td>le chiffre des unités : 0 ou 5</td><td>4 570 et 4 575</td></tr>
             <tr><td><b>10</b></td><td>le chiffre des unités : 0</td><td>4 570</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="warnbox"><b>Piège :</b> un nombre divisible par 3 n'est pas forcément divisible par 9 (18 est divisible par 3 et par 9 ; 12 est divisible par 3 mais pas par 9).</p>
+      <p class="tip">Pour les autres nombres, je fais la division : 95 = 7 × 13 + 4, le reste n'est pas 0, donc 95 n'est pas un multiple de 7.</p>
+      <h3>Trouver tous les diviseurs d'un nombre</h3>
+      <p class="example">18 = 1 × 18 = 2 × 9 = 3 × 6. Je cherche dans l'ordre et je m'arrête quand je retrouve un nombre déjà écrit. Les diviseurs de 18 sont 1 ; 2 ; 3 ; 6 ; 9 ; 18.</p>
       <a class="btn small-btn" href="#/division/multiples">S'entraîner →</a>
     </article>
 
@@ -1573,6 +1586,7 @@
           <p>Le quotient exact est <b>2,25</b>. Vérification : 4 × 2,25 = 9.</p>
         </div>
       </div>
+      <p class="example"><b>Arrondir au dixième :</b> 23 ÷ 6 = 3,83… La division ne s'arrête pas : je calcule jusqu'au centième, puis j'arrondis. 23 ÷ 6 ≈ <b>3,8</b>.</p>
       <p class="tip">Pour vérifier un quotient décimal : je multiplie le quotient par le diviseur et je dois retrouver le dividende.</p>
       <p class="warnbox"><b>Attention :</b> certaines divisions ne s'arrêtent jamais (par exemple 10 ÷ 3). On ne peut alors donner qu'une <b>valeur approchée</b> : 10 ÷ 3 ≈ 3,33.</p>
       <a class="btn small-btn" href="#/division/decimale">S'entraîner →</a>
@@ -1616,7 +1630,7 @@
   <section class="page" data-ch="division" data-p="multiples" data-title="Multiples et diviseurs">
     <h1>Multiples et diviseurs</h1>
     <p class="lead">Reconnaître un multiple, un diviseur, et utiliser les critères de divisibilité. Compétence 2 de l'évaluation.</p>
-    <h2 class="ex-title">Multiples d'un nombre</h2>
+    <h2 class="ex-title">Multiples et diviseurs d'un nombre</h2>
     <div class="exercise" data-gen="v-mult"></div>
     <h2 class="ex-title">Critères de divisibilité</h2>
     <div class="exercise" data-gen="v-critere"></div>
@@ -1627,7 +1641,7 @@
     <p class="lead">Continuer la division après la virgule pour trouver le quotient exact. Compétence 3 de l'évaluation.</p>
     <h2 class="ex-title">Un quotient exact</h2>
     <div class="exercise" data-gen="v-dec"></div>
-    <h2 class="ex-title">Encadrer un quotient</h2>
+    <h2 class="ex-title">Encadrer ou arrondir un quotient</h2>
     <div class="exercise" data-gen="v-encadre"></div>
   </section>
 
@@ -1659,6 +1673,155 @@
     <div class="exercise exam" data-exam="division"></div>
   </section>
 
+  <section class="page" data-ch="fractions" data-p="accueil" data-title="Accueil">
+    <div class="hero">
+      <p class="kicker">Chapitre 9</p>
+      <h1>Les fractions</h1>
+      <p class="lead">Mesurer, placer, comparer, puis calculer avec des fractions.</p>
+      <div class="hero-actions"><a class="btn primary" href="#/fractions/fiche">Lire la fiche</a><a class="btn" href="#/jeux/robots">Jouer aux robots</a><a class="btn" href="#/fractions/controle">Faire le contrôle blanc</a></div>
+    </div>
+    <h2 class="section-title">Ta progression</h2>
+    <div class="cards ch-cards"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="fiche" data-title="Fiche">
+    <h1>Fiche de révision — Les fractions</h1>
+
+    <article class="card">
+      <h2><span class="badge">1</span> La fraction pour mesurer</h2>
+      <div class="rule"><b>Dénominateur :</b> en combien de parts égales je partage <b>une</b> unité. <b>Numérateur :</b> combien de parts je prends.</div><div data-frac="bandes|4,5,2"></div><p class="example">Une unité est partagée en 4, et 5 parts sont coloriées : <b><span class="frac"><span>5</span><span>4</span></span></b>. C'est plus grand que 1.</p>
+      <a class="btn small-btn" href="#/fractions/mesurer">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">2</span> La fraction est un nombre</h2>
+      <div class="rule"><b>Pour placer <span class="frac"><span>5</span><span>4</span></span> :</b> je partage chaque unité en 4, puis je compte 5 intervalles à partir de 0.</div><div data-frac="droite|3,4|3:A;5:B"></div><p class="example">A(<span class="frac"><span>3</span><span>4</span></span>) et B(<span class="frac"><span>5</span><span>4</span></span>). &nbsp; <span class="frac"><span>5</span><span>4</span></span> = 1 + <span class="frac"><span>1</span><span>4</span></span>, donc 1 &lt; <span class="frac"><span>5</span><span>4</span></span> &lt; 2.</p><p class="warnbox"><b>Piège :</b> je compte les <b>intervalles</b>, pas les traits.</p>
+      <a class="btn small-btn" href="#/fractions/mesurer">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">3</span> Les deux sens d'une fraction</h2>
+      <p>🤖 Le robot va à 4 en 3 sauts égaux. Combien mesure un saut ?</p><div data-frac="sauts|4,3"></div><ul><li>Pour aller à <b>1</b> en 3 sauts, je coupe l'unité en 3 : un saut mesure <span class="frac"><span>1</span><span>3</span></span>.</li><li>Pour aller à <b>4</b>, c'est 4 fois plus loin : un saut mesure <b><span class="frac"><span>4</span><span>3</span></span></b>.</li></ul><div class="rule"><span class="frac"><span>4</span><span>3</span></span>, c'est <b>4 fois un tiers</b>, et c'est aussi <b>4 partagé en 3</b>.</div>
+      <a class="btn small-btn" href="#/fractions/quotient">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">4</span> Le quotient</h2>
+      <div class="rule"><b>Définition :</b> <span class="frac"><span>4</span><span>3</span></span> est le nombre qui, multiplié par 3, donne 4. &nbsp; 3 × <span class="frac"><span>4</span><span>3</span></span> = 4 &nbsp; et &nbsp; 4 ÷ 3 = <span class="frac"><span>4</span><span>3</span></span>.</div><div class="table-wrap"><table class="voc"><thead><tr><th>Entier</th><th>Décimal</th><th>Ni l'un ni l'autre</th></tr></thead><tbody><tr><td><span class="frac"><span>12</span><span>4</span></span> = 3</td><td><span class="frac"><span>3</span><span>4</span></span> = 0,75</td><td><span class="frac"><span>1</span><span>3</span></span> ≈ 0,33</td></tr></tbody></table></div>
+      <a class="btn small-btn" href="#/fractions/quotient">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">5</span> Fractions égales</h2>
+      <div class="rule">Je <b>multiplie</b> ou je <b>divise</b> les deux nombres par le <b>même</b> nombre : la fraction ne change pas.</div><div data-frac="bandes|3,2,1|6,4,1"></div><p class="example"><span class="frac"><span>2</span><span>3</span></span> = <span class="frac"><span>4</span><span>6</span></span> (× 2). &nbsp; Simplifier : <span class="frac"><span>12</span><span>18</span></span> = <span class="frac"><span>2</span><span>3</span></span> (÷ 6).</p><p class="warnbox"><b>Piège :</b> ajouter le même nombre ne marche pas. <span class="frac"><span>1</span><span>2</span></span> et <span class="frac"><span>2</span><span>3</span></span> ne sont pas égales.</p>
+      <a class="btn small-btn" href="#/fractions/egales">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">6</span> Comparer des fractions</h2>
+      <div class="table-wrap"><table class="voc"><thead><tr><th>Je vois…</th><th>Je pense…</th><th>Exemple</th></tr></thead><tbody><tr><td>même dénominateur</td><td>même taille : je compte les parts</td><td><span class="frac"><span>5</span><span>7</span></span> &gt; <span class="frac"><span>2</span><span>7</span></span></td></tr><tr><td>même numérateur</td><td>plus on partage, plus les parts sont petites</td><td><span class="frac"><span>3</span><span>4</span></span> &gt; <span class="frac"><span>3</span><span>5</span></span></td></tr><tr><td>de chaque côté de 1</td><td>je compare à 1</td><td><span class="frac"><span>7</span><span>8</span></span> &lt; <span class="frac"><span>5</span><span>4</span></span></td></tr><tr><td>rien de pareil</td><td>je mets le même dénominateur</td><td><span class="frac"><span>3</span><span>4</span></span> = <span class="frac"><span>6</span><span>8</span></span> &gt; <span class="frac"><span>5</span><span>8</span></span></td></tr></tbody></table></div>
+      <a class="btn small-btn" href="#/fractions/comparer">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">7</span> Additionner et soustraire</h2>
+      <div class="rule"><b>Même dénominateur :</b> j'additionne (ou je soustrais) les numérateurs, je garde le dénominateur.</div><p class="example"><span class="frac"><span>2</span><span>8</span></span> + <span class="frac"><span>3</span><span>8</span></span> = <span class="frac"><span>5</span><span>8</span></span> : 2 huitièmes et 3 huitièmes, 5 huitièmes.</p><div class="rule"><b>Dénominateurs différents :</b> je mets d'abord le même dénominateur.</div><p class="example"><span class="frac"><span>1</span><span>2</span></span> + <span class="frac"><span>1</span><span>4</span></span> = <span class="frac"><span>2</span><span>4</span></span> + <span class="frac"><span>1</span><span>4</span></span> = <span class="frac"><span>3</span><span>4</span></span></p><p class="warnbox"><b>Piège :</b> on n'additionne jamais les dénominateurs. <span class="frac"><span>1</span><span>2</span></span> + <span class="frac"><span>1</span><span>4</span></span> n'est pas <span class="frac"><span>2</span><span>6</span></span> : ce serait plus petit que <span class="frac"><span>1</span><span>2</span></span> !</p>
+      <a class="btn small-btn" href="#/fractions/calculer">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">8</span> Fraction d'un nombre</h2>
+      <div class="rule"><b>Les <span class="frac"><span>3</span><span>4</span></span> de 12 :</b> je partage en 4, puis je prends 3 parts. &nbsp; 12 ÷ 4 = 3, puis 3 × 3 = <b>9</b>.</div><div class="rule"><b>3 × <span class="frac"><span>2</span><span>5</span></span> :</b> 3 fois 2 cinquièmes, c'est 6 cinquièmes : <b><span class="frac"><span>6</span><span>5</span></span></b>.</div>
+      <a class="btn small-btn" href="#/fractions/nombre">S'entraîner →</a>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">9</span> Résoudre un problème</h2>
+      <ol><li>La fraction <b>de quoi</b> ? Je trouve le tout.</li><li>Je dessine une barre et je la coupe.</li><li>Je calcule une part, puis ce qu'on demande.</li><li>J'écris une phrase.</li></ol>
+      <a class="btn small-btn" href="#/fractions/problemes">S'entraîner →</a>
+    </article>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="mesurer" data-title="Mesurer, placer">
+    <h1>Mesurer, placer</h1>
+    <p class="lead">Écrire, lire et placer une fraction, même plus grande que 1.</p>
+    <h2 class="ex-title">Écrire la fraction coloriée</h2>
+    <div class="exercise" data-gen="fr-bande"></div>
+    <h2 class="ex-title">Lire sur une droite</h2>
+    <div class="exercise" data-gen="fr-lire"></div>
+    <h2 class="ex-title">Placer sur une droite</h2>
+    <div class="exercise" data-gen="fr-placer"></div>
+    <h2 class="ex-title">Nombre entier + fraction, encadrer</h2>
+    <div class="exercise" data-gen="fr-entier"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="quotient" data-title="Robots et quotient">
+    <h1>Robots et quotient</h1>
+    <p class="lead">Trouver la longueur d'un saut, puis comprendre que <span class="frac"><span>4</span><span>3</span></span>, c'est 4 ÷ 3.</p>
+    <h2 class="ex-title">La longueur d'un saut</h2>
+    <div class="exercise" data-gen="fr-robot"></div>
+    <h2 class="ex-title">Le quotient</h2>
+    <div class="exercise" data-gen="fr-quotient"></div>
+    <h2 class="ex-title">Trois familles de nombres</h2>
+    <div class="exercise" data-gen="fr-famille"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="egales" data-title="Fractions égales">
+    <h1>Fractions égales</h1>
+    <p class="lead">Trouver des fractions égales et simplifier.</p>
+    <h2 class="ex-title">Compléter</h2>
+    <div class="exercise" data-gen="fr-egales"></div>
+    <h2 class="ex-title">Simplifier</h2>
+    <div class="exercise" data-gen="fr-simplifier"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="comparer" data-title="Comparer">
+    <h1>Comparer</h1>
+    <p class="lead">Choisir la bonne méthode pour comparer et ranger.</p>
+    <h2 class="ex-title">Comparer deux fractions</h2>
+    <div class="exercise" data-gen="fr-comparer"></div>
+    <h2 class="ex-title">Ranger</h2>
+    <div class="exercise" data-gen="fr-ranger"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="calculer" data-title="Additionner, soustraire">
+    <h1>Additionner, soustraire</h1>
+    <p class="lead">D'abord avec le même dénominateur, puis avec des dénominateurs différents.</p>
+    <h2 class="ex-title">Même dénominateur</h2>
+    <div class="exercise" data-gen="fr-add"></div>
+    <h2 class="ex-title">Dénominateurs différents</h2>
+    <div class="exercise" data-gen="fr-add2"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="nombre" data-title="Fraction d'un nombre">
+    <h1>Fraction d'un nombre</h1>
+    <p class="lead">Prendre une fraction d'un nombre, multiplier une fraction par un entier.</p>
+    <h2 class="ex-title">Fraction d'un nombre</h2>
+    <div class="exercise" data-gen="fr-nombre"></div>
+    <h2 class="ex-title">Multiplier par un entier</h2>
+    <div class="exercise" data-gen="fr-fois"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="problemes" data-title="Problèmes">
+    <h1>Problèmes</h1>
+    <p class="lead">Dessine une barre avant de calculer.</p>
+    <h2 class="ex-title">Résoudre un problème</h2>
+    <div class="exercise" data-gen="fr-pb"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="erreurs" data-title="Mes erreurs">
+    <h1>Mes erreurs — Les fractions</h1>
+    <p class="lead">Les types de questions que tu as ratés reviennent ici. Un point faible disparaît après 2 réussites d'affilée sans indice.</p>
+    <div class="weak-summary"></div>
+    <div class="exercise" data-weak="fractions"></div>
+  </section>
+
+  <section class="page" data-ch="fractions" data-p="controle" data-title="Contrôle blanc" data-exam="1">
+    <h1>Contrôle blanc — Les fractions</h1>
+    <p class="lead">15 questions sur tout le chapitre, dont des questions ★ plus difficiles. Une seule tentative par question !</p>
+    <div class="exercise exam" data-exam="fractions"></div>
+  </section>
+
 </main>
 
 <footer class="foot">
@@ -1673,11 +1836,12 @@
 <script>Suivi.init({ niveau: '6', prof: '#/prof', retour: '#/competences', exempt: () => typeof profOpen === 'function' && profOpen(), keys: ['revisions6e-v1'], merge: { 'revisions6e-v1': Suivi.fusionRevisions } }); Suivi.bouton(document.getElementById('suivi-btn'));</script>
 <script src="planche.js?v=2026-12-17.1"></script>
 <script src="videos.js?v=2026-12-08.1"></script>
-<script src="script.js?v=2026-12-16.3"></script>
-<script src="fiche-cible.js?v=2026-12-15.2" data-niveau="6"></script>
+<script src="script.js?v=2026-12-27.1"></script>
+<script src="fiche-cible.js?v=2026-12-27.1" data-niveau="6"></script>
 <script src="competences.js?v=2026-12-07.2"></script>
 <script>document.write('<script src="ouverture.js?t=' + Date.now() + '"><\/script>');</script>
-<script src="chapitres-p2.js?v=2026-12-15.1"></script>
+<script src="chapitre-fractions.js?v=2026-12-27.1"></script>
+<script src="chapitres-p2.js?v=2026-12-27.1"></script>
 <script src="questions-difficiles.js?v=2026-11-30.3"></script>
 <script src="poser.js?v=2026-11-16.3"></script>
 <script src="jeux.js?v=2026-12-14.1"></script>

@@ -12,5 +12,6 @@ window.OUVERTURE = {
   "operations": true,
   "angles": true,
   "triangles": true,
-  "division": []
+  "division": [],
+  "fractions": []
 };

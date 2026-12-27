@@ -3879,6 +3879,12 @@ const CTL_COMPS = [
   ['Multiples et diviseurs', ['v-mult', 'v-critere']],
   ['Division décimale', ['v-dec', 'v-encadre']],
   ['Durées : convertir, calculer', ['v-conv', 'v-duree']],
+  ['Lire, placer et encadrer une fraction', ['fr-bande', 'fr-lire', 'fr-placer', 'fr-entier']],
+  ['La fraction est un quotient', ['fr-robot', 'fr-quotient', 'fr-famille']],
+  ['Fractions égales, comparer', ['fr-egales', 'fr-simplifier', 'fr-comparer', 'fr-ranger']],
+  ['Additionner et soustraire des fractions', ['fr-add', 'fr-add2']],
+  ['Prendre une fraction d\'un nombre, multiplier', ['fr-nombre', 'fr-fois']],
+  ['Problèmes avec des fractions', ['fr-pb']],
 ];
 const CTL_MAXN = 9; // questions par compétence (un seul chiffre dans le lien du QR code)
 const ctlSubs = (k) => String(k || '').split('~').filter((s) => GENS[s]);
