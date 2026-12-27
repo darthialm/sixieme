@@ -1,3 +1,14 @@
+MISE À JOUR 2026-12-27.3 : classeur, écrans pour les élèves (Division et Fractions)
+
+À DÉPOSER : classeur.html.
+
+- Rappels, recherches et jeux projetés : un dessin et une question complète par carte ; clic (ou touche R) pour la réponse.
+- « De l'exemple à tout seul » (essai, séances 2 à 5 de Division) : tableau projeté en 4 colonnes, Exemple / Je termine / Je continue /
+  Tout seul ; bouton « Colonne suivante » ou touche → ; les élèves écrivent seulement les réponses a, b, c…
+- Juste après, une « Série d'entraînement » de 18 questions (a à r, trois niveaux) ; clic sur une colonne pour ses réponses, R pour toutes.
+  Elle remplace les exercices de ces séances ; le duel des diviseurs se joue en classe après l'évaluation.
+- Recherches plus courtes (12 min au plus), exercices plus longs. Barre de défilement inutile enlevée à côté des onglets.
+
 MISE À JOUR 2026-12-27.2 : contrôles papier de Fractions
 
 À DÉPOSER : index.html, script.js, chapitre-fractions.js, classeur.html.
