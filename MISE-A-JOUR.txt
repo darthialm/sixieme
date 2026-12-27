@@ -1,3 +1,12 @@
+MISE À JOUR 2026-12-27.2 : contrôles papier de Fractions
+
+À DÉPOSER : index.html, script.js, chapitre-fractions.js, classeur.html.
+
+- Chapitre 9, version papier : plus de cases à cocher ni de consigne d'ordinateur ; mêmes types de questions pour toute la classe,
+  réponses à expliquer, cadres pour les calculs, droites à la largeur de la colonne. Les exercices en ligne ne changent presque pas.
+- Contrôle sur papier : quand « Fractions » est coché, boutons « Évaluation 1 (séances 1 à 6) » et « Évaluation 2 (séances 8 à 11, et un
+  rappel : simplifier, comparer) ». Ils cochent les bons types et mettent le titre.
+
 MISE À JOUR 2026-12-27.1 : Division et Fractions (classeur, contrôles) et jeu « Les robots »
 
 À DÉPOSER : classeur.html, index.html, chapitre-fractions.js, chapitres-p2.js, script.js, fiche-cible.js, ouverture.js, jeux-img/robots.svg, jeu-fractions/, fractions/ (8 PDF), documents.bin (après maj-documents.js).

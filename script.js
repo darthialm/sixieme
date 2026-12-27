@@ -5114,9 +5114,17 @@ function setupControles() {
   const sansGet = () => { try { const v = localStorage.getItem(SANS_KEY); return new Set(v === null ? ['a-biss'] : JSON.parse(v)); } catch (e) { return new Set(); } };
   const sansSet = (s) => { try { localStorage.setItem(SANS_KEY, JSON.stringify([...s])); } catch (e) { /* rien */ } };
   const ctlKeys = () => { const sans = sansGet(); return ctlGroup(ctlMerge(chosen().length ? chosen().flatMap(ctlChapterKeys).filter((k) => !sans.has(k)) : sel())); };
+  /* Fractions : deux évaluations. Le bouton décoche les types de l'autre partie et met le titre. */
+  const FR2 = ['fr-simplifier', 'fr-comparer', 'fr-add', 'fr-add2', 'fr-nombre', 'fr-fois', 'fr-pb'], FR1 = ctlChapterKeys('fractions').filter((k) => !FR2.slice(2).includes(k)); // simplifier et comparer reviennent dans la 2e
+  const partie = (n) => {
+    const sans = sansGet();
+    ctlChapterKeys('fractions').forEach((k) => { if ((n === 2 ? FR2 : FR1).includes(k)) sans.delete(k); else sans.add(k); });
+    sansSet(sans); $('ctl-title').value = `Contrôle — Fractions ${n}`; drawTypes(); showSel(); invalidate();
+  };
+  $('ctl-types').addEventListener('click', (e) => { const b = e.target.closest('[data-partie]'); if (b) partie(Number(b.dataset.partie)); });
   const drawTypes = () => {
     const sans = sansGet(), ks = chosen().flatMap(ctlChapterKeys);
-    $('ctl-types').innerHTML = ks.length ? `<b>Exercices :</b> <span class="muted">décoche ce qui n'a pas été fait en classe</span><br>${ks.map((k) => `<label><input type="checkbox" class="ctl-type" value="${k}"${sans.has(k) ? '' : ' checked'}> ${esc(GENS[k].label)}</label>`).join(' ')}` : '';
+    $('ctl-types').innerHTML = ks.length ? `<b>Exercices :</b> <span class="muted">décoche ce qui n'a pas été fait en classe</span>${chosen().includes('fractions') ? '<br><b>Fractions :</b> <button type="button" class="mini" data-partie="1">Évaluation 1 (séances 1 à 6)</button> <button type="button" class="mini" data-partie="2">Évaluation 2 (séances 8 à 11, et un rappel)</button>' : ''}<br>${ks.map((k) => `<label><input type="checkbox" class="ctl-type" value="${k}"${sans.has(k) ? '' : ' checked'}> ${esc(GENS[k].label)}</label>`).join(' ')}` : '';
   };
   $('ctl-types').addEventListener('change', (e) => {
     const b = e.target.closest('.ctl-type'); if (!b) return;

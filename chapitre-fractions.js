@@ -13,7 +13,12 @@
   const s = (n) => (n > 1 ? 's' : '');
   const irr = (n, d) => { const g = gcd(n, d); return d / g === 1 ? String(n / g) : F(n / g, d / g); };
   const premiers = (dMax, nMax) => { let n, d; do { d = rand(2, dMax); n = rand(1, nMax(d)); } while (gcd(n, d) !== 1); return [n, d]; };
-  const SAISIE = '<p class="hint">Pour écrire une fraction, utilise la barre oblique : 7/3.</p>';
+  const saisie = () => (CTL_PAPER ? '' : '<p class="hint">Pour écrire une fraction, utilise la barre oblique : 7/3.</p>');
+  /* Contrôle papier : question rédigée, corrigée par le professeur (msg = réponse attendue) */
+  const papier = (forme, q, msg) => ({ _forme: 'papier-' + forme, q, reveal: () => ({ ok: false, msg }), check: () => null });
+  const TRAIT = '<p><span class="blank long" style="min-width:16em"></span></p>';
+  const cadre = (cls = '') => (CTL_PAPER ? `<div class="work ${cls}"></div>` : '');
+  const trou = '<span class="blank"></span>', court = '<span class="blank" style="min-width:3.2em"></span>', bloc = (h) => `<span style="white-space:nowrap">${h}</span>`;
   const entiers = (x) => x && x.isFrac && Number.isInteger(x.n) && Number.isInteger(x.d);
 
   /* ---------- Figures ---------- */
@@ -34,8 +39,8 @@
   }
   /** droite de 0 à u, d parts par unité ; pts [[k, 'A']] ; sauts n = arcs du robot ; clic : graduations à choisir */
   function droite(u, d, { pts = [], clic = false, sauts = null } = {}) {
-    const x = (k) => 30 + (k * 700) / (u * d);
-    let c = `<line class="axis" x1="30" y1="62" x2="768" y2="62"/><path class="arrow" d="M778 62l-14 -7v14z"/>`;
+    const lg = CTL_PAPER ? 640 : 700, x = (k) => 30 + (k * lg) / (u * d); // papier : la page garde 720 de large (paperHTML)
+    let c = `<line class="axis" x1="30" y1="62" x2="${lg + 68}" y2="62"/><path class="arrow" d="M${lg + 78} 62l-14 -7v14z"/>`;
     for (let k = 0; k <= u * d; k++) {
       const M = k % d === 0;
       c += `<line class="tk${M ? ' major' : ''}" x1="${x(k)}" x2="${x(k)}" y1="${M ? 48 : 54}" y2="${M ? 76 : 70}"/>`;
@@ -44,11 +49,11 @@
     if (sauts) for (let i = 0; i < sauts[0]; i++) { const a = x(i * sauts[1]), b = x((i + 1) * sauts[1]); c += `<path d="M${a} 60Q${(a + b) / 2} ${-2} ${b} 60" style="fill:none;stroke:var(--accent);stroke-width:3"/>`; }
     pts.forEach(([k, l]) => { c += `<circle class="pt" cx="${x(k)}" cy="62" r="6"/><text class="pt-lbl" x="${x(k)}" y="36">${l}</text>`; });
     if (clic) for (let k = 0; k <= u * d; k++) c += `<circle class="mark" data-i="${k}" cx="${x(k)}" cy="62" r="9"/><rect class="hit" data-i="${k}" x="${x(k) - 350 / (u * d)}" y="10" width="${700 / (u * d)}" height="96"/>`;
-    return `<div class="nl"><svg class="nl-svg" style="min-width:460px" viewBox="0 0 790 110" role="img" aria-label="Demi-droite graduée de 0 à ${u}">${c}</svg></div>`;
+    return `<div class="nl"><svg class="nl-svg"${CTL_PAPER ? ' style="width:100%;min-width:0"' : ' style="min-width:460px"'} viewBox="0 0 790 110" role="img" aria-label="Demi-droite graduée de 0 à ${u}">${c}</svg></div>`;
   }
 
   /** question à une seule réponse « fraction » (toute fraction égale est acceptée, sauf si simple) */
-  const frac = ({ st, big, v, sol, hints, remed, forme, nombreOk = true, apres = SAISIE }) => ({
+  const frac = ({ st, big, v, sol, hints, remed, forme, nombreOk = true, apres = saisie() }) => ({
     _forme: forme, hints,
     remediate(r) { const x = val(r); if (!x || eq(x.value, v)) return null; return (remed && remed(x)) || null; },
     q: `<div class="statement">${st}</div><p class="big">${big}</p>${apres}`,
@@ -83,11 +88,13 @@
   /* ---------- Séance 1 et 2 : entier + fraction, encadrer ---------- */
   function genEntier() {
     const d = rand(2, 8), E = rand(1, 4), r0 = rand(1, d - 1), n = E * d + r0;
+    if (CTL_PAPER) return papier('entier', `<p class="statement">Complète avec des nombres entiers et une fraction <b>plus petite que 1</b>.</p><div style="margin:1.5mm 0">${F(n, d)} = ${court} + ${court}</div><div style="margin:1.5mm 0">Donc ${court} &lt; ${F(n, d)} &lt; ${court}</div>`,
+      `${F(n, d)} = <b>${E} + ${F(r0, d)}</b>, donc <b>${E} &lt; ${F(n, d)} &lt; ${E + 1}</b>.`);
     if (Math.random() < 0.5) {
       return {
         _forme: 'decomposer',
         hints: [fiche('La fraction est un nombre'), `Une unité, c'est ${mots(d, d)}. Combien d'unités entières dans ${mots(n, d)} ?`, `${n} = ${d} × ${E} + … : il y a ${E} unité${s(E)} entière${s(E)}. Que reste-t-il ?`],
-        q: `<p class="statement">Écris cette fraction comme un <b>nombre entier</b> plus une <b>fraction plus petite que 1</b>.</p><p class="big">${F(n, d)} = ${inp('num', 'Nombre entier')} + ${inp('frac', 'Fraction plus petite que 1')}</p>${SAISIE}`,
+        q: `<p class="statement">Écris cette fraction comme un <b>nombre entier</b> plus une <b>fraction plus petite que 1</b>.</p><p class="big">${F(n, d)} = ${inp('num', 'Nombre entier')} + ${inp('frac', 'Fraction plus petite que 1')}</p>${saisie()}`,
         remediate(r) {
           const a = val(r, 0), b = val(r, 1); if (!a || !b) return null;
           if (eq(a.value + b.value, n / d) && b.value >= 1) return 'C\'est bien égal, mais ta fraction est encore plus grande que 1 : il reste des unités entières à sortir.';
@@ -164,11 +171,16 @@
 
   /* ---------- Séance 3 : le robot ---------- */
   function genRobot() {
+    if (CTL_PAPER) { // la droite est donnée, chaque unité entière : l'élève coupe, trace les sauts et écrit la longueur
+      const [a, b] = pick([[2, 3], [3, 2], [2, 5], [3, 4], [4, 3], [3, 5]]);
+      return papier('robot', `<div class="statement">Le robot part de 0. Il va à <b>${a}</b> en <b>${b} sauts égaux</b>. Trace ses sauts.${droite(a, 1)}</div><p>Un saut mesure ${trou}</p>`,
+        `Je coupe chaque unité en ${b}. Un saut mesure <b>${F(a, b)}</b>. Vérification : ${b} × ${F(a, b)} = ${a}.`);
+    }
     const [a, b] = (() => { let x, y; do { x = rand(1, 7); y = rand(2, 8); } while (gcd(x, y) !== 1); return [x, y]; })();
-    const dessin = a <= 4 && b <= 5;
+    const dessin = !CTL_PAPER && a <= 4 && b <= 5;
     return frac({
       forme: dessin ? 'dessin' : 'sans-dessin',
-      st: `🤖 Le robot part de 0. Il va à <b>${a}</b> en <b>${b} sauts égaux</b>, et il arrive pile.${dessin ? droite(a, b) : ''}`,
+      st: `${CTL_PAPER ? '' : '🤖 '}Le robot part de 0. Il va à <b>${a}</b> en <b>${b} sauts égaux</b>, et il arrive pile.${dessin ? droite(a, b) : ''}`,
       big: `Un saut mesure ${inp('frac', 'Longueur d\'un saut')}`, v: a / b,
       hints: [fiche('Les deux sens d\'une fraction'), `Pour aller à <b>1</b> en ${b} sauts, je coupe l'unité en ${b} : un saut mesure ${F(1, b)}.`, a === 1 ? `Il va à 1 en ${b} sauts : combien mesure un saut ?` : `Aller à ${a}, c'est ${a} fois plus loin qu'aller à 1 : le saut est ${a} fois plus long que ${F(1, b)}.`],
       remed: (x) => {
@@ -184,6 +196,7 @@
   /* ---------- Séance 4 : quotient ---------- */
   function genQuotient() {
     const b = rand(2, 9); let a; do { a = rand(1, 25); } while (a % b === 0);
+    if (CTL_PAPER) { let e; do { e = rand(1, 12); } while (e % 7 === 0); return papier('quotient', `<p class="statement">Complète avec une fraction.</p><div>${bloc(`${b} × ${court} = ${a}`)} &nbsp;&nbsp;&nbsp; ${bloc(`${court} × 7 = ${e}`)}</div>`, `${b} × <b>${F(a, b)}</b> = ${a} et <b>${F(e, 7)}</b> × 7 = ${e}.`); }
     const m = rand(0, 2);
     if (m === 2) {
       return frac({ forme: 'produit', st: 'Complète, sans poser de calcul.', big: `${b} × ${F(a, b)} = ${inp('num', 'Résultat')}`, v: a, apres: '',
@@ -197,6 +210,11 @@
       sol: `${b} × ${F(a, b)} = ${a}, donc le nombre cherché est <b>${F(a, b)}</b>${Number.isInteger((a / b) * 1000) ? ` (= ${fmt(a / b)})` : ''}.` });
   }
   function genFamille() {
+    if (CTL_PAPER) {
+      const e = rand(3, 9), k = rand(2, 5), [p, q] = pick([[3, 4], [5, 2], [7, 2], [7, 5], [3, 5], [5, 4], [9, 10], [1, 4]]), [u, v] = pick([[1, 3], [2, 3], [5, 3], [4, 3], [7, 3], [1, 6], [5, 6], [2, 9], [4, 9]]);
+      return papier('famille', `<p class="statement">Donne l'écriture décimale quand c'est possible. Sinon, écris « impossible ».</p><p>${shuffle([[e * k, e], [p, q], [u, v]]).map((x) => bloc(`${F(...x)} = ${court}`)).join(' &nbsp; ')}</p>${cadre()}`,
+        `${F(e * k, e)} = <b>${k}</b> ; ${F(p, q)} = <b>${fmt(p / q)}</b> ; ${F(u, v)} : <b>impossible</b>, la division ne s'arrête jamais.`);
+    }
     const [f, i] = pick([
       () => { const d = rand(2, 9); return [[d * rand(2, 5), d], 0]; },
       () => { const d = pick([2, 4, 5, 10]); return [[pick([1, 3, 7, 9, 11, 13].filter((n) => gcd(n, d) === 1)), d], 1]; },
@@ -226,7 +244,7 @@
     const [n, d] = premiers(9, (x) => 2 * x - 1), k = pick([2, 3, 4, 5, 6, 10]), N = n * k, D = d * k;
     return {
       hints: [fiche('Fractions égales'), `Quel nombre divise à la fois ${N} et ${D} ? Pense aux tables de 2, 3, 5 et 10.`, `Exemple : ${F(12, 18)} = ${F('12 ÷ 6', '18 ÷ 6')} = ${F(2, 3)}. On s'arrête quand aucun nombre ne divise les deux.`],
-      q: `<p class="statement">Simplifie la fraction <b>le plus possible</b>.</p><p class="big">${F(N, D)} = ${inp('frac', 'Fraction simplifiée')}</p>${SAISIE}`,
+      q: `<p class="statement">Simplifie la fraction <b>le plus possible</b>.</p>${CTL_PAPER ? `<div style="margin:1.5mm 0">${F(N, D)} = ${inp('frac', 'Fraction simplifiée')}</div>` : `<p class="big">${F(N, D)} = ${inp('frac', 'Fraction simplifiée')}</p>`}${saisie()}`,
       remediate(r) {
         const x = val(r); if (!entiers(x) || eq(x.value, n / d)) return null;
         if (N - x.n === D - x.d) return 'Tu as <b>enlevé</b> le même nombre : la fraction change. Pour simplifier, on <b>divise</b>.';
@@ -245,6 +263,13 @@
 
   /* ---------- Séance 6 : comparer, ranger ---------- */
   function genComparer(hard = false) {
+    if (CTL_PAPER) { // deux comparaisons, dont une à expliquer ; ★ : mettre au même dénominateur, ou regarder ce qui manque pour faire 1
+      const d = rand(5, 11), n = rand(2, 4), [d1, d2] = shuffle([5, 7, 8, 9, 11]).slice(0, 2), SI = (p, q) => (p[0] * q[1] < q[0] * p[1] ? '&lt;' : '&gt;');
+      const A = [[n, d1], [n, d2]]; let B, pq;
+      if (hard) { const x = rand(4, 8); B = shuffle([[x - 1, x], [x, x + 1]]); pq = `Il manque ${F(1, x)} à ${F(x - 1, x)} et ${F(1, x + 1)} à ${F(x, x + 1)} pour faire 1.`; } else { const e = rand(3, 5), k = 2, a = rand(1, e - 1), N = a * k + pick([-1, 1]); B = shuffle([[a, e], [N, e * k]]); pq = `${F(a, e)} = ${F(a * k, e * k)}.`; }
+      return papier('comparer' + d % 2, `<p class="statement">Complète avec &lt; ou &gt;.</p><p>${F(...A[0])} <span class="blank sign"></span> ${F(...A[1])} &nbsp;&nbsp;&nbsp;&nbsp; ${F(...B[0])} <span class="blank sign"></span> ${F(...B[1])}</p><p class="statement">Explique ta deuxième réponse :</p>${TRAIT}`,
+        `${F(...A[0])} <b>${SI(...A)}</b> ${F(...A[1])} (même nombre de parts : les plus grosses gagnent). ${F(...B[0])} <b>${SI(...B)}</b> ${F(...B[1])}. ${pq}`);
+    }
     const t = hard ? pick(['mult', 'unite']) : pick(['den', 'num', 'un', 'mult']);
     let a, b, why;
     if (t === 'den') { const d = rand(4, 12); let x, y; do { x = rand(1, d + 3); y = rand(1, d + 3); } while (x === y); a = [x, d]; b = [y, d]; why = `Les parts ont la même taille (${PARTS[d] || 'même dénominateur'}) : le plus de parts gagne.`; }
@@ -260,12 +285,13 @@
     o._forme = t; return o;
   }
   function genRanger() {
-    const t = pick(['den', 'num', 'mult']);
+    const t = CTL_PAPER ? 'mult' : pick(['den', 'num', 'mult']);
     let L;
     if (t === 'den') { const d = rand(5, 11); L = shuffle([...Array(d + 4).keys()].slice(1)).slice(0, 3).map((n) => [n, d]); }
     else if (t === 'num') { const n = rand(2, 7); L = shuffle([3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 3).map((d) => [n, d]); }
     else { const d = pick([2, 3, 4]), D = d * pick([2, 3]); const ns = shuffle([...Array(2 * D).keys()].slice(1)); const n1 = rand(1, 2 * d - 1), k = D / d; const r = ns.filter((n) => n !== n1 * k).slice(0, 2); L = shuffle([[n1, d], [r[0], D], [r[1], D]]); }
     const key = (l) => l.map((f) => F(...f)).join(' &lt; '), tri = [...L].sort((p, q) => p[0] / p[1] - q[0] / q[1]);
+    if (CTL_PAPER) return papier('ranger', `<p class="statement">Range de la plus petite à la plus grande :</p><p>${L.map((f) => F(...f)).join(' &nbsp;;&nbsp; ')}</p>${cadre()}<div>${court} &lt; ${court} &lt; ${court}</div>`, `Avec le dénominateur ${Math.max(...L.map((f) => f[1]))} : ${L.map((f) => F(f[0] * Math.max(...L.map((g) => g[1])) / f[1], Math.max(...L.map((g) => g[1])))).join(' ; ')}. Donc <b>${key(tri)}</b>.`);
     const [p, q, r] = tri, piege = [...L].sort((u, v) => u[1] - v[1] || u[0] - v[0]);
     const opts = [...new Set([key(tri), key([r, q, p]), key(piege), key([q, p, r]), key([p, r, q])])].slice(0, 4);
     const o = withRemed(withHints(mcq('<p class="statement">Range ces fractions de la plus <b>petite</b> à la plus <b>grande</b>. Quel est le bon ordre ?</p>' + `<p class="big">${L.map((f) => F(...f)).join(' &nbsp;;&nbsp; ')}</p>`, opts, 0,
@@ -279,7 +305,7 @@
   function calcul(a, b, plus, forme) { // a et b : [n, d]
     const D = Math.max(a[1], b[1]), A = a[0] * D / a[1], B = b[0] * D / b[1], N = plus ? A + B : A - B, g = plus ? '+' : '−', meme = a[1] === b[1];
     return frac({
-      forme, st: 'Calcule. Écris le résultat avec une fraction.', big: `${F(...a)} ${g} ${F(...b)} = ${inp('frac', 'Résultat')}`, v: N / D,
+      forme, st: CTL_PAPER ? 'Calcule. Écris les étapes.' : 'Calcule. Écris le résultat avec une fraction.', big: `${F(...a)} ${g} ${F(...b)} = ${inp('frac', 'Résultat')}`, apres: CTL_PAPER ? cadre() : saisie(), v: N / D,
       hints: meme ? [fiche('Additionner et soustraire'), `Dis-le en mots : ${mots(a[0], D)} ${plus ? 'plus' : 'moins'} ${mots(b[0], D)}.`, `La taille des parts ne change pas : le résultat est en ${PARTS[D]}.`]
         : [fiche('Additionner et soustraire'), `Les parts n'ont pas la même taille. Écris les deux fractions avec le dénominateur ${D}.`, a[1] === D ? `${F(...b)} = ${F('…', D)}` : `${F(...a)} = ${F('…', D)}`],
       remed: (x) => {
@@ -293,6 +319,11 @@
     });
   }
   function genAddMeme() {
+    if (CTL_PAPER) {
+      const d = pick([5, 7, 8, 9]), a = rand(1, d - 2), b = rand(1, d - 1 - a), e = pick([4, 5, 6, 7, 8].filter((x) => x !== d)), m = rand(1, e - 1), plus = Math.random() < 0.5;
+      return papier('meme', `<p class="statement">Calcule.</p><p>${plus ? `${F(a, d)} + ${F(b, d)}` : `${F(a + b, d)} − ${F(b, d)}`} = ${court} &nbsp;&nbsp; ${bloc(`1 − ${F(m, e)} = ${court}`)}</p>`,
+        `${plus ? `${F(a, d)} + ${F(b, d)} = <b>${F(a + b, d)}</b>` : `${F(a + b, d)} − ${F(b, d)} = <b>${F(a, d)}</b>`} ; 1 − ${F(m, e)} = ${F(e, e)} − ${F(m, e)} = <b>${F(e - m, e)}</b>.`);
+    }
     const d = rand(3, 12) === 11 ? 12 : pick([3, 4, 5, 6, 7, 8, 9, 10, 12]);
     if (Math.random() < 0.25) {
       const n = rand(1, d - 1);
@@ -319,12 +350,12 @@
 
   /* ---------- Séance 10 : fraction d'un nombre, multiplier par un entier ---------- */
   function genNombre(hard = false) {
-    const d = rand(3, 9), n = rand(2, d - 1), p = rand(2, 9), T = d * p;
+    const d = rand(3, 9), p = rand(2, 9), T = d * p; let n; do { n = rand(2, d - 1); } while (gcd(n, d) !== 1);
     const [q, un] = pick([['€', '€'], ['élèves', 'élèves'], ['km', 'km'], ['œufs', 'œufs'], ['pages', 'pages']]);
-    if (hard) return frac({ forme: 'retrouver', apres: '', st: `Les ${F(n, d)} d'un nombre font <b>${n * p}</b>. Quel est ce nombre ?`, big: inp('num', 'Nombre de départ'), v: T,
+    if (hard) return frac({ forme: 'retrouver', apres: cadre(), st: `Les ${F(n, d)} d'un nombre font <b>${n * p}</b>. Quel est ce nombre&nbsp;?`, big: inp('num', 'Nombre de départ'), v: T,
       hints: [fiche('Fraction d\'un nombre'), `${mots(n, d)} font ${n * p}. Combien fait <b>un</b> ${PART1[d]} ?`, `Un ${PART1[d]} vaut ${p}. Combien de ${PARTS[d]} dans le nombre entier ?`],
       remed: (x) => (eq(x.value, p) ? `C'est la valeur d'<b>une</b> part. Le nombre entier en contient ${d}.` : null), sol: `Un ${PART1[d]} vaut ${n * p} ÷ ${n} = ${p}. Le nombre entier : ${d} × ${p} = <b>${T}</b>.` });
-    return frac({ forme: 'calcul', apres: '', st: `Calcule les ${F(n, d)} de <b>${T} ${q}</b>.`, big: `${inp('num', 'Résultat')} ${un}`, v: n * p,
+    return frac({ forme: 'calcul', apres: cadre(), st: `Calcule les ${F(n, d)} de <b>${T} ${q}</b>.`, big: `${inp('num', 'Résultat')} ${un}`, v: n * p,
       hints: [fiche('Fraction d\'un nombre'), `Partage d'abord ${T} en ${d} parts égales.`, `Une part : ${T} ÷ ${d}. Il en faut ${n}.`],
       remed: (x) => (n > 1 && eq(x.value, p) ? `C'est <b>une</b> part (${F(1, d)}). Il en faut ${n}.` : eq(x.value, T / n) ? `Tu as partagé en ${n}. C'est le <b>dénominateur</b> qui dit en combien partager.` : eq(x.value, T - n * p) ? 'C\'est ce qui reste. On demande la partie prise.' : null),
       sol: `${T} ÷ ${d} = ${p}, puis ${n} × ${p} = <b>${n * p} ${un}</b>.` });
@@ -339,16 +370,16 @@
 
   /* ---------- Séance 11 : problèmes ---------- */
   function genPb(hard = false) {
-    const t = hard ? pick(['deux', 'reste2']) : pick(['reste', 'prend', 'somme', 'partage']);
+    const t = CTL_PAPER ? (hard ? 'deux' : 'reste') : hard ? pick(['deux', 'reste2']) : pick(['reste', 'prend', 'somme', 'partage']); // papier : même type de problème pour tous
     const H = (...h) => [fiche('Résoudre un problème'), 'Dessine une barre pour le tout, puis coupe-la.', ...h];
     if (t === 'reste' || t === 'prend') {
-      const d = pick([3, 4, 5, 6, 8]), n = rand(2, d - 1), p = rand(3, 9), T = d * p;
+      const d = pick([3, 4, 5, 6, 8]), p = rand(3, 9), T = d * p; let n; do { n = rand(2, d - 1); } while (gcd(n, d) !== 1);
       const [deb, qr, qp, un] = pick([
-        [`Une classe a ${T} élèves. Les ${F(n, d)} viennent à vélo.`, 'Combien d\'élèves ne viennent pas à vélo ?', 'Combien d\'élèves viennent à vélo ?', 'élèves'],
+        [`Une classe a ${T} élèves. Les ${F(n, d)} viennent à vélo.`, 'Combien d\'élèves ne viennent pas à vélo&nbsp;?', 'Combien d\'élèves viennent à vélo ?', 'élèves'],
         [`Un livre a ${T} pages. J'ai lu les ${F(n, d)} du livre.`, 'Combien de pages me reste-t-il à lire ?', 'Combien de pages ai-je lues ?', 'pages'],
         [`J'avais ${T} €. J'ai dépensé les ${F(n, d)} de mon argent.`, 'Combien me reste-t-il ?', 'Combien ai-je dépensé ?', '€']]);
       const R = t === 'reste', v = R ? T - n * p : n * p;
-      return frac({ forme: t, apres: '', st: `${deb}<br><b>${R ? qr : qp}</b>`, big: `${inp('num', 'Réponse')} ${un}`, v, hints: H(`Une part : ${T} ÷ ${d} = ${p}.${R ? ' Combien de parts restent ?' : ' Combien de parts faut-il prendre ?'}`),
+      return frac({ forme: t, apres: cadre('tall'), st: `${deb}<br><b>${R ? qr : qp}</b>`, big: `${inp('num', 'Réponse')} ${un}`, v, hints: H(`Une part : ${T} ÷ ${d} = ${p}.${R ? ' Combien de parts restent ?' : ' Combien de parts faut-il prendre ?'}`),
         remed: (x) => (eq(x.value, T - v) ? `Relis la question : ${R ? 'on demande ce qui <b>reste</b>' : 'on demande la partie <b>prise</b>, pas le reste'}.` : eq(x.value, p) ? 'C\'est la valeur d\'<b>une</b> part.' : null),
         sol: `Une part : ${T} ÷ ${d} = ${p}. ${R ? `Il reste ${d - n} part${s(d - n)} : ${d - n} × ${p}` : `${n} parts : ${n} × ${p}`} = <b>${v} ${un}</b>.` });
     }
@@ -364,7 +395,7 @@
     }
     if (t === 'deux') { // deux fractions du même tout
       const [a, b, D] = pick([[2, 4, 4], [3, 6, 6], [2, 6, 6], [2, 8, 8], [4, 8, 8], [5, 10, 10]]), p = rand(2, 8), T = D * p, r0 = D - D / a - D / b;
-      return frac({ forme: t, apres: '', st: `Dans un club de <b>${T} élèves</b>, ${F(1, a)} des élèves font du foot et ${F(1, b)} des élèves font du judo. Les autres font du tennis.<br><b>Combien d'élèves font du tennis ?</b>`, big: `${inp('num', 'Réponse')} élèves`, v: r0 * p, hints: H(`Coupe la barre en ${D}. Combien de parts pour le foot ? pour le judo ? Combien en reste-t-il ?`),
+      return frac({ forme: t, apres: cadre('tall'), st: `Dans un club de <b>${T} élèves</b>, ${F(1, a)} des élèves font du foot et ${F(1, b)} des élèves font du judo. Les autres font du tennis.<br><b>Combien d'élèves font du tennis ?</b>`, big: `${inp('num', 'Réponse')} élèves`, v: r0 * p, hints: H(`Coupe la barre en ${D}. Combien de parts pour le foot ? pour le judo ? Combien en reste-t-il ?`),
         remed: (x) => (eq(x.value, T - r0 * p) ? 'C\'est le nombre d\'élèves qui font du foot ou du judo. On demande les autres.' : null), sol: `${F(1, a)} + ${F(1, b)} = ${F(D / a + D / b, D)}. Il reste ${F(r0, D)} : ${T} ÷ ${D} = ${p}, puis ${r0} × ${p} = <b>${r0 * p} élèves</b>.` });
     }
     const a = pick([2, 3, 4]), b = pick([2, 3]), p = rand(2, 6), R1 = b * p, T = a === 2 ? 2 * R1 : a * R1; // la fraction du reste
@@ -376,21 +407,21 @@
 
   Object.assign(GENS, {
     'fr-bande': { ch: 'fractions', f: genBande, label: 'Écrire la fraction coloriée', t: 1.5 },
-    'fr-entier': { ch: 'fractions', f: genEntier, label: 'Nombre entier + fraction, encadrer', t: 2 },
+    'fr-entier': { ch: 'fractions', f: genEntier, label: 'Nombre entier + fraction, encadrer', t: 2.5 },
     'fr-lire': { ch: 'fractions', f: genLire, label: 'Lire une fraction sur une droite', t: 1.5 },
     'fr-placer': { ch: 'fractions', f: genPlacer, label: 'Placer une fraction sur une droite', t: 1.5 },
     'fr-robot': { ch: 'fractions', f: genRobot, label: 'Les robots : la longueur d\'un saut', t: 2 },
-    'fr-quotient': { ch: 'fractions', f: genQuotient, label: 'La fraction est un quotient', t: 1.5 },
-    'fr-famille': { ch: 'fractions', f: genFamille, label: 'Entier, décimal, ou ni l\'un ni l\'autre', t: 1.5 },
+    'fr-quotient': { ch: 'fractions', f: genQuotient, label: 'La fraction est un quotient', t: 2 },
+    'fr-famille': { ch: 'fractions', f: genFamille, label: 'Entier, décimal, ou ni l\'un ni l\'autre', t: 3 },
     'fr-egales': { ch: 'fractions', f: genEgales, label: 'Compléter des fractions égales', hard: true, t: 1.5 },
     'fr-simplifier': { ch: 'fractions', f: genSimplifier, label: 'Simplifier une fraction', t: 2 },
-    'fr-comparer': { ch: 'fractions', f: genComparer, label: 'Comparer deux fractions', hard: true, t: 1.5 },
-    'fr-ranger': { ch: 'fractions', f: genRanger, label: 'Ranger des fractions', t: 2 },
-    'fr-add': { ch: 'fractions', f: genAddMeme, label: 'Additionner, soustraire : même dénominateur', t: 1.5 },
+    'fr-comparer': { ch: 'fractions', f: genComparer, label: 'Comparer deux fractions', hard: true, t: 3 },
+    'fr-ranger': { ch: 'fractions', f: genRanger, label: 'Ranger des fractions', t: 3 },
+    'fr-add': { ch: 'fractions', f: genAddMeme, label: 'Additionner, soustraire : même dénominateur', t: 2 },
     'fr-add2': { ch: 'fractions', f: genAddDiff, label: 'Additionner, soustraire : dénominateurs différents', hard: true, t: 2.5 },
     'fr-nombre': { ch: 'fractions', f: genNombre, label: 'Prendre une fraction d\'un nombre', hard: true, t: 2 },
     'fr-fois': { ch: 'fractions', f: genFois, label: 'Multiplier une fraction par un entier', t: 1.5 },
-    'fr-pb': { ch: 'fractions', f: genPb, label: 'Problèmes avec des fractions', hard: true, t: 3 },
+    'fr-pb': { ch: 'fractions', f: genPb, label: 'Problèmes avec des fractions', hard: true, t: 4.5 },
   });
 
   /* figures de la fiche : <div data-frac="bandes|4,7,2"> ou "droite|3,4|3:A;5:B" ou "sauts|4,3" */
