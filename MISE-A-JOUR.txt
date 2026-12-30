@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-30.1 : classeur jusqu'à juillet (zone A)
+
+À DÉPOSER : classeur.html et le dossier cours-mars-juillet (nouveau).
+
+- Séances S41 à S82, du 1er mars au 2 juillet : Symétrie axiale, Quadrilatères, Proportionnalité et pourcentages, Périmètres et aires,
+  Données et probabilités, Solides et volumes, Motifs, nombres cachés et programmes. Leçons, parcours A/B/C et écrans à projeter.
+- Vacances et jours fériés de la zone A. Dates fixes pour chaque début de chapitre et chaque évaluation. Novembre et décembre ne changent pas.
+- Onglet Groupes : troisième période « Mars-juillet » (points 23 et plus). Dans un cours d'1 h, les exercices raccourcissent.
+- Corrigés des leçons et des parcours : pas en ligne, dans « progression-annuelle/documents/pdf » de l'ordinateur.
+
 MISE À JOUR 2026-12-27.3 : classeur, écrans pour les élèves (Division et Fractions)
 
 À DÉPOSER : classeur.html.
