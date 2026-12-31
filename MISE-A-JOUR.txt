@@ -1,3 +1,12 @@
+MISE À JOUR 2026-12-31.2 : Division, un seul exemple puis la même tâche
+
+À DÉPOSER : classeur.html, fractions/Division_feuilles.pdf, fractions/Division_parcours.pdf.
+
+- Division, séances 2 à 5 : l'exemple se fait ensemble, étape par étape, puis vient la série. Plus de grille à trous.
+- Signe « ÷ » dans tout le chapitre ; le cours dit une fois que « : » veut dire la même chose.
+- Classeur : lien du devoir toujours visible sur la carte du cours ; une étape sautée sort aussi de la vue « Par séance » et des devoirs.
+- Documents protégés (cours, billets, corrigés de Division) : à mettre à jour avec le code du professeur, « maj-documents.js ».
+
 MISE À JOUR 2026-12-30.2 : exercices et évaluations de mars à juillet
 
 À DÉPOSER : chapitres-mars-juillet.js (nouveau), index.html, chapitres-p2.css, chapitres-p2.js, script.js, ouverture.js, classeur.html.

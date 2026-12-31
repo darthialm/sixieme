@@ -727,7 +727,8 @@ const FRAC=(()=>{
 /* ======================= ÉCRANS POUR LES ÉLÈVES (28/12/2026) =======================
    Source : « Claude outputs/Ecrans/ecrans.js », inséré par Cours_Fractions/maj_classeur.py.
    Cartes : [dessin, question complète, réponse] ; la réponse se dévoile (clic sur la carte, bouton ou touche R).
-   Grille : effacement progressif, quatre colonnes (Exemple, Je termine, Je continue, Tout seul). [[réponse]] = trou numéroté a, b, c… */
+   Exemple (30/12/2026) : UN calcul fait ensemble, qui apparaît étape par étape (→) ; la série qui suit est la même tâche.
+   Remplace la grille à quatre colonnes et ses trous a, b, c…, qui perdait les élèves. Division : signe ÷ (« : » dit une seule fois). */
 const EC=(()=>{
   const n=x=>Math.round(x*100)/100,K="#1b2430",R="#c4202b",B="#8fc1ea",V="#1e7f45";
   const svg=(w,h,c)=>`<svg viewBox="0 0 ${w} ${h}" class="fig" style="aspect-ratio:${w}/${h}" aria-hidden="true">${c}</svg>`;
@@ -766,29 +767,30 @@ const EC=(()=>{
   /* ruban de L m, à couper en p */
   const ruban=(L,p)=>svg(Math.max(L*20,p*45.5)+4,44,Array.from({length:L},(_,i)=>rect(2+i*20,4,20,11,"#f4b6c2")+T(12+i*20,12,"1 m",5,'fill="#7a2536"')).join("")+`<path d="M${L*10} 18v5m-2-2l2 2l2-2" fill="none" stroke="${R}" stroke-width="1"/>`+Array.from({length:p},(_,i)=>rect(4+i*45.5,28,39,11,"#fff",'stroke-dasharray="2 1.4"')+T(23.5+i*45.5,36,"?",7,`fill="${R}" font-weight="700"`)).join(""));
 
-  /* ---- effacement progressif ---- */
-  /* division posée. L : lignes [texte, colonne de fin, moins ?], q : quotient ; un texte entre [[ ]] est un trou */
+  /* ---- exemple fait ensemble ---- */
+  /* e(k, …) : visible à partir de l'étape k. Division posée : L = lignes [texte, colonne de fin, moins ?, étape], q = [[chiffre, étape], …] */
+  const e=(k,h,o)=>`<span data-e="${k}" ${o||""}>${h}</span>`;
   const chif=t=>[...t.matchAll(/(\d)(,?)/g)].map(z=>`<i>${z[1]}${z[2]?"<u>,</u>":""}</i>`).join("");
   const pose=(D,d,L,q)=>{const nd=D.replace(",","").length;
-    const lig=([t,c,mo],r)=>{const l=t.replace(/\D/g,"").length;return `<span class="lig${mo?" mo":""}" style="grid-row:${r+1};grid-column:${c-l+2-(mo?1:0)}/span ${l+(mo?1:0)}">${mo?"<i>−</i>":""}${/^\[\[/.test(t)?`<em style="width:${l*1.15}em">${t}</em>`:chif(t)}</span>`};
-    return `<div class="pose"><div class="gch" style="grid-template-columns:repeat(${nd+1},1.15em)">${[[D,nd],...L].map(lig).join("")}</div><div class="drt"><b>${d}</b><span>${q}</span></div></div>`};
-  /* frise : P = [[minutes, texte]], S = sauts ; textes entre [[ ]] = trous */
-  /* étapes d'un trajet par les heures rondes : → 10 h : 20 min */
-  const frise=(P,S)=>S.map((t,i)=>`<div class="etp"><span>→ ${P[i+1][1]}</span> : <b>${t}</b></div>`).join("");
-  const NOM=[["Exemple","Je lis"],["Je termine","La fin est à moi"],["Je continue","Le début est donné"],["Tout seul","Je fais tout"]];
-  const grille=x=>{const c=[0,1,2,3].map(j=>{let k=0;return x.grille.map(([,...z])=>{const l=()=>String.fromCharCode(97+k++);
-      return `<div class="cell">${FRAC.html(z[j]).replace(/(\d) h (\d+)/g,"$1&nbsp;h&nbsp;$2").replace(/ ;/g,"&nbsp;;").replace(/(\d) (h|min)(?=[^a-z])/g,"$1&nbsp;$2").replace(/§([^|]*)\|([^|]*)\|([^§]*)§/g,(_,X,Y,t)=>`<text class="lt" x="${X}" y="${Y}" font-size="7.4">${l()}</text><text class="rp" x="${X}" y="${Y}" font-size="7.4">${t}</text>`).replace(/\[\[(.*?)\]\]/g,(_,t)=>`<span class="trou"><b class="lt">${l()}</b><b class="rp">${t}</b></span>`)}</div>`})});
-    return `<div class="grl" style="--n:${x.grille.length}"><div></div>${NOM.map(([a,b],j)=>`<div class="ch c${j}${j?" cache":""}" data-c="${j}"><b>${a}</b><small>${b}</small></div>`).join("")}${x.grille.map(([t],i)=>`<div class="rg"><b>${t}</b></div>${c.map((z,j)=>`<div class="cc c${j}${j?" cache":""}" data-c="${j}">${z[i]}</div>`).join("")}`).join("")}</div><p class="cons">✏️ Dans ton cahier, écris seulement les réponses : <b>a</b>, <b>b</b>, <b>c</b>… La dernière colonne se fait en entier.</p>`};
+    const lig=([t,c,mo,k],r)=>{const l=t.replace(/\D/g,"").length;return `<span class="lig${mo?" mo":""}" data-e="${k||0}" style="grid-row:${r+1};grid-column:${c-l+2-(mo?1:0)}/span ${l+(mo?1:0)}">${mo?"<i>−</i>":""}${chif(t)}</span>`};
+    return `<div class="pose"><div class="gch" style="grid-template-columns:repeat(${nd+1},1.15em)">${[[D,nd],...L].map(lig).join("")}</div><div class="drt"><b>${d}</b><span>${q.map(([t,k])=>e(k,t.replace(",","<u>,</u>"))).join("")}&nbsp;</span></div></div>`};
+  /* liste de lignes qui apparaissent une à une : [[texte, étape], …] */
+  const lignes=L=>`<div class="lgn">${L.map(([t,k])=>e(k,t)).join("")}</div>`;
+  /* frise d'un trajet : P = [[minutes, heure écrite], …], S = durée de chaque saut ; le saut n° i apparaît à l'étape i */
+  const frise=(P,S)=>{const a=P[0][0],z=P[P.length-1][0],x=m=>16+(m-a)*170/(z-a);
+    return svg(204,52,`<path d="M8 36H196" stroke="${K}" stroke-width="1"/>`+P.map(([m,t])=>`<path d="M${n(x(m))} 33v6" stroke="${K}" stroke-width="1.1"/>`+T(x(m),47,t,6.4)).join("")+S.map((t,i)=>{const p=x(P[i][0]),q=x(P[i+1][0]);return `<g data-e="${i+1}"><path d="M${n(p)} 32Q${n((p+q)/2)} 12 ${n(q)} 32" fill="none" stroke="#0b4f8a" stroke-width="1.3"/>${T((p+q)/2,14,t,7,'fill="#c4202b" font-weight="700"')}</g>`}).join(""))};
+  /* x.ex = {q: calcul, fig: dessin (avec data-e), pas: [phrase de chaque étape], note} */
+  const exemple=x=>{const E=x.ex;return `<div class="exm${E.large?" large":""}"><div class="exg"><div class="exq">${nb(E.q)}</div>${E.fig}</div><ol class="exl">${E.pas.map((p,i)=>`<li data-e="${i+1}">${nb(p)}</li>`).join("")}</ol></div>${E.note?`<p class="cons">${nb(E.note)}</p>`:""}`};
   const fini=x=>x.fin?`<div class="fini"><b>Déjà fini ?</b> ${nb(FRAC.html(x.fin))}</div>`:"";
   const cartes=x=>{const L=x.cartes,k=L.length;return `<div class="cts n${k}">${L.map(([f,q,r],i)=>`<section class="ct${r?"":" sans"}" ${r?'tabindex="0" title="Cliquer pour voir la réponse"':""}>${k>1?`<span class="no">${i+1}</span>`:""}<div class="dess">${f||""}</div><p>${nb(FRAC.html(q))}</p>${r?`<div class="rep">${nb(FRAC.html(r))}</div>`:""}</section>`).join("")}</div>${fini(x)}`};
   /* série d'entraînement : 3 colonnes, lettres a à r, réponses par colonne (clic) ou toutes (R) */
   const serie=x=>{let k=0;return `<div class="ser">${x.serie.map(([t,q],i)=>`<section class="sc s${i}" tabindex="0" title="Cliquer pour voir les réponses de cette colonne"><h2>${t}</h2>${q.map(([a,r])=>`<div class="sl"><b>${String.fromCharCode(97+k++)}</b><div><span class="sq">${nb(FRAC.html(a)).replace(/ h (?=\d)/g,"&nbsp;h&nbsp;").replace(/□/g,'<span class="case"></span>')}</span> <span class="rep">${nb(FRAC.html(r))}</span></div></div>`).join("")}</section>`).join("")}</div><p class="cons">✏️ Écris la lettre et ta réponse. Commence à <b>a</b> et va le plus loin possible.</p>${fini(x)}`};
-  const html=x=>x.serie?serie(x):x.cartes?cartes(x):x.grille?grille(x):"";
-  const boutons=x=>(x.grille?`<button class="chrono bt" id="suiv">Colonne suivante ▶</button>`:"")+(x.grille||x.serie||(x.cartes||[]).some(c=>c[2])?`<button class="chrono bt vr" id="rep">👁 Réponses</button>`:"");
+  const html=x=>x.serie?serie(x):x.ex?exemple(x):x.cartes?cartes(x):"";
+  const boutons=x=>(x.ex?`<button class="chrono bt" id="suiv">Étape suivante ▶</button>`:"")+(x.serie||(x.cartes||[]).some(c=>c[2])?`<button class="chrono bt vr" id="rep">👁 Réponses</button>`:"");
   const titre=x=>nb(FRAC.html(x.t));
   const css=`body:has(.vis){padding:2.2vh 2.5vw;gap:1.4vh}body:has(.vis) header{flex-wrap:nowrap;gap:.7rem;padding-right:16.5rem;padding-bottom:1vh}body:has(.vis) h1{font-size:1.55rem;line-height:1.15}body:has(.vis) header .tag,body:has(.vis) header .chrono{font-size:1.05rem;white-space:nowrap;padding:.3rem .8rem}body:has(.vis) .projOutils button{font-size:.95rem!important}
 .bt{background:#0b4f8a}.vr{background:${V}}main.vis{flex:1;display:flex;flex-direction:column;gap:.7em;justify-content:center}
-main.vis p{margin:.2em 0}.dess{min-width:0}.n4 .dess{min-height:4.4em}.n4 .fig{height:5em}.n4 .eq{font-size:1.9em}.n4 .duel{font-size:1.5em}.nw{white-space:nowrap}.etp{white-space:nowrap}.n3 .eq{white-space:normal}.n4 .ct:not(.sans){display:grid;grid-template-columns:1.15fr 1fr;align-items:center;column-gap:1em}.n4 .ct:not(.sans) .rep{grid-column:1/3}.n3 .duel{font-size:1.4em;gap:.35em}.n3 .morc{font-size:1.05em;gap:.25em}.n3 .etiq{font-size:1.5em}.etiq>span{white-space:nowrap}.n2 .dit{font-size:1.35em}.fig{display:block;height:7em;max-width:100%;margin:auto}
+main.vis p{margin:.2em 0}.dess{min-width:0}.n4 .dess{min-height:4.4em}.n4 .fig{height:5em}.n4 .eq{font-size:1.9em}.n4 .duel{font-size:1.5em}.nw{white-space:nowrap}.n3 .eq{white-space:normal}.n4 .ct:not(.sans){display:grid;grid-template-columns:1.15fr 1fr;align-items:center;column-gap:1em}.n4 .ct:not(.sans) .rep{grid-column:1/3}.n3 .duel{font-size:1.4em;gap:.35em}.n3 .morc{font-size:1.05em;gap:.25em}.n3 .etiq{font-size:1.5em}.etiq>span{white-space:nowrap}.n2 .dit{font-size:1.35em}.fig{display:block;height:7em;max-width:100%;margin:auto}
 .cts{display:grid;gap:.8em;grid-template-columns:repeat(2,minmax(0,1fr))}.cts.n1{grid-template-columns:minmax(0,1fr)}.cts.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ct{position:relative;border:.12em solid #cfd9e4;border-radius:.7em;padding:.8em 1em .6em;text-align:center;display:flex;flex-direction:column;gap:.4em;background:#fbfdff;cursor:pointer}.ct.sans{cursor:default}
 .ct p{font-size:1.02em;line-height:1.3;font-weight:600}.no{position:absolute;left:-.35em;top:-.35em;width:1.6em;height:1.6em;z-index:1;border-radius:50%;background:#0b4f8a;color:#fff;font-weight:800;display:grid;place-items:center}
@@ -802,25 +804,25 @@ main.vis p{margin:.2em 0}.dess{min-width:0}.n4 .dess{min-height:4.4em}.n4 .fig{h
 .paniers{display:flex;gap:1em;justify-content:center;margin-top:.8em}.paniers div{border:.15em solid #0b4f8a;border-top:0;border-radius:0 0 .8em .8em;min-width:9em;padding:.9em .8em .5em;background:#eef5fb;display:flex;flex-direction:column}
 .duel{display:flex;gap:.7em;align-items:center;font-size:2em;font-weight:700}.duel>span{border:.07em solid ${K};border-radius:.3em;padding:.2em .55em;background:#eef5fb}.duel i{font-size:.5em;font-weight:400}
 .gare{border-collapse:collapse;font-size:1.35em;background:#132a44;color:#ffd24a;font-weight:700;font-variant-numeric:tabular-nums}.gare td,.gare th{padding:.25em 1.1em;border-bottom:.06em solid #3b5575}.gare th{color:#fff;font-size:.7em}
-.grl{display:grid;grid-template-columns:6.4em repeat(4,minmax(0,1fr));font-size:.92em}.grl>div{padding:.4em .55em}.rg{color:#0b4f8a;align-self:center;line-height:1.2}.ch{text-align:center;color:#fff;border-radius:.5em .5em 0 0;margin:0 .15em;display:flex;flex-direction:column}.ch small{opacity:.9}
-.ch.c0{background:#5b6675}.ch.c1{background:#1e7f45}.ch.c2{background:#0b4f8a}.ch.c3{background:#6c3483}.cc{border:.08em solid #cfd9e4;border-top:0;margin:0 .15em;display:grid;place-items:center;text-align:center;line-height:1.5;font-weight:600}.cc .fig{height:auto;width:100%}
-.cc.c0{background:#f4f6f9}.grl .cache{visibility:hidden}.cell{width:100%}
-.trou{display:inline-grid;min-width:1.9em;border-bottom:.1em dotted ${R};background:#fff8e1;border-radius:.2em;text-align:center;line-height:1.25;padding:0 .25em}.trou>*{grid-area:1/1}.lt{color:${R};font-style:italic}.rp{color:${V};visibility:hidden}svg .lt{fill:${R};font-style:italic;font-weight:700}svg .rp{fill:${V};font-weight:700}.toutvu .rp{visibility:visible}.toutvu .lt{visibility:hidden}
 .cons{text-align:center;font-size:.95em}
-.pose{display:inline-flex;font-variant-numeric:tabular-nums;line-height:1.35;text-align:center;font-size:1.05em}.pose i{font-style:normal;display:inline-block;width:1.15em}.gch{display:grid;padding-right:.35em}.gch>span{white-space:nowrap;display:flex}.gch em{font-style:normal;display:inline-block}.gch u{text-decoration:none;position:absolute}.lig.mo{border-bottom:.07em solid ${K}}.gch .trou{min-width:0;width:100%;padding:0;display:grid}
+[data-e].cache{visibility:hidden}.exm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.2em 2.2em;align-items:center}.exm.large{grid-template-columns:minmax(0,1fr)}.exg{text-align:center}.exq{font-size:1.7em;font-weight:800;color:#0b4f8a;margin-bottom:.35em;white-space:nowrap}.exg .pose{font-size:1.75em}.large .fig{height:9.5em}
+.exl{list-style:none;margin:0;padding:0;counter-reset:e;display:flex;flex-direction:column;gap:.55em}.exl li{counter-increment:e;position:relative;padding:.4em .7em .4em 2.5em;margin:0!important;background:#f4f6f9;border-radius:.5em;font-weight:600;line-height:1.35}.exl li:before{content:counter(e);position:absolute;left:.5em;top:.45em;width:1.45em;height:1.45em;border-radius:50%;background:#0b4f8a;color:#fff;font-weight:800;display:grid;place-items:center}
+.lgn{display:flex;flex-direction:column;gap:.25em;font-size:1.6em;font-weight:700;white-space:nowrap}.lgn small{color:#5b6676}
+.pose{display:inline-flex;font-variant-numeric:tabular-nums;line-height:1.35;text-align:center;font-size:1.05em}.pose i{font-style:normal;display:inline-block;width:1.15em}.gch{display:grid;padding-right:.35em}.gch>span{white-space:nowrap;display:flex}.gch u{text-decoration:none;position:absolute}.drt u{text-decoration:none;position:absolute;transform:translateX(-.88em)}.lig.mo{border-bottom:.07em solid ${K}}
 .drt{border-left:.09em solid ${K};text-align:left;display:flex;flex-direction:column;padding-bottom:.5em}.drt b{border-bottom:.09em solid ${K};padding:0 1.6em 0 .4em}.drt span{padding:0 .3em 0 .4em;letter-spacing:.08em}`;
-  const js=`(()=>{document.querySelectorAll(".sc").forEach(c=>c.onclick=()=>c.classList.toggle("vu"));const m=document.querySelector("main"),d=document.documentElement;const fit=()=>{let f=2.3;const trop=()=>d.scrollHeight>innerHeight+1||d.scrollWidth>innerWidth+1||[...m.querySelectorAll(".ct,.cc,.sc")].some(e=>e.scrollWidth>e.clientWidth+1)||[...m.querySelectorAll(".dess>*,.cell>*,.etp")].some(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth||e.getBoundingClientRect().width>e.parentElement.getBoundingClientRect().width+1);m.style.fontSize=f+"rem";while(trop()&&f>.7){f-=.04;m.style.fontSize=f+"rem"}};fit();addEventListener("resize",fit);const r=document.getElementById("rep"),s=document.getElementById("suiv");
+  const js=`(()=>{document.querySelectorAll(".sc").forEach(c=>c.onclick=()=>c.classList.toggle("vu"));const m=document.querySelector("main"),d=document.documentElement;const fit=()=>{let f=2.3;const trop=()=>d.scrollHeight>innerHeight+1||d.scrollWidth>innerWidth+1||[...m.querySelectorAll(".ct,.sc,.exl li")].some(e=>e.scrollWidth>e.clientWidth+1)||[...m.querySelectorAll(".dess>*")].some(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth||e.getBoundingClientRect().width>e.parentElement.getBoundingClientRect().width+1);m.style.fontSize=f+"rem";while(trop()&&f>.7){f-=.04;m.style.fontSize=f+"rem"}};fit();addEventListener("resize",fit);const r=document.getElementById("rep"),s=document.getElementById("suiv");
 const tout=()=>{const v=m.classList.toggle("toutvu");r.textContent=v?"Cacher les réponses":"👁 Réponses"};if(r)r.onclick=()=>{tout();r.blur()};
-document.querySelectorAll(".ct:not(.sans)").forEach(c=>c.onclick=()=>c.classList.toggle("vu"));let k=0;
-const col=q=>{k=Math.max(0,Math.min(3,k+q));document.querySelectorAll("[data-c]").forEach(e=>e.classList.toggle("cache",+e.dataset.c>k));s.disabled=k===3;s.style.opacity=k===3?.35:1};if(s)s.onclick=()=>{col(1);s.blur()};
+document.querySelectorAll(".ct:not(.sans)").forEach(c=>c.onclick=()=>c.classList.toggle("vu"));const E=[...document.querySelectorAll("[data-e]")],nE=Math.max(0,...E.map(z=>+z.dataset.e));let k=0;
+const col=q=>{k=Math.max(0,Math.min(nE,k+q));E.forEach(z=>z.classList.toggle("cache",+z.dataset.e>k));s.disabled=k===nE;s.style.opacity=k===nE?.35:1};if(s){col(0);s.onclick=()=>{col(1);s.blur()}}
 addEventListener("keydown",e=>{if(r&&(e.key==="r"||e.key==="R"))tout();if(s&&(e.key==="ArrowRight"||e.key==="PageDown"||e.key===" ")){e.preventDefault();col(1)}if(s&&(e.key==="ArrowLeft"||e.key==="PageUp"))col(-1)})})();`;
-  return {svg,points,eleves,carres,partage,boite,oeuf,sacs,eq,bande,morceaux,robot,bulle,etiq,paniers,duel,horloge,tableau,ruban,pose,frise,html,boutons,titre,css,js,T,rect,perso};
+  return {svg,points,eleves,carres,partage,boite,oeuf,sacs,eq,bande,morceaux,robot,bulle,etiq,paniers,duel,horloge,tableau,ruban,pose,lignes,frise,html,boutons,titre,css,js,T,rect,perso};
 })();
 {
 const P=(t,l,min,o)=>Object.assign({y:"p",t,l:l.map(FRAC.html),deux:false,min:min||0},o||{}),RE={r:true,deux:true};
-/* écrans dessinés : cartes [dessin, question, réponse] ; grille = effacement progressif (voir EC) */
+/* écrans dessinés : cartes [dessin, question, réponse] ; ex = exemple fait ensemble (voir EC) */
 const C=(t,cartes,min,o)=>Object.assign(P(t,cartes.map(c=>c[1]),min,o),{cartes});
-const grille=(t,g)=>[Object.assign(P(t,["Quatre colonnes : l'exemple, je termine, je continue, tout seul."],0),{grille:g}),So("Une colonne à la fois (touche →). Lis l'exemple avec eux, 2 min. Ils écrivent seulement a, b, c… dans le cahier. La dernière colonne se fait sans aide et en silence : passe voir qui bloque. Touche R : les réponses.")];
+/* un exemple fait ensemble, étape par étape (voir EC) ; la série qui suit reprend la même tâche */
+const exemple=(t,ex)=>[Object.assign(P(t,ex.pas,0),{cartes:[],ex}),So("Pose la question avant chaque clic (touche →) : la classe répond, puis l'étape s'affiche. La série qui suit, c'est la même tâche.")];
 /* série d'entraînement : [[titre de colonne, [[question, réponse], …]], … ] (3 colonnes), note pour le professeur, suite */
 const serie=(t,s,note,fin)=>{let k=0;const L=s.map(([a,q])=>`<b>${a}</b> `+q.map(z=>String.fromCharCode(97+k++)+") "+z[0]).join(" &nbsp; "));k=0;
   return [Object.assign(P(t,L,0),{cartes:[],serie:s,fin}),So("Après 7 ou 8 min, clique sur la colonne 1 pour montrer ses réponses : 3 erreurs ou plus, on la refait avec toi ; les autres continuent. "+note),So(s.map(([,q])=>q.map(z=>String.fromCharCode(97+k++)+") "+z[1]).join(" · ")).join(" · "))]};
@@ -889,32 +891,32 @@ const DIV=["coursD","coursDp"],DPAR=["divP","divPc"],DBIL=["divB","divT"];
 const change=(id,s,mat,blocs,tr)=>{let q=SEANCES.find(x=>x.id===id);if(!q)SEANCES.push(q={id});Object.assign(q,{chap:"Division, durées",docs:[],act:"",dev:""},s);MAT[id]=mat;BLOCS[id]=blocs;TRACES[id]=tr};
 const DUEL=min=>C("Le duel des diviseurs",[[EC.etiq(["11","<s>12</s>","13"]),"<b>1.</b> Le premier joueur barre un nombre <b>pair</b>. Par exemple : 12."],[EC.etiq(["4 ✅","24 ✅","5 ❌"]),"<b>2.</b> L'autre barre un <b>diviseur</b> de 12 ou un <b>multiple</b> de 12."],[EC.etiq(["12","4","20","10","…"]),"<b>3.</b> On continue avec le dernier nombre barré. Bloqué ? Tu as perdu !"]],min);
 change("S22",{obj:"Poser une division et comprendre à quoi sert le reste.",k:"Division, durées · séance 2",t:"Poser la division",cours:"PDF page 2 : poser une division, problème avec un reste",docs:[...DIV,...DBIL],act:"Les boîtes d'œufs, sans poser",billet:20,
- prof:"Retour de vacances : on repart de la page 1, déjà distribuée. Pendant la recherche, <b>personne ne pose</b> la division : on range par 10 boîtes, puis on complète. C'est exactement ce que fait la division posée (2 dizaines de boîtes, puis 6). Le piège de la série : 618 : 6, il y a un 0 au quotient.",
+ prof:"Retour de vacances : on repart de la page 1, déjà distribuée. Pendant la recherche, <b>personne ne pose</b> la division : on range par 10 boîtes, puis on complète. C'est exactement ce que fait la division posée (2 dizaines de boîtes, puis 6). Le piège de la série : 618 ÷ 6, il y a un 0 au quotient.",
  dev:maison(2)},"feuille 1 (cours)",
  [Bu(10,"Rappel : quatre questions, avec la page 1 du cours sous les yeux","retrouver le vocabulaire d'avant les vacances"),
   Bu(8,"Recherche à deux : 158 œufs dans des boîtes de 6, sans poser","partager par grands paquets, puis finir"),
   Bu(17,"Cours page 2, haut : poser et vérifier","relier chaque ligne de la division au partage"),
-  Bu(10,"De l'exemple à tout seul : poser une division","finir, continuer, puis poser une division entière sans aide"),
-  Bu(20,"Série d'entraînement : 18 divisions","chacun à son rythme, dans l'ordre, sans aide","e"),
+  Bu(5,"Exemple ensemble : poser une division","voir une division complète, étape par étape"),
+  Bu(25,"Série d'entraînement : 18 divisions","chacun à son rythme, dans l'ordre, sans aide","e"),
   Bu(10,"Cours page 2, bas : l'album photo","décider quoi faire du reste"),
   Bu(5,"Deux problèmes : la même division, deux réponses","donner du sens au reste"),
   billet("97 divisé par 4"),lance()],
  {0:rappel([[EC.partage(47,"cartes",6),"6 joueurs se partagent 47 cartes. Combien de cartes pour chacun ? Combien en reste-t-il ?","7 cartes chacun, il en reste 5"],
-   [`<div class="eq">47 : <span style="border:.1em solid #c4202b;border-radius:.2em;padding:0 .25em">6</span></div>`,"Comment s'appelle le nombre entouré ?","le diviseur"],
+   [`<div class="eq">47 ÷ <span style="border:.1em solid #c4202b;border-radius:.2em;padding:0 .25em">6</span></div>`,"Comment s'appelle le nombre entouré ?","le diviseur"],
    [EC.eleves(35,12),"35 élèves font des équipes de 6. Combien d'équipes complètes ?","5 équipes (30 élèves), et 5 élèves seuls"],
    [EC.sacs(5,6,8),"Léa partage 38 billes dans 5 sacs. A-t-elle fini ?","Non : 8 billes, c'est assez pour en remettre 1 par sac"]],5),
   1:[C("Les boîtes d'œufs",[[EC.svg(150,46,EC.rect(4,6,56,26,"#fdeec9",'rx="3"')+EC.T(32,23,"158 œufs",10)+'<path d="M66 19h14m-4-3l4 3l-4 3" fill="none" stroke="#c4202b" stroke-width="1.2"/>'+EC.boite(90,6,2,3)+EC.T(103,40,"une boîte : 6 œufs",6)),"On range les œufs. Combien de boîtes pleines ? Combien d'œufs restent seuls ?"],
    [EC.svg(150,46,[0,1,2,3,4,5,6,7,8,9].map(i=>EC.rect(12+i%5*17,4+Math.floor(i/5)*15,15,12,"#d9c7a3",'rx="1.5"')+EC.T(19.5+i%5*17,12.5+Math.floor(i/5)*15,"6",7)).join("")+EC.T(122,21,"= 60 œufs",9)),"Pour t'aider : 10 boîtes, c'est déjà 60 œufs. Ne pose pas la division."]],5,RE),So("20 boîtes : 120 œufs. Il reste 38 œufs, donc 6 boîtes de plus (36). 26 boîtes et 2 œufs. Aide : « combien d'œufs dans 10 boîtes ? »")],
-  2:[Bi("On partage d'abord les gros paquets, puis ce qui reste : centaines, dizaines, unités."),Co("Page 2 du cours : les quatre étapes, puis 875 : 6 ensemble.")],
-  3:grille("Poser une division",[
-    ["La division","86 : 3","95 : 4","77 : 5","89 : 6"],
-    ["Combien de fois ?","dans 8 : <b>2</b> fois 3<br>dans 26 : <b>8</b> fois 3","dans 9 : <b>2</b> fois 4<br>dans 15 : [[3]] fois 4","dans 7 : <b>1</b> fois 5<br>dans 27 : [[5]] fois 5","dans 8 : [[1]] fois 6<br>dans 29 : [[4]] fois 6"],
-    ["Je pose",EC.pose("86",3,[["6",1,1],["26",2],["24",2,1],["2",2]],"28"),EC.pose("95",4,[["8",1,1],["15",2],["[[12]]",2,1],["[[3]]",2]],"2…"),EC.pose("77",5,[["5",1,1],["[[27]]",2],["[[25]]",2,1],["[[2]]",2]],"1…"),EC.pose("89",6,[["[[6]]",1,1],["[[29]]",2],["[[24]]",2,1],["[[5]]",2]],"…")],
-    ["Je vérifie","3 × 28 + 2 = 86","4 × 23 + 3 = [[95]]","5 × [[15]] + [[2]] = 77","[[6 × 14 + 5 = 89]]"]]),
+  2:[Bi("On partage d'abord les gros paquets, puis ce qui reste : centaines, dizaines, unités."),Co("Page 2 du cours : les quatre étapes, puis 875 ÷ 6 ensemble.")],
+  3:exemple("Exemple : poser 86 ÷ 3",{q:"86 ÷ 3",fig:EC.pose("86",3,[["6",1,1,2],["26",2,0,2],["24",2,1,3],["2",2,0,3]],[["2",1],["8",3]]),pas:[
+    "Dans <b>8</b>, combien de fois 3 ? <b>2 fois</b>.",
+    "2 × 3 = 6. Je l'enlève : il reste 2. J'abaisse le 6 : <b>26</b>.",
+    "Dans <b>26</b>, combien de fois 3 ? <b>8 fois</b>. 8 × 3 = 24. Il reste <b>2</b>.",
+    "Je vérifie : 3 × 28 + 2 = 86. Quotient <b>28</b>, reste <b>2</b>."],note:"÷ se lit « divisé par ». Tu verras parfois 86 : 3, c'est la même chose."}),
   4:serie("Je pose : quotient et reste",[
-    ["Deux chiffres",[["65 : 4","16, reste 1"],["74 : 3","24, reste 2"],["58 : 5","11, reste 3"],["92 : 7","13, reste 1"],["81 : 6","13, reste 3"],["97 : 8","12, reste 1"]]],
-    ["Trois chiffres",[["147 : 5","29, reste 2"],["258 : 4","64, reste 2"],["375 : 6","62, reste 3"],["734 : 5","146, reste 4"],["895 : 7","127, reste 6"],["946 : 8","118, reste 2"]]],
-    ["Plus dur",[["618 : 6","103, reste 0"],["512 : 3","170, reste 2"],["835 : 4","208, reste 3"],["738 = 5 × 147 + □","3"],["□ : 7 = 12, reste 5","89"],["□ : 7 = 12, avec le plus grand reste possible","90"]]]],"Colonne 3 : 618 : 6 et 835 : 4 ont un 0 au quotient."),
+    ["Deux chiffres",[["65 ÷ 4","16, reste 1"],["74 ÷ 3","24, reste 2"],["58 ÷ 5","11, reste 3"],["92 ÷ 7","13, reste 1"],["81 ÷ 6","13, reste 3"],["97 ÷ 8","12, reste 1"]]],
+    ["Trois chiffres",[["147 ÷ 5","29, reste 2"],["258 ÷ 4","64, reste 2"],["375 ÷ 6","62, reste 3"],["734 ÷ 5","146, reste 4"],["895 ÷ 7","127, reste 6"],["946 ÷ 8","118, reste 2"]]],
+    ["Plus dur",[["618 ÷ 6","103, reste 0"],["512 ÷ 3","170, reste 2"],["835 ÷ 4","208, reste 3"],["738 = 5 × 147 + □","3"],["□ ÷ 7 = 12, reste 5","89"],["□ ÷ 7 = 12, avec le plus grand reste possible","90"]]]],"Colonne 3 : 618 ÷ 6 et 835 ÷ 4 ont un 0 au quotient."),
   5:[Bi("Le reste peut obliger à prendre une page de plus. On relit toujours la question.")],
   6:[So("Minibus : 7. Places : 6. Même division, 50 = 8 × 6 + 2.")],
   7:[So("Quotient 24, reste 1. Vérification : 4 × 24 + 1 = 97.")]});
@@ -926,8 +928,8 @@ change("S23",{obj:"Trouver tous les diviseurs d'un nombre et reconnaître un mul
   Bu(10,"Cours page 3, haut : multiple, diviseur, divisible","dire la même chose avec trois mots"),
   Bu(5,"Recherche 2 : divisible par 2, 5 ou 10 ?","voir que le chiffre des unités suffit"),
   Bu(8,"Cours page 3, bas : critères et diviseurs de 18","chercher les diviseurs dans l'ordre"),
-  Bu(10,"De l'exemple à tout seul : tous les diviseurs","finir, continuer, puis chercher tous les diviseurs sans aide"),
-  Bu(20,"Série d'entraînement : 18 questions sur les diviseurs","utiliser les mots, puis chercher tous les diviseurs, sans aide","e"),
+  Bu(5,"Exemple ensemble : tous les diviseurs","voir une recherche complète, dans l'ordre"),
+  Bu(25,"Série d'entraînement : 18 questions sur les diviseurs","chercher tous les diviseurs, puis utiliser les mots, sans aide","e"),
   billet("tous les diviseurs de 20"),lance()],
  {0:rappel([[EC.carres(7,8),"7 lignes de 8 carreaux. Combien de carreaux en tout ?","7 × 8 = 56"],[EC.partage(17,"bonbons",5),"5 enfants se partagent 17 bonbons. Combien en reste-t-il ?","il en reste 2 (3 chacun)"],[EC.svg(80,36,EC.T(20,20,"42 œufs",9)+EC.boite(46,4,2,3)),"On range 42 œufs dans des boîtes de 6. Reste-t-il des œufs ?","non : 42 = 6 × 7, le reste est 0"]]),
   1:[PA,QUI(2,"quotient 24, reste 1","une erreur de table, ou pas de vérification","reste plus grand que 4, ou étapes mélangées")],
@@ -935,39 +937,40 @@ change("S23",{obj:"Trouver tous les diviseurs d'un nombre et reconnaître un mul
   3:[Bi("24 = 6 × 4 : le reste est 0. 24 est un multiple de 6, et 6 est un diviseur de 24."),Co("Page 3 du cours : la définition.")],
   4:[C("Sans poser !",[[EC.etiq(["130","245","96","371","780","45"])+EC.paniers([["Divisible par 2"],["Divisible par 5"],["Divisible par 10"]]),"Dans quel panier va chaque nombre ? Un nombre peut aller dans plusieurs paniers, ou dans aucun."]],3,RE),So("Par 2 : 130, 96, 780. Par 5 : 130, 245, 780, 45. Par 10 : 130, 780.")],
   5:[Bi("Je cherche dans l'ordre : 1 × …, 2 × …, 3 × … Chaque produit donne deux diviseurs.")],
-  6:grille("Trouver tous les diviseurs",[
-    ["Le nombre","12","28","30","32"],
-    ["Je cherche dans l'ordre","1 × 12<br>2 × 6<br>3 × 4<br><small>4 : déjà trouvé, stop</small>","1 × 28<br>2 × 14<br><small>3 : non</small><br>4 × 7","1 × 30<br>2 × [[15]]<br>3 × [[10]]<br><small>4 : non</small><br>5 × [[6]]","[[1 × 32]]<br>[[2 × 16]]<br>[[4 × 8]]"],
-    ["Ses diviseurs","1 ; 2 ; 3 ; 4 ; 6 ; 12","[[1 ; 2 ; 4 ; 7 ; 14 ; 28]]","[[1 ; 2 ; 3 ; 5 ; 6 ; 10 ; 15 ; 30]]","[[1 ; 2 ; 4 ; 8 ; 16 ; 32]]"]]),
+  6:exemple("Exemple : tous les diviseurs de 28",{q:"28",fig:EC.lignes([["1 × 28",1],["2 × 14",2],["<small>3 → non</small>",3],["4 × 7",3]]),pas:[
+    "Je commence par 1 : <b>1 × 28</b>. J'ai deux diviseurs, 1 et 28.",
+    "Avec 2 : <b>2 × 14</b>. J'ai aussi 2 et 14.",
+    "Avec 3 : non. Avec 4 : <b>4 × 7</b>. J'ai aussi 4 et 7.",
+    "5 et 6 : non. 7 est déjà trouvé, je m'arrête. Diviseurs de 28 : <b>1 ; 2 ; 4 ; 7 ; 14 ; 28</b>."]}),
   7:serie("Multiples et diviseurs",[
-    ["Vrai ou faux ?",[["5 est un diviseur de 35","vrai"],["6 est un diviseur de 32","faux"],["42 est un multiple de 7","vrai"],["54 est divisible par 4","faux"],["130 est divisible par 10","vrai"],["7 est un multiple de 14","faux"]]],
     ["Tous les diviseurs de…",[["10","1 ; 2 ; 5 ; 10"],["15","1 ; 3 ; 5 ; 15"],["16","1 ; 2 ; 4 ; 8 ; 16"],["22","1 ; 2 ; 11 ; 22"],["27","1 ; 3 ; 9 ; 27"],["40","1 ; 2 ; 4 ; 5 ; 8 ; 10 ; 20 ; 40"]]],
+    ["Vrai ou faux ?",[["5 est un diviseur de 35","vrai"],["6 est un diviseur de 32","faux"],["42 est un multiple de 7","vrai"],["54 est divisible par 4","faux"],["130 est divisible par 10","vrai"],["7 est un multiple de 14","faux"]]],
     ["Plus dur",[["Tous les diviseurs de 36","1 ; 2 ; 3 ; 4 ; 6 ; 9 ; 12 ; 18 ; 36"],["Tous les diviseurs de 48","1 ; 2 ; 3 ; 4 ; 6 ; 8 ; 12 ; 16 ; 24 ; 48"],["Tous les diviseurs de 13","1 ; 13"],["Le plus grand diviseur de 50, à part 50","25"],["Le premier multiple de 6 après 50","54"],["Un nombre entre 80 et 100, divisible par 9 et par 10","90"]]]],"Ceux qui ont tout fini jouent au duel des diviseurs, à deux.","Le duel des diviseurs, à deux"),
   8:[So("1 ; 2 ; 4 ; 5 ; 10 ; 20.")]});
 change("S24",{obj:"Continuer une division après la virgule.",k:"Division, durées · séance 4",t:"La division décimale",cours:"PDF page 4 : la division décimale",docs:[...DPAR,...DIV,...DBIL],act:"Le ruban de 9 m en 4 morceaux",parcours:21,billet:22,
- prof:"Garder les unités en parlant : 1 m qui reste, c'est 10 dm ; 1 unité, c'est 10 dixièmes. La virgule arrive au quotient au moment où on partage les dixièmes. 23 : 6 ne s'arrête jamais : le dire maintenant, on s'en sert dès la séance 3 de Fractions (4 en 3 sauts).",
+ prof:"Garder les unités en parlant : 1 m qui reste, c'est 10 dm ; 1 unité, c'est 10 dixièmes. La virgule arrive au quotient au moment où on partage les dixièmes. 23 ÷ 6 ne s'arrête jamais : le dire maintenant, on s'en sert dès la séance 3 de Fractions (4 en 3 sauts).",
  dev:maison(4)},"",
  [R0("préparer le partage du reste"),parc(15,"trouver les diviseurs"),
   Bu(8,"Recherche à deux : 9 m de ruban en 4 morceaux égaux","partager aussi le mètre qui reste"),
-  Bu(17,"Cours page 4, tiré du ruban : 9 : 4, puis 24,15 : 3","savoir quand écrire la virgule"),
-  Bu(10,"De l'exemple à tout seul : la division décimale","finir, continuer, puis diviser sans aide jusqu'au bout"),
-  Bu(18,"Série d'entraînement : 18 divisions décimales","chacun à son rythme, dans l'ordre, sans aide","e"),
-  Bu(7,"Cours page 4, bas : 23 : 6, on arrondit","voir une division qui ne s'arrête pas"),
-  billet("11 : 4"),lance()],
+  Bu(17,"Cours page 4, tiré du ruban : 9 ÷ 4, puis 24,15 ÷ 3","savoir quand écrire la virgule"),
+  Bu(5,"Exemple ensemble : la division décimale","voir une division complète, étape par étape"),
+  Bu(23,"Série d'entraînement : 18 divisions décimales","chacun à son rythme, dans l'ordre, sans aide","e"),
+  Bu(7,"Cours page 4, bas : 23 ÷ 6, on arrondit","voir une division qui ne s'arrête pas"),
+  billet("11 ÷ 4"),lance()],
  {0:rappel([[EC.partage(9,"billes",4),"4 enfants se partagent 9 billes. Combien chacun ? Combien en reste-t-il ?","2 billes chacun, il en reste 1"],[EC.svg(100,30,EC.rect(4,8,92,11,"#fbe08a")+[...Array(9)].map((_,i)=>`<path d="M${13.2+i*9.2} 8v5" stroke="#1b2430" stroke-width=".7"/>`).join("")+EC.T(50,28,"1 mètre",7)),"Combien de décimètres dans 1 mètre ?","10 dm"],[EC.bande([[10,10,3]],34),"3 unités, chacune coupée en dixièmes. Combien de dixièmes en tout ?","30 dixièmes"]]),
   1:[PA,QUI(3,"les six diviseurs de 20","un ou deux oublis (souvent 1 et 20)","des multiples de 20 à la place des diviseurs")],
   2:[C("Le ruban",[[EC.ruban(9,4),"On coupe tout le ruban en 4 morceaux de même longueur. Combien mesure un morceau ?"]],5,RE),So("2 m, reste 1 m = 10 dm ; 2 dm, reste 2 dm = 20 cm ; 5 cm. Un morceau : 2,25 m.")],
-  3:[Bi("Le reste se partage aussi : 1 unité = 10 dixièmes. J'écris la virgule et je continue."),Co("Page 4 du cours : les trois étapes, puis 9 : 4 et 24,15 : 3 ensemble.")],
-  4:grille("Continuer après la virgule",[
-    ["La division","15 : 4","18 : 8","19 : 4","25 : 4"],
-    ["Combien de fois ?","15 unités : <b>3</b> fois 4<br>30 dixièmes : <b>7</b> fois 4<br>20 centièmes : <b>5</b> fois 4","18 unités : <b>2</b> fois 8<br>20 dixièmes : <b>2</b> fois 8<br>40 centièmes : [[5]] fois 8","19 unités : <b>4</b> fois 4<br>30 dixièmes : [[7]] fois 4<br>20 centièmes : [[5]] fois 4","25 unités : [[6]] fois 4<br>10 dixièmes : [[2]] fois 4<br>20 centièmes : [[5]] fois 4"],
-    ["Je pose",EC.pose("15,00",4,[["12",2,1],["30",3],["28",3,1],["20",4],["20",4,1],["0",4]],"3,75"),EC.pose("18,00",8,[["16",2,1],["20",3],["16",3,1],["40",4],["[[40]]",4,1],["[[0]]",4]],"2,2…"),EC.pose("19,00",4,[["16",2,1],["30",3],["[[28]]",3,1],["[[20]]",4],["[[20]]",4,1],["[[0]]",4]],"4,…"),"<small>Pose-la en entier dans ton cahier.</small>"],
-    ["Résultat","15 : 4 = 3,75","18 : 8 = [[2,25]]","19 : 4 = [[4,75]]","25 : 4 = [[6,25]]"]]),
+  3:[Bi("Le reste se partage aussi : 1 unité = 10 dixièmes. J'écris la virgule et je continue."),Co("Page 4 du cours : les trois étapes, puis 9 ÷ 4 et 24,15 ÷ 3 ensemble.")],
+  4:exemple("Exemple : 15 ÷ 4 après la virgule",{q:"15 ÷ 4",fig:EC.pose("15,00",4,[["12",2,1,1],["30",3,0,2],["28",3,1,2],["20",4,0,3],["20",4,1,3],["0",4,0,3]],[["3",1],[",7",2],["5",3]]),pas:[
+    "15 unités : <b>3 fois</b> 4, c'est 12. Il reste 3 unités.",
+    "3 unités = 30 dixièmes : j'écris la <b>virgule</b>. <b>7 fois</b> 4, c'est 28. Il reste 2.",
+    "2 dixièmes = 20 centièmes. <b>5 fois</b> 4, c'est 20. Il reste 0 : j'ai fini.",
+    "15 ÷ 4 = <b>3,75</b>. Je vérifie : 4 × 3,75 = 15."]}),
   5:serie("Je continue après la virgule",[
-    ["Un chiffre après la virgule",[["7 : 2","3,5"],["9 : 5","1,8"],["22 : 4","5,5"],["13 : 5","2,6"],["27 : 6","4,5"],["47 : 5","9,4"]]],
-    ["Deux chiffres, ou une virgule au départ",[["13 : 4","3,25"],["21 : 4","5,25"],["30 : 8","3,75"],["17,4 : 6","2,9"],["8,4 : 3","2,8"],["25,5 : 5","5,1"]]],
-    ["Plus dur",[["3 : 4","0,75"],["7 : 8","0,875"],["36,6 : 6","6,1"],["26 € pour 4 amis. Combien chacun ?","6,50 €"],["□ : 4 = 1,75","7"],["Sami écrit 18,6 : 3 = 62. Corrige-le.","6,2"]]]],"36,6 : 6 et 18,6 : 3 : faire dire l'ordre de grandeur (36 : 6 = 6, donc 6,1 et pas 61)."),
-  6:[C("23 : 6",[[EC.partage(23,"€",6),"6 amis se partagent 23 €. Pose 23 : 6 et continue après la virgule. Est-ce que la division s'arrête ?"]],3,RE),So("3,833… : le reste 2 revient toujours. 23 : 6 ≈ 3,8 au dixième."),Bi("Certaines divisions ne s'arrêtent jamais : on donne une valeur approchée.")],
+    ["Un chiffre après la virgule",[["7 ÷ 2","3,5"],["9 ÷ 5","1,8"],["22 ÷ 4","5,5"],["13 ÷ 5","2,6"],["27 ÷ 6","4,5"],["47 ÷ 5","9,4"]]],
+    ["Deux chiffres, ou une virgule au départ",[["13 ÷ 4","3,25"],["21 ÷ 4","5,25"],["30 ÷ 8","3,75"],["17,4 ÷ 6","2,9"],["8,4 ÷ 3","2,8"],["25,5 ÷ 5","5,1"]]],
+    ["Plus dur",[["3 ÷ 4","0,75"],["7 ÷ 8","0,875"],["36,6 ÷ 6","6,1"],["26 € pour 4 amis. Combien chacun ?","6,50 €"],["□ ÷ 4 = 1,75","7"],["Sami écrit 18,6 ÷ 3 = 62. Corrige-le.","6,2"]]]],"36,6 ÷ 6 et 18,6 ÷ 3 : faire dire l'ordre de grandeur (36 ÷ 6 = 6, donc 6,1 et pas 61)."),
+  6:[C("23 ÷ 6",[[EC.partage(23,"€",6),"6 amis se partagent 23 €. Pose 23 ÷ 6 et continue après la virgule. Est-ce que la division s'arrête ?"]],3,RE),So("3,833… : le reste 2 revient toujours. 23 ÷ 6 ≈ 3,8 au dixième."),Bi("Certaines divisions ne s'arrêtent jamais : on donne une valeur approchée.")],
   7:[So("2,75. Erreur à guetter : 2,3 (le reste écrit après la virgule).")]});
 change("S25",{obj:"Convertir des durées et calculer avec des durées.",k:"Division, durées · séance 5",t:"Les durées",cours:"PDF page 5 : convertir, calculer",docs:[...DPAR,...DIV],act:"Le film ; les trains",parcours:22,
  prof:"Le lien avec le chapitre : passer de 135 min aux heures, c'est diviser par 60 ; le quotient donne les heures, le reste donne les minutes. Pour la durée d'un trajet, passer par l'heure ronde sur la frise plutôt que de poser une soustraction. Finir par ce qu'il faut réviser.",
@@ -977,8 +980,8 @@ change("S25",{obj:"Convertir des durées et calculer avec des durées.",k:"Divis
   Bu(10,"Cours page 5, haut : convertir","quotient = heures, reste = minutes"),
   Bu(7,"Recherche 2 à deux : quel train est le plus rapide ?","passer par l'heure ronde"),
   Bu(8,"Cours page 5, bas : calculer avec des durées","échanger 60 min contre 1 h"),
-  Bu(8,"De l'exemple à tout seul : la durée d'un trajet","finir, continuer, puis calculer une durée sans aide"),
-  Bu(20,"Série d'entraînement : 18 questions sur les durées","convertir, calculer, trouver une heure, sans aide","e"),
+  Bu(5,"Exemple ensemble : la durée d'un trajet","voir un calcul complet, étape par étape"),
+  Bu(23,"Série d'entraînement : 18 questions sur les durées","calculer une durée, convertir, trouver une heure, sans aide","e"),
   Bu(5,"Question flash : 2 h 40 min + 1 h 30 min","vérifier avant l'évaluation (remplace le billet)"),lance()],
  {0:[C("Vrai ? Debout ! Faux ? Assis !",[[EC.eq("90 min = 1 h 30 min"),"Vrai ou faux ?","vrai : 60 min + 30 min"],[EC.eq("1,5 h = 1 h 50 min"),"Vrai ou faux ?","faux : 1 h et demie, c'est 1 h 30 min"],[EC.eq("1 min = 60 s"),"Vrai ou faux ?","vrai"]],0),So("Vrai ; faux (1 h 30 min) ; vrai.")],
   1:[PA,QUI(4,"2,75","virgule oubliée ou mal placée, ou arrêt à 2,7","2,3, ou « 2, reste 3 »")],
@@ -986,13 +989,14 @@ change("S25",{obj:"Convertir des durées et calculer avec des durées.",k:"Divis
   3:[Bi("Je divise par 60 : le quotient donne les heures, le reste donne les minutes."),Co("Page 5 du cours : le tableau, puis les trois conversions.")],
   4:[C("Les trains",[[EC.tableau([["A","8 h 50","10 h 15"],["B","9 h 40","11 h 10"],["C","10 h 45","12 h 05"]]),"Quel train met le moins de temps ?"]],5,RE),So("A : 1 h 25 min ; B : 1 h 30 min ; C : 1 h 20 min. C'est le train C.")],
   5:[Bi("Je passe par les heures rondes, puis j'ajoute les morceaux. 60 min = 1 h.")],
-  6:grille("La durée d'un trajet",[
-    ["Départ → arrivée","9 h 40 → 11 h 15","7 h 50 → 9 h 20","13 h 35 → 15 h 10","16 h 45 → 19 h 10"],
-    ["Je passe par les heures rondes",EC.frise([[580,"9 h 40"],[600,"10 h"],[660,"11 h"],[675,"11 h 15"]],["20 min","1 h","15 min"]),EC.frise([[470,"7 h 50"],[480,"8 h"],[540,"9 h"],[560,"9 h 20"]],["10 min","1 h","[[20 min]]"]),EC.frise([[815,"13 h 35"],[840,"14 h"],[900,"[[15 h]]"],[910,"15 h 10"]],["[[25 min]]","1 h","[[10 min]]"]),EC.frise([[1005,"16 h 45"],[1020,"[[17 h]]"],[1140,"[[19 h]]"],[1150,"19 h 10"]],["[[15 min]]","[[2 h]]","[[10 min]]"])],
-    ["J'ajoute","20 min + 1 h + 15 min<br>= 1 h 35 min","10 min + 1 h + 20 min<br>= [[1 h 30 min]]","[[1 h 35 min]]","[[2 h 25 min]]"]]),
+  6:exemple("Exemple : de 9 h 40 à 11 h 15",{q:"Départ 9 h 40 → arrivée 11 h 15",large:1,fig:EC.frise([[580,"9 h 40"],[600,"10 h"],[660,"11 h"],[675,"11 h 15"]],["20 min","1 h","15 min"]),pas:[
+    "Je vais jusqu'à l'heure ronde : de 9 h 40 à 10 h, <b>20 min</b>.",
+    "D'heure ronde en heure ronde : de 10 h à 11 h, <b>1 h</b>.",
+    "Je finis : de 11 h à 11 h 15, <b>15 min</b>.",
+    "J'ajoute tout : 20 min + 1 h + 15 min = <b>1 h 35 min</b>."]}),
   7:serie("Les durées",[
-    ["Je convertis",[["75 min en h et min","1 h 15 min"],["100 min en h et min","1 h 40 min"],["2 h 10 min en min","130 min"],["1,5 h en min","90 min"],["200 s en min et s","3 min 20 s"],["3 h 05 min en min","185 min"]]],
     ["Combien de temps ?",[["8 h 30 → 10 h 15","1 h 45 min"],["9 h 50 → 11 h 20","1 h 30 min"],["14 h 25 → 16 h 05","1 h 40 min"],["45 min + 35 min","1 h 20 min"],["1 h 50 min + 2 h 25 min","4 h 15 min"],["3 h 10 min − 1 h 40 min","1 h 30 min"]]],
+    ["Je convertis",[["75 min en h et min","1 h 15 min"],["100 min en h et min","1 h 40 min"],["2 h 10 min en min","130 min"],["1,5 h en min","90 min"],["200 s en min et s","3 min 20 s"],["3 h 05 min en min","185 min"]]],
     ["Plus dur",[["Début 13 h 45, durée 1 h 30 min. Fin ?","15 h 15"],["Début 17 h 20, durée 2 h 50 min. Fin ?","20 h 10"],["Fin 12 h 10, durée 1 h 35 min. Début ?","10 h 35"],["23 h 10 → 1 h 05, le lendemain","1 h 55 min"],["3 tours égaux en 4 min 30 s. Un tour ?","1 min 30 s"],["5 cours de 55 min. Combien en tout ?","4 h 35 min"]]]],"Pour ceux qui bloquent : revenir aux heures rondes du tableau."),
   8:[C("Question flash",[[EC.eq("2 h 40 min + 1 h 30 min"),"Combien de temps en tout ?","3 h 70 min, donc 4 h 10 min"]],2),So("3 h 70 min = 4 h 10 min.")]});
 change("S26",{obj:"Montrer ce que je sais sur la division et les durées.",k:"Division, durées · évaluation",t:"Évaluation (45 min), puis jeux",cours:"—",docs:["divJ"],act:"Le duel des diviseurs",eval:true,
@@ -1223,7 +1227,7 @@ const FINI={
  S37:{2:["Les 2/3 des œufs ? Les 5/6 ?","8 œufs ; 10 œufs."],4:["Combien de fois 2/5 pour faire 2 ?","5 fois : 10/5 = 2."]},
  S38:{2:["Et s'il y avait 90 élèves ?","45, 30 et 15 élèves."]}};
 const EXOS={
- S22:{6:[["<b>1.</b> 50 élèves, des minibus de 8 places. Combien de minibus ?","<b>2.</b> 50 €, des places à 8 €. Combien de places ?","Même division : pourquoi deux réponses différentes ?"],"Invente une troisième question avec 50 : 8, où la réponse est 2.","Suite : par exemple, combien d'euros reste-t-il ?"]},
+ S22:{6:[["<b>1.</b> 50 élèves, des minibus de 8 places. Combien de minibus ?","<b>2.</b> 50 €, des places à 8 €. Combien de places ?","Même division : pourquoi deux réponses différentes ?"],"Invente une troisième question avec 50 ÷ 8, où la réponse est 2.","Suite : par exemple, combien d'euros reste-t-il ?"]},
  S27:{4:[["<b>1.</b> Quelle fraction ? (rectangle épais = 1 unité)",bandes([[5,2,1,"A"],[6,5,1,"B"],[3,4,2,"C"]],75),"<b>2.</b> 1 unité = 8 carreaux. Colorie 7/4.","<b>3.</b> 1 unité = 6 carreaux. Colorie 5/3."],"4 carreaux, c'est 2/3 d'une bande. Trace la bande entière.","A 2/5 ; B 5/6 ; C 4/3. 7/4 : 14 carreaux ; 5/3 : 10 carreaux. Suite : 6 carreaux."]},
  S28:{6:[["<b>1.</b> Lis A, B et C.",droite(3,5,[[2,"A"],[6,"B"],[14,"C"]]),"<b>2.</b> Encadre entre deux entiers : 9/4 et 17/5.","<b>3.</b> 1 unité = 12 carreaux. Partage-la en 6, place 5/6."],"5/4 est à 10 carreaux de 0. Où est 1 ?","A 2/5 ; B 6/5 ; C 14/5. 2 < 9/4 < 3 ; 3 < 17/5 < 4. 5/6 : 10 carreaux. Suite : 1 est à 8 carreaux."]},
  S29:{5:[["<b>1.</b> 1 unité = 5 carreaux. Le robot va à 2 en 5 sauts. Trace ses sauts.","<b>2.</b> Sans dessin : &nbsp; 5 en 6 sauts &nbsp;;&nbsp; 10 en 3 sauts &nbsp;;&nbsp; 1 en 8 sauts"],"Il fait 8 sauts de 5/4. Où arrive-t-il ?","2/5 (2 carreaux par saut) ; 5/6 ; 10/3 ; 1/8. Suite : 40/4 = 10."]},
@@ -1697,9 +1701,11 @@ function planClasse(c){
   const B=planBloc(c,cr3,us,{k:kR,used:0,ap:SEANCES.slice(0,iR).map(q=>q.id)},"ancres3",SEANCES);
   // ce qui était prévu avant Noël à partir de la séance de reprise n'a pas été fait : il passe en janvier
   const avant=x=>({...x,pieces:x.pieces.filter(p=>p.marge||rang(p.sid)<iR),perdus:(x.perdus||[]).filter(j=>j<kR),fin:x.fin.k>=kR?{...x.fin,k:kR,used:0}:x.fin});
-  const crA=A.cr.map(avant),lu=lastUnitIndex(us);
+  const crA=A.cr.map(avant),lu=lastUnitIndex(us),vides={};
+  // séance dont toutes les étapes sont sautées : elle compte comme passée dès que celle d'avant l'est (sans devoirs, voir creneauDonne)
+  SEANCES.forEach((q,n)=>{if(lu[q.id]===undefined){vides[q.id]=true;lu[q.id]=n?lu[SEANCES[n-1].id]:-1}});
   const fige=B.L>=0?B.fige:A.fige.k>=kR?{...A.fige,k:kR,used:0}:A.fige;
-  return {cr:[...crA,...B.cr],us,lu,fige,manque:B.manque,R:B.R,fin:B.fin,AN:[...A.AN.filter(a=>rang(a.sid)<iR),...B.AN.filter(a=>rang(a.sid)>=iR)]};
+  return {cr:[...crA,...B.cr],us,lu,vides,fige,manque:B.manque,R:B.R,fin:B.fin,AN:[...A.AN.filter(a=>rang(a.sid)<iR),...B.AN.filter(a=>rang(a.sid)>=iR)]};
 }
 function planBloc(c,cr,us,depart,cle,seances){
   /* « Pas fait » (24/11/2026) : l'étape garde sa place et son temps (rien d'autre ne remonte à la place),
@@ -1768,6 +1774,7 @@ function creneauDonne(P){
   const premierPossible=from=>{for(let i=Math.max(0,from);i<P.cr.length;i++)if(devoirPossible(P,i))return i;return -1};
   const g={};
   SEANCES.forEach(s=>{
+    if(P.vides&&P.vides[s.id]){g[s.id]=-1;return}
     const end=P.cr.findIndex(z=>z.fin.k>P.lu[s.id]);
     let i=end<0?-1:premierPossible(end);
     if(REVISE[s.id]){
@@ -1898,6 +1905,24 @@ function statutSeg(x){
 }
 /* Objectif de chaque séance du créneau (une ligne par séance) */
 function objCreneau(sids){return sids.map(id=>SEANCES.find(q=>q.id===id)).filter(s=>s&&s.obj).map(s=>`<p class="obj">🎯 <b>${esc(s.id)}</b> · ${esc(s.obj)}</p>`).join("")}
+/* Lien du devoir à ouvrir en classe (30/12/2026), toujours visible sur la carte où la séance se termine ou qui a une étape
+   « Devoirs… ». C'est le lien que les élèves auront : celui du cours où le devoir est donné, même s'il l'est plus tard. */
+function devoirsATester(c,P,i){
+  const x=P.cr[i],g=creneauDonne(P),out=[];
+  [...new Set(x.pieces.filter(p=>!p.marge).map(p=>p.sid))].forEach(sid=>{
+    const s=SEANCES.find(q=>q.id===sid);if(!(s.dev||"").includes(LIEN))return;
+    const etape=x.pieces.some(p=>!p.marge&&p.rep==null&&p.sid===sid&&/devoirs/i.test(BLOCS[sid][p.i].t));
+    if(!etape&&!(x.fin.k>P.lu[sid]))return;
+    const j=g[sid],grp=j>=0?SEANCES.filter(q=>(q.dev||"").includes(LIEN)&&g[q.id]===j).map(q=>q.id):[sid];
+    const url=lienDevoirs(c,grp);if(!url)return;
+    const deja=out.find(o=>o.url===url);if(deja){deja.sids.push(sid);return}
+    out.push({url,sids:[sid],quand:j>=0&&j!==i?P.cr[j].date:"",nq:(/#\/devoir\/[^/]+\/(\d+)/.exec(url)||[])[1]||""});
+  });
+  return out;
+}
+function devoirsATesterHtml(c,P,i){
+  return devoirsATester(c,P,i).map(o=>`<div class="linkrow"><b>📱 Devoir · ${esc(o.sids.map(sid=>labPiece(sid,0)).join(" + "))}</b>${o.nq?` <span class="hint">${o.nq} questions</span>`:""} <a class="btn small primary" href="${esc(o.url)}" target="_blank" rel="noopener">Ouvrir le devoir</a> <button class="btn small" data-copylink="${esc(o.url)}">Copier le lien</button>${o.quand?` <span class="hint">à tester aujourd'hui, donné dans École Directe le ${esc(fmtJ(o.quand))} (pas de devoirs du jour au lendemain)</span>`:""}</div>`).join("");
+}
 /* Un cours (créneau) : l'essentiel en clair, le reste dans « Détail » et « École Directe » */
 function carteCreneau(c,P,i,nx){
   const x=P.cr[i],tous=x.pieces.filter(p=>!p.marge),pcs=tous.filter(p=>p.rep==null),sids=[...new Set(tous.map(p=>p.sid))];
@@ -1947,7 +1972,7 @@ function carteCreneau(c,P,i,nx){
     ${ui.edit&&ui.editC===x.id&&sids.includes(ui.edit)?editBox(SEANCES.find(s=>s.id===ui.edit)):""}
     ${objCreneau(sids)}
     ${evals.length?`<ul class="aimp">${evals.map(ch=>evalHtml(ch,x.date)).join("")}</ul>`:""}
-    ${x.perdus&&x.perdus.length?`<p class="warn">Pas le temps avant la date fixe (${esc(fixeNomDe(P,x))}) : ${esc([...new Set(x.perdus.map(j=>labPiece(P.us[j].sid,P.us[j].i)+" : "+court(BLOCS[P.us[j].sid][P.us[j].i].t)))].join(" ; "))}. Ces étapes ne sont pas reportées.</p>`:""}${etapes}${traceBox(pcs.map(p=>[p.sid,p.i]))}${faitAussiHtml(c,P,i)}${x.cap>0?ajoutsHtml(c,x):""}${exosChoixHtml(c,[...new Set(pcs.filter(p=>estBlocCahier(p.sid,BLOCS[p.sid][p.i])).map(p=>p.sid))],x.id)}${docs}${detail}${ed}</article>`;
+    ${x.perdus&&x.perdus.length?`<p class="warn">Pas le temps avant la date fixe (${esc(fixeNomDe(P,x))}) : ${esc([...new Set(x.perdus.map(j=>labPiece(P.us[j].sid,P.us[j].i)+" : "+court(BLOCS[P.us[j].sid][P.us[j].i].t)))].join(" ; "))}. Ces étapes ne sont pas reportées.</p>`:""}${etapes}${traceBox(pcs.map(p=>[p.sid,p.i]))}${faitAussiHtml(c,P,i)}${x.cap>0?ajoutsHtml(c,x):""}${exosChoixHtml(c,[...new Set(pcs.filter(p=>estBlocCahier(p.sid,BLOCS[p.sid][p.i])).map(p=>p.sid))],x.id)}${devoirsATesterHtml(c,P,i)}${docs}${detail}${ed}</article>`;
 }
 /* « Fait aussi » (23/11/2026) : le cours a avancé plus que prévu, l'activité suivante (prévue au cours d'après) a été faite aussi.
    c.cren[id].upto = "S9:3" : ce cours est allé jusqu'à cette activité incluse ; la suite se recalcule. */
@@ -2543,6 +2568,11 @@ function contenuHtml(pieces,c){
   });
   return out.join("");
 }
+/* étapes d'une séance pour cette classe : sans celles qui sont sautées ; « pas fait » garde le texte écrit à la place */
+function piecesSeance(sid,c){
+  const sa=(c&&c.saut)||{},om=(c&&c.omit)||{};
+  return BLOCS[sid].map((_,i)=>i).filter(i=>!sa[sid+":"+i]).map(i=>{const v=om[sid+":"+i];return v===undefined?{sid,i}:{sid,i,rep:typeof v==="string"?v:""}});
+}
 function contenuBox(html,id,attr){
   return html?`<div class="box"><h3>Contenu de séance (École Directe)</h3>
     <div class="devoir" id="${id}">${html}</div>
@@ -2848,9 +2878,9 @@ function renderSeances(c){
             <div class="box"><h3>Documents</h3><div class="docs">${docsBox([s.id],s.parcours?[s.parcours]:[],SEANCES.slice(0,SEANCES.indexOf(s)).map(q=>q.id))}</div></div>
           </div>
           ${ui.edit===s.id&&!ui.editC?editBox(s):`<div class="row"><button class="btn small" data-edit="${s.id}">✏️ Modifier les textes de cette séance</button></div>
-          <div class="box"><h3>Déroulé (${fmtD(BLOCS[s.id].reduce((a,b)=>a+b.m,0))})</h3><ol class="deroule">${(()=>{let t=0;return BLOCS[s.id].map(b=>{const r=`<li class="y-${b.y}"><span class="tps">${t}–${t+b.m}</span><span>${esc(b.t)}${BUT(b)}</span></li>`;t+=b.m;return r}).join("")})()}</ol></div>
-          ${traceBox(BLOCS[s.id].map((_,i)=>[s.id,i]))}
-          ${contenuBox(contenuHtml(BLOCS[s.id].map((_,i)=>({sid:s.id,i})),cur()),"ct-"+s.id,`data-copyct="${s.id}"`)}
+          <div class="box"><h3>Déroulé (${fmtD(BLOCS[s.id].reduce((a,b,i)=>a+((c.saut||{})[s.id+":"+i]?0:b.m),0))})</h3><ol class="deroule">${(()=>{let t=0;return BLOCS[s.id].map((b,i)=>{if((c.saut||{})[s.id+":"+i])return `<li class="y-${b.y}"><span class="tps">sautée</span><span><s>${esc(b.t)}</s></span></li>`;const r=`<li class="y-${b.y}"><span class="tps">${t}–${t+b.m}</span><span>${esc(b.t)}${BUT(b)}</span></li>`;t+=b.m;return r}).join("")})()}</ol></div>
+          ${traceBox(piecesSeance(s.id,c).filter(p=>p.rep==null).map(p=>[p.sid,p.i]))}
+          ${contenuBox(contenuHtml(piecesSeance(s.id,c),c),"ct-"+s.id,`data-copyct="${s.id}"`)}
           ${s.dev?`<div class="box"><h3>Devoirs à donner en fin de séance</h3>
             <div class="devoir" id="dev-${s.id}">${devoirHtml(s)}</div>
             <div class="row"><button class="btn primary small" data-copy="${s.id}">Copier les devoirs</button></div>
@@ -2917,11 +2947,11 @@ const pe=()=>{if(document.fullscreenElement)document.exitFullscreen();else docum
 document.getElementById("fermer").onclick=fermer;document.getElementById("pe").onclick=pe;
 document.addEventListener("fullscreenchange",()=>{document.getElementById("pe").textContent=document.fullscreenElement?"⛶ Quitter le plein écran":"⛶ Plein écran"});
 addEventListener("keydown",e=>{if(e.key==="f"||e.key==="F")pe();if(e.key==="Escape"&&!document.fullscreenElement)fermer()});})();<\/script>`;
-function projeterConsigne(sid,i,n){
-  const x=((TRACES[sid]||{})[i]||[])[n];if(!x)return;const w=ouvrirProj("");
+/* img : pour l'API École Directe (images du cloud), sans boutons ni chrono ; img = "rep" montre aussi les réponses */
+function consigneHtml(x,img){
   const L=[],ul=[];const flush=()=>{if(ul.length){const num=ul.every(z=>/^\d+\. /.test(z));L.push(num?`<ol>${ul.map(z=>`<li>${z.replace(/^\d+\. /,"")}</li>`).join("")}</ol>`:`<ul>${ul.map(z=>`<li>${z}</li>`).join("")}</ul>`);ul.length=0}};
   x.l.map(z=>z.replace(/(\d) (cm|°|min)/g,"$1&nbsp;$2")).forEach(z=>{if(z.startsWith("- "))ul.push(z.slice(2));else{flush();L.push(`<p>${z}</p>`)}});flush();
-  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(x.t)}</title><style>
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(x.t)}</title><style>
 *{box-sizing:border-box}html{font-size:min(3.4vh,2.2vw)}
 body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:#fff;color:#1b2430;min-height:100vh;padding:5vh 6vw;display:flex;flex-direction:column;gap:3vh}
 header{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;border-bottom:.25rem solid #0b4f8a;padding-bottom:1.5vh;padding-right:17rem}
@@ -2933,14 +2963,19 @@ svg .tr{stroke:#1b2430;stroke-width:.4;fill:none;stroke-linecap:round}svg text{f
 .chrono{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;border:0;border-radius:999px;padding:.35rem 1.1rem;background:#1b2430;color:#fff;cursor:pointer}
 .chrono.fini{background:#b3261e}
 ${x.cartes||x.grille?EC.css:""}
+${img?"body:has(.vis) header{padding-right:0}header .chrono,.sc h2:after{display:none}":""}
 </style></head><body><header><h1>${x.cartes||x.grille?EC.titre(x):x.t}</h1>${x.deux?`<span class="tag">👥 à deux</span>`:""}${x.cartes||x.grille?EC.boutons(x):""}${x.min?`<button class="chrono min" title="Lancer / arrêter le chrono">▶ ${x.min}:00</button>`:""}</header>
-<main${x.cartes||x.grille?` class="vis"`:""}>${x.cartes||x.grille?EC.html(x):L.join("")}</main>
-${PROJ_OUTILS}${x.cartes||x.grille?`<script>${EC.js}<\/script>`:""}
+<main${x.cartes||x.grille?` class="vis${img==="rep"?" toutvu":""}"`:""}>${x.cartes||x.grille?EC.html(x):L.join("")}</main>
+${img?"":PROJ_OUTILS}${x.cartes||x.grille?`<script>${EC.js}${img?";document.querySelectorAll('.cache').forEach(z=>z.classList.remove('cache'))":""}<\/script>`:""}
 <script>(()=>{const m=document.querySelector("main");let f=1.6;const fit=()=>{f=1.6;m.style.fontSize=f+"rem";while(document.documentElement.scrollHeight>innerHeight+2&&f>.8){f-=.05;m.style.fontSize=f+"rem"}};fit();addEventListener("resize",fit);})();
 (()=>{const b=document.querySelector(".chrono.min");if(!b)return;let t=${x.min||0}*60,h=null;
 const aff=()=>{b.textContent=(h?"":"▶ ")+Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 b.onclick=()=>{if(h){clearInterval(h);h=null;aff();return}h=setInterval(()=>{t=Math.max(0,t-1);aff();if(!t){clearInterval(h);h=null;b.classList.add("fini");b.textContent="Temps écoulé"}},1000);aff()};})();<\/script>
-</body></html>`);w.document.close();
+</body></html>`;
+}
+function projeterConsigne(sid,i,n){
+  const x=((TRACES[sid]||{})[i]||[])[n];if(!x)return;
+  const w=ouvrirProj("");w.document.write(consigneHtml(x));w.document.close();
 }
 function projeterCahier(sid){
   if(!CAHIER[sid])return;const w=ouvrirProj("");
