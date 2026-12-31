@@ -3885,6 +3885,33 @@ const CTL_COMPS = [
   ['Additionner et soustraire des fractions', ['fr-add', 'fr-add2']],
   ['Prendre une fraction d\'un nombre, multiplier', ['fr-nombre', 'fr-fois']],
   ['Problèmes avec des fractions', ['fr-pb']],
+  // mars à juillet
+  ["Reconnaître une symétrie, compter des axes", ["sy-reco","sy-axes"]],
+  ["Construire un symétrique", ["sy-point","sy-figure"]],
+  ["Propriétés de la symétrie", ["sy-prop"]],
+  ["La bissectrice d'un angle", ["sy-biss"]],
+  ["Reconnaître et justifier", ["qu-nom","qu-vrai","qu-mesure"]],
+  ["Construire un quadrilatère", ["qu-construire"]],
+  ["Reconnaître la proportionnalité", ["pr-situation","pr-tableau"]],
+  ["Résoudre un problème de proportionnalité", ["pr-multiplier","pr-unite"]],
+  ["Utiliser une échelle", ["pr-echelle"]],
+  ["Prendre un pourcentage", ["pr-pourcent"]],
+  ["Réductions et augmentations", ["pr-solde"]],
+  ["Calculer un périmètre", ["pa-peri","pa-contour"]],
+  ["La longueur d'un cercle", ["pa-cercle"]],
+  ["Calculer une aire", ["pa-carreaux","pa-aire","pa-compo"]],
+  ["Convertir des unités d'aire", ["pa-unites"]],
+  ["Problèmes d'aires et de périmètres", ["pa-probleme"]],
+  ["Lire un tableau", ["do-tableau"]],
+  ["Lire et construire un diagramme", ["do-lire","do-barres"]],
+  ["Mesurer et calculer une probabilité", ["pb-chance","pb-plus","pb-calcul6"]],
+  ["Reconnaître et décrire un solide", ["so-nom","so-compter"]],
+  ["Vues et patrons", ["so-vues","so-patron"]],
+  ["Volumes en cm³", ["so-volume","so-comparer"]],
+  ["Suites et motifs", ["al-suite","al-motif"]],
+  ["Trouver un nombre caché", ["al-cache","al-barres"]],
+  ["Suivre et compléter un programme", ["al-programme","al-carre"]],
+  // fin mars à juillet
 ];
 const CTL_MAXN = 9; // questions par compétence (un seul chiffre dans le lien du QR code)
 const ctlSubs = (k) => String(k || '').split('~').filter((s) => GENS[s]);

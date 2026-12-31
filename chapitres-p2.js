@@ -2085,6 +2085,7 @@ CHAPTERS.push(
   { id: 'division', num: 8, title: 'Division, durées', symbol: '÷', desc: 'Division euclidienne, multiples et diviseurs, division décimale, conversions et calculs de durées.' },
   { id: 'fractions', num: 9, title: 'Les fractions', symbol: '¾', desc: 'Mesurer, placer, comparer des fractions, quotient, additionner, prendre une fraction d\'un nombre.' }, // exercices : chapitre-fractions.js
 );
+CHAPTERS.sort((a, b) => a.num - b.num); // les chapitres de mars à juillet (chapitres-mars-juillet.js) sont déclarés avant
 
 /* =========================================================
    Figures et animations des fiches

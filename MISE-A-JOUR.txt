@@ -1,3 +1,13 @@
+MISE À JOUR 2026-12-30.2 : exercices et évaluations de mars à juillet
+
+À DÉPOSER : chapitres-mars-juillet.js (nouveau), index.html, chapitres-p2.css, chapitres-p2.js, script.js, ouverture.js, classeur.html.
+
+- 43 exercices dans 7 chapitres (10 à 16) : Symétrie axiale, Quadrilatères, Proportionnalité et pourcentages, Périmètres et aires,
+  Données et probabilités, Solides et volumes, Motifs, nombres cachés et programmes. Chapitres fermés : à ouvrir dans l'Espace professeur.
+- « Contrôle sur papier » : les mêmes chapitres, réponses rédigées, sans case à cocher.
+- Classeur : devoirs en ligne reliés aux séances de mars à juillet.
+- Source : « progression-annuelle/site », puis « node progression-annuelle/site/build.js ».
+
 MISE À JOUR 2026-12-30.1 : classeur jusqu'à juillet (zone A)
 
 À DÉPOSER : classeur.html et le dossier cours-mars-juillet (nouveau).

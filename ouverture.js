@@ -13,5 +13,12 @@ window.OUVERTURE = {
   "angles": true,
   "triangles": true,
   "division": [],
-  "fractions": []
+  "fractions": [],
+  "symetrie": [],
+  "quadrilateres": [],
+  "proportionnalite": [],
+  "aires": [],
+  "donnees": [],
+  "solides": [],
+  "algorithmes": []
 };
