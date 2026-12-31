@@ -1,3 +1,11 @@
+MISE À JOUR 2026-12-31.3 : un exemple ensemble puis la même tâche, de janvier à juillet
+
+À DÉPOSER : classeur.html, cours-mars-juillet/ecrans.html.
+
+- Fractions : un exemple projeté étape par étape, puis une série de la même tâche. Signe « ÷ » partout.
+- Mars à juillet : la grille « De l'exemple à tout seul » devient un exemple fait ensemble (bouton « Étape suivante » ou flèches du clavier). La première colonne de la série reprend la tâche de l'exemple.
+- Séances de construction, d'enquête et de problèmes : inchangées.
+
 MISE À JOUR 2026-12-31.2 : Division, un seul exemple puis la même tâche
 
 À DÉPOSER : classeur.html, fractions/Division_feuilles.pdf, fractions/Division_parcours.pdf.
